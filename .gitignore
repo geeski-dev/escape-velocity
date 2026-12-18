@@ -30,3 +30,6 @@ coverage/
 !.env.example
 traces/
 .claude/settings.local.json
+
+# Personal notes: stay on this machine, never in git
+docs/private/
