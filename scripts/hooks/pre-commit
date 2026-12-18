@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Versioned pre-commit hook. Installed into .git/hooks/pre-commit by `pnpm run install-hooks`.
+# Refuses the commit if a secret is staged, or if lint, typecheck or tests fail. Do not bypass; fix the cause.
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# 1. Secret scan of the staged changes (D11). Runs in every repo, before anything else.
+command -v gitleaks >/dev/null 2>&1 || { echo 'pre-commit: gitleaks not found on PATH; refusing to commit unscanned (brew install gitleaks)' >&2; exit 1; }
+echo 'pre-commit: secret scan'
+gitleaks git --pre-commit --staged --redact --verbose --no-banner --ignore-gitleaks-allow \
+  || { echo 'pre-commit: possible secret in staged changes; commit refused. Remove it (rotate it if real), then commit again.' >&2; exit 1; }
+
+# 2. Lint, typecheck, tests.
+[ -f package.json ] || { echo 'pre-commit: no package.json yet, skipping lint/typecheck/test'; exit 0; }
+command -v pnpm >/dev/null 2>&1 || { echo 'pre-commit: pnpm not found on PATH; refusing to commit unchecked' >&2; exit 1; }
+
+run() { echo "pre-commit: $1"; pnpm "$1" || { echo "pre-commit: $1 failed; commit refused. Fix it, then commit again." >&2; exit 1; }; }
+run lint
+run typecheck
+run test
+exit 0
