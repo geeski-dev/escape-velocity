@@ -1,11 +1,14 @@
-# <project>
+# Escape Velocity
+
 If the heading above still reads `# <project>`, this is the template repo, not a project: say so and stop.
 
-<One or two sentences: what this is and who it's for.>
+A local, CoderPad-style practice app for coding interview reps, built for one user on one machine.
+Roadmap and standing rules: `docs/product.md`. Problems: `docs/question-bank.md`.
 
-Stack: Vite + React + TypeScript (strict) frontend, Hono API. Vitest, ESLint + Prettier, Zod. pnpm.
+Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint. pnpm.
 
 ## Commands
+
 - `pnpm install --frozen-lockfile` — install. Never `pnpm add <pkg>`; see Dependencies.
 - `pnpm test` · `pnpm lint` · `pnpm typecheck` — all three must pass before any commit.
 - `pnpm test <file>` — run one test file.
@@ -13,6 +16,7 @@ Stack: Vite + React + TypeScript (strict) frontend, Hono API. Vitest, ESLint + P
 - `pnpm run install-hooks` — install the git pre-commit hook (once per clone).
 
 ## Verify before you say done
+
 Run tests, lint and typecheck and show the output. Never commit with failures.
 Never use `--no-verify` or edit git hooks; a hook blocks both. Fix the code instead.
 If a test cannot pass after two honest attempts, stop and report the failing assertion, what you tried,
@@ -23,6 +27,7 @@ Never change a lint, test, type-check or package config to get green. If a confi
 needed, say why first; editing those files asks the human.
 
 ## Workflow
+
 - Plan: `/grill-me` → `/to-spec` → `/red-team <spec path>` → `/to-tickets`. Specs, red-team findings and
   tickets live in `.scratch/<feature>/`. When `/red-team` reports, stop and wait for the human to mark the
   verdicts and edit the spec.
@@ -37,6 +42,7 @@ needed, say why first; editing those files asks the human.
   the human approves it.
 
 ## Communication
+
 - Lead with the answer or outcome, then the key points behind it.
 - Keep it short and skimmable: plain words, short sentences, bullets when there are several points.
 - Leave out anything the reader doesn't need to act or decide.
@@ -44,6 +50,7 @@ needed, say why first; editing those files asks the human.
 - This applies to answers and summaries. PR descriptions follow the `pr` skill.
 
 ## Conventions the code does not show
+
 - Anything with logic: write the failing test, see it fail on an assertion, then implement. Create the stub
   export first; a missing-import error doesn't count as a failing test.
 - Test fixtures come from a real source or are checked by tests. Never write real-world data (games, records,
@@ -52,10 +59,13 @@ needed, say why first; editing those files asks the human.
 - Style is the formatter/linter's job; its config file is authoritative. Run `pnpm lint`; don't hand-format.
 
 ## Dependencies
+
 Propose a new dependency with name, version, why, and the alternative considered. The human runs the install.
 
 ## Commits
+
 Conventional commits, one logical change per commit.
+
 - Every commit leaves the project building and working; order commits so none in between is broken.
 - Messages state what changed and what was verified; label a guess as a guess.
 - Title: `type(scope): what changed`, imperative ("add", not "added"), about 60 characters max. Scope optional.
@@ -65,10 +75,13 @@ Conventional commits, one logical change per commit.
 ## Agent skills
 
 ### Issue tracker
+
 Local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
+
 Default five-role vocabulary, recorded as a `Status:` line in each ticket. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
+
 Single-context layout. See `docs/agents/domain.md`.
