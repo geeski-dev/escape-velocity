@@ -1,0 +1,64 @@
+# Glossary
+
+The words this project uses, so specs, tickets, tests and code all say the same thing. Draft (Dec 18 2026): rows marked * are a reading of SPEC.md v0.2 that Grant hasn't confirmed.
+
+## Modes and sessions
+
+| Term | Meaning | Don't say |
+|---|---|---|
+| **Orbit** | The relaxed practice mode: optional stopwatch, hints allowed, free retries. | practice mode, easy mode |
+| **Ascension** | The high-stakes mode that simulates interview pressure: fixed countdown, no hints, pass/fail. | trial mode, hard mode |
+| **Rep** * | One sitting on one problem, in either mode. | session, run |
+| **Trial** * | A rep done in Ascension. | test, exam |
+| **Attempt** * | The saved record of a rep: problem, mode, final code, time, result. | submission, log entry |
+| **Verdict** | The pass/fail result of a trial. | score, grade |
+| **Pass** | Every Core test green inside the Window. | |
+| **Continue** | The button shown when the countdown expires. Pressing it starts overtime. | |
+| **Overtime** | Work done after Continue. Saved and shown in review; never counts toward the verdict. | extra time |
+| **Interview mode** | The editor preset with autocomplete, highlighting and hover hints off. | strict mode (that's React's) |
+
+## Problems
+
+| Term | Meaning | Don't say |
+|---|---|---|
+| **Problem** | One entry in the question bank, with a stable ID such as `JSU-1`. | question, challenge, exercise |
+| **Warmup** | A short Orbit-only exercise (3–10 min) that builds one fundamental a problem depends on. IDs `W01`… | drill |
+| **Set** | An ordered group of problems, easiest first. | collection, playlist |
+| **Seed** | One of the six problems v0 ships with. | |
+| **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |
+| **Core** | The requirements that each have a hidden test. Core decides pass. | requirements, acceptance criteria |
+| **Design bar** | Qualities judged by model review from final code and snapshots. Never gates pass before model review exists. | code quality score |
+| **Target** | Interview pace for an experienced candidate, in minutes. Informational. | |
+| **Window** | The Ascension countdown for a problem: 1.5 × Target, rounded up to 5 minutes. Only the user edits it. | expected time, time limit |
+| **Stretch** | Extras to attempt if time remains. Later: the top tier. | bonus |
+| **Redirect** | A mid-run requirement change ("new intel"). Later. | |
+| **Tier** | Later: Core → Tests → Stretch, with the result recording the highest tier reached in time. | level (that's the MODEL problems) |
+| **Trap** | A known wrong turn on a problem. `[code]` shows in final code; `[process]` shows only in snapshots or narration. | |
+
+## The pad
+
+| Term | Meaning | Don't say |
+|---|---|---|
+| **Pad** | The working screen: editor, Run, console, tests panel, preview. v0 is the pad alone. | IDE, playground |
+| **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
+| **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
+| **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and tests panel. | executor, engine |
+| **Sandbox** | The isolated iframe the runner executes code in. | container, VM |
+| **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
+| **Hidden test** | A test the user can't read. The tests panel shows its name, its result and the failing assertion, never its source. | secret test |
+| **Preview** | The pane that renders a React problem live. | output |
+| **Mock API** | The built-in fake API problems call: seeded by default, scriptable by tests. | fake server, stub |
+| **Request log** | The record of every mock API call that tests assert against. | network log |
+
+## History, review and theme
+
+| Term | Meaning | Don't say |
+|---|---|---|
+| **Snapshot** | A saved copy of the code during a trial: every ~60 s and on every Run. | checkpoint, autosave |
+| **Replay** | Stepping through a trial's snapshots afterwards. | playback |
+| **Hint ladder** | Orbit-only hints in three steps: nudge → direction → points at the specific bug. Never code. | help |
+| **Review** | Model feedback after submit: rubric score, the optimal solution, tips. | feedback, grading |
+| **Arbiter** | The 3D character who watches a trial and delivers the verdict and review. | judge, council (the council is the story; the Arbiter is the character) |
+| **Briefing** | A short chat with the Arbiter before the clock starts. | |
+| **Narration** | Optional recorded and transcribed talking-through during a trial. | voice mode |
+| **Study log** | A third log type for reading, walkthroughs and review. | |
