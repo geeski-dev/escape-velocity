@@ -2,7 +2,7 @@
 
 Temporary checklist (Dec 18 2026). Delete it once feature 1 is underway.
 
-The commands in step 2 are `WORKFLOW.md` §0 from ai-harness-template, plus two additions for this folder: parking the docs before scaffolding, and copying them back after. They have not been run yet.
+The commands in step 2 are `WORKFLOW.md` §0 from ai-harness-template, plus two additions for this folder: parking the docs before scaffolding, and copying them back after. Steps 1 to 5 were completed on Dec 18.
 
 ## 1. Decisions (done Dec 18)
 
@@ -59,21 +59,17 @@ Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint + Prettier, Z
 - Commit: `docs: describe the project in CLAUDE.md`.
 - Start `claude` and run `/status` and `/hooks` to check the settings loaded.
 
-## 5. Runner spike
+## 5. Runner spike (done Dec 18)
 
-A throwaway, outside this repo and outside the harness (for example `~/Code/ev-runner-spike`). Half a day at most.
-
-- **Prove:** TypeScript typed into a page is compiled in the browser and run inside a sandboxed iframe; one JSU-1 test passes using a fake clock; one STATE-1 test passes using React, RTL and user-event.
-- **Write down:** the transpiler or bundler used, how the libraries got into the iframe, the test API, the fake clock, and whatever broke.
-- **Then:** add the findings to "Already decided" in step 6. None of the spike's code is copied into the repo.
+The spike answered yes: TypeScript and TSX compile in the browser, run in a sandboxed iframe and are tested there. Its notes are in `docs/runner-spike-notes.md`, and `docs/product.md` lists the starting point and the known issues. None of the spike's code is in this repo.
 
 ## 6. First grill: feature 1, `pad-run-ts`
 
-Fresh session, plan mode off. Add what the spike taught you in step 5 to "Already decided".
+Fresh session in the terminal, plan mode off, browser tools off (`/chrome`). Check `/status` shows Claude Code 2.1.348 or newer, the version the harness settings were tested on.
 
 ```
 /grill-me A local CoderPad-style pad: open the seed problem JSU-1 (debounce), write TypeScript in a Monaco editor, press Run, and see console output and per-test results from hidden tests.
-Already decided: docs/product.md is the roadmap and its Product rules hold. This is feature 1 (pad-run-ts) of v0. Frontend only: no server, no database. User code runs in a sandboxed iframe, with TypeScript compiled in the browser. Hidden tests get a fake clock, and the tests panel shows each test's name, result and failing assertion, never its source. Terms follow GLOSSARY.md. JSU-1's contract and Core are in docs/question-bank.md.
+Already decided: docs/product.md is the roadmap and its Product rules hold. This is feature 1 (pad-run-ts) of v0. Frontend only: no server, no database. The runner follows the approach proven in docs/runner-spike-notes.md: esbuild-wasm in the parent page bundles the user's file and the hidden test; each Run uses a fresh sandboxed iframe with the test runtime inlined in srcdoc; console output and results return over postMessage; hidden tests use a small test() with chai's expect and @sinonjs/fake-timers for the clock. The tests panel shows each test's name, result and failing assertion, never its source. Terms follow GLOSSARY.md. JSU-1's contract and Core are in docs/question-bank.md.
 Constraint: 3–4 demoable slices, 30–60 minutes each.
 Out of scope: React preview, CSS/Tailwind, mock API, multi-file problems, interview mode, Orbit, Ascension and timers, saving attempts, theme, AI, any problem other than JSU-1.
 ```

@@ -50,7 +50,7 @@ These hold in every phase. A feature spec must not contradict them. Once the rep
 
 Each numbered feature is one pass through the harness. Later phases are lists for now and get cut into features when they come up.
 
-**Before feature 1:** a throwaway runner spike, outside the repo and outside the harness (`docs/kickoff.md`, step 5). Its findings feed feature 1's grill; none of its code is kept.
+**Runner spike (done Dec 18):** a throwaway spike outside the repo proved the approach: TypeScript and TSX compile in the browser, run in a sandboxed iframe and are tested there. Its findings are in `docs/runner-spike-notes.md`; none of its code is kept.
 
 | Phase | What it is | Features |
 |---|---|---|
@@ -221,17 +221,30 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 | From | Adds |
 |---|---|
-| **v0** | Vite + React + TypeScript (strict) · Monaco (`@monaco-editor/react`) · sandboxed iframe runner with TS transpiled in the browser · Vitest, ESLint + Prettier, Zod · pnpm. No server. |
+| **v0** | Vite + React + TypeScript (strict) · Monaco (`@monaco-editor/react`) · sandboxed iframe runner with TS compiled in the browser (esbuild-wasm, per the spike) · Vitest, ESLint + Prettier, Zod · pnpm. No server. |
 | **v1** | Local server: a small Node API (Hono, the harness default) for storage · SQLite (local file) · three.js |
 | **v2** | Vite dev-server proxy for real APIs |
 | **v3** | Anthropic SDK (server-side only) |
 
-**Dependencies.** Under the harness, each one is proposed with name, version, reason and the alternative considered, and Grant runs the install. Expected in v0: Monaco, an in-browser transpiler, React Testing Library and user-event for the sandbox, a fake clock, Zod, Tailwind for the preview.
+**Dependencies.** Under the harness, each one is proposed with name, version, reason and the alternative considered, and Grant runs the install. Expected in v0, following the spike: Monaco, esbuild-wasm, React Testing Library (with `@testing-library/dom`) and user-event for the sandbox, `@sinonjs/fake-timers`, chai, Zod, Tailwind for the preview.
 
-**Left for grilling on purpose** (not decided here):
-- Which transpiler or bundler runs in the browser, and how React, RTL and user-event get into the iframe.
-- The test API and assertion library the hidden tests use, and the fake clock behind `clock`.
-- How Tailwind is loaded into the preview.
+**Starting point from the spike** (`docs/runner-spike-notes.md`). Each dependency is still proposed under the harness rule.
+- esbuild-wasm in the parent page bundles the user's files and the hidden test into one script.
+- Each Run uses a fresh iframe (`sandbox="allow-scripts"`). React, RTL, user-event, the fake clock and the test runner are pre-bundled and inlined into its `srcdoc`, so the iframe fetches nothing.
+- Console output and test results return over `postMessage`. A 5-second timeout removes a stuck iframe.
+- Hidden tests use a small hand-rolled `test()` with chai's `expect`, and `@sinonjs/fake-timers` behind `clock`.
+
+**Known issues the spike found**, with the feature each belongs to:
+- Runtime errors don't point at the user's lines yet. "Errors show the line number" needs source maps (feature 1).
+- Type errors pass silently, because esbuild only strips types. `typecheck` needs a separate checker (feature 2).
+- Keyboard focus is blocked in the sandboxed iframe unless it has `allow="focus-without-user-activation"`. With that set, the iframe takes focus from the editor during a Run and must hand it back (feature 2).
+- user-event hangs while the fake clock is installed unless a small shim is added (feature 2).
+- User code can forge a "pass", since it shares the iframe with the test runner (open decision O11).
+- Nothing stops user code calling the network. A CSP in `srcdoc` could close that.
+- Only Chromium was checked.
+
+**Still left for grilling:**
+- How Tailwind is loaded into the preview. The spike researched it but didn't try it.
 - How problems are stored on disk. The bank is markdown; the app needs typed data validated with Zod.
 - How the runner itself is tested. It needs a real browser, and the agent can't start a dev server (template D9 suggests tests that start and stop their own server).
 - v1: the SQLite driver (a native build needs `pnpm approve-builds`), and how `pnpm dev` runs frontend and API together.
@@ -253,7 +266,7 @@ Grant confirmed these, and the sections above already reflect them. Once the rep
 | # | Decision |
 |---|---|
 | O1 | This file replaces SPEC.md. SPEC.md v0.2 is archived at `docs/archive/` during setup. In the harness, "spec" means `.scratch/<feature>/spec.md`. |
-| O3 | A throwaway runner spike comes before feature 1: outside the repo, it runs one JSU-1 test and one STATE-1 test in a sandboxed iframe. |
+| O3 | A throwaway runner spike comes before feature 1: outside the repo, it runs one JSU-1 test and one STATE-1 test in a sandboxed iframe. **Done Dec 18:** see `docs/runner-spike-notes.md`. |
 | O6 | The tests panel shows each hidden test's name, pass/fail and failing assertion. Never the test source. |
 | O7 | v0 is frontend only. The server and SQLite arrive in v1 with `attempt-log`. |
 
@@ -263,12 +276,13 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 
 | # | Question | Proposed answer | Why it's open |
 |---|---|---|---|
-| O2 | Where does the mock API run? | Inside the sandbox, as a fetch shim on the fake clock. The server only proxies real APIs (v2). | Bank §0.3 says it runs on the shared fake clock and also same-origin through the local server. A fake clock can't delay a real server, and a sandboxed iframe isn't same-origin with it. |
+| O2 | Where does the mock API run? | Inside the sandbox, as a fetch shim on the fake clock. The server only proxies real APIs (v2). | Bank §0.3 says it runs on the shared fake clock and also same-origin through the local server. A fake clock can't delay a real server, and a sandboxed iframe isn't same-origin with it. The spike supports the proposed answer: the sandboxed iframe has a null origin, and its notes sketch the fetch shim. |
 | O4 | What does "one run per attempt" mean? | One trial per attempt, with unlimited Runs inside it. | v0.2 also takes a snapshot "on every Run", which only makes sense with many Runs. |
 | O5 | Is interview mode one toggle or three switches, and what does Ascension force? | Three switches (autocomplete, highlighting, hover hints) plus an "interview mode" preset that turns all three off. Ascension forces autocomplete and hover hints off; highlighting stays the user's choice. | v0.2 describes it three ways (Goal 1, the mode table, the Editor section). |
 | O8 | Is Node in early versions? | Pure TypeScript logic only. A real Node runner goes on the later list. | Grant said "maybe Node" on Dec 18. |
 | O9 | Where do the Dec 17 backgrounds go? | v3, with the full scenes. v1's `base-theme` keeps the simple starfield. | Still to settle: how the Orrery fits with the unstable star and supernova, and what the main menu and review screens are (v0.2 doesn't describe them). |
 | O10 | When do warmups arrive? | v2, with the bank browser. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
+| O11 | Does a pass need to be tamper-proof? | No, for now. This is a solo practice tool, so forging a pass only fools yourself. Revisit if results are ever shown to anyone else. | The spike found that user code can post its own "pass", because it shares the iframe with the test runner. |
 
 ## Open questions (carried from v0.2)
 
