@@ -32,7 +32,7 @@ A local, CoderPad-style practice app for coding interview reps, with a cosmic th
 
 These hold in every phase. A feature spec must not contradict them. Once the repo exists, the ones someone could reasonably reverse become `DECISIONS.md` entries.
 
-- **The app never writes code for the user.** No completion, no fixes, no code in hints.
+- **The app never writes code for the user.** No AI completion, no fixes, no code in hints. The editor's built-in TypeScript suggestions are not AI; interview mode switches them off.
 - **The timer never changes automatically.** Only the user edits a problem's Window. Progress means getting further inside the same Window, not a shorter Window.
 - **Pass rule:** an Ascension trial passes when every Core test is green inside the Window. Anything after Continue is overtime and can't pass the trial.
 - **The design bar never gates pass/fail** until model review exists (v3). After that it is reported, not gating, unless a later decision says otherwise.
@@ -283,8 +283,8 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 | O8 | Is Node in early versions? | Pure TypeScript logic only. A real Node runner goes on the later list. | Grant said "maybe Node" on Dec 18. |
 | O9 | Where do the Dec 17 backgrounds go? | v3, with the full scenes. v1's `base-theme` keeps the simple starfield. **Grant, Dec 19:** Nebula drift is the default background until the app has navigation; the other three picks come in after that. It lands with `base-theme` unless Grant pulls it forward as its own feature. | Still to settle: how the Orrery fits with the unstable star and supernova, and what the main menu and review screens are (v0.2 doesn't describe them). |
 | O10 | When do warmups arrive? | v2, with the bank browser. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
-| O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
 | O11 | Does a pass need to be tamper-proof? | No, for now. This is a solo practice tool, so forging a pass only fools yourself. Revisit if results are ever shown to anyone else. | The spike found that user code can post its own "pass", because it shares the iframe with the test runner. |
+| O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
 
 ## Open questions (carried from v0.2)
 
