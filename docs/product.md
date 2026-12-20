@@ -285,6 +285,7 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 | O10 | When do warmups arrive? | v2, with the bank browser. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
 | O11 | Does a pass need to be tamper-proof? | No, for now. This is a solo practice tool, so forging a pass only fools yourself. Revisit if results are ever shown to anyone else. | The spike found that user code can post its own "pass", because it shares the iframe with the test runner. |
 | O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
+| O13 | How does Grant avoid being spoiled by the hidden tests and reference solutions that sit in the repo? | Not proposed yet. Settle in `pad-react-preview` (feature 2), before STATE-1 and SCHEMA-1 are implemented. | Raised Dec 19 in the `pad-run-ts` grill. Each problem's hidden test and reference solution sit in the repo, and Grant reviews every commit. Grant accepted the spoiler for JSU-1, which doubles as the runner's test fixture. |
 
 ## Open questions (carried from v0.2)
 
