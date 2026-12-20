@@ -70,7 +70,7 @@ Each numbered feature is one pass through the harness. Later phases are lists fo
 | 3 | `pad-mock-api` | Solve problems that call an API and problems with several files, some read-only. | APP-1, API-1, DBG-1 | `mock`, `req-log`, `multi-file` |
 | 4 | `pad-interview-mode` | Switch autocomplete, highlighting and hover hints off. | — | — |
 
-v0 is frontend only: nothing in it stores data, so there is no server and no database yet. Both arrive in v1 with `attempt-log`.
+v0 has no server and no database; both arrive in v1 with `attempt-log`. The one thing v0 keeps is the user's draft code, which lives in the browser (`localStorage`, keyed by problem id) so a reload doesn't lose it.
 
 ### v1 features
 
@@ -91,6 +91,7 @@ v0 is frontend only: nothing in it stores data, so there is no server and no dat
 | Hints | Available (small, never code) | Locked |
 | Editor | Autocomplete on or off, user's choice | Interview mode: no autocomplete, no AI |
 | Retries | Free | One trial per attempt (open decision O4) |
+| Failed test detail | Shows the failure message and the raw expected/actual values | Shows the failure message only; the expected/actual line is hidden, so the user has to log values themselves |
 | Scoring | None required | Pass/fail by Core tests; model-scored after submit from v3 |
 | Log | Orbit log | Ascension log |
 
@@ -221,12 +222,12 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 | From | Adds |
 |---|---|
-| **v0** | Vite + React + TypeScript (strict) · Monaco (`@monaco-editor/react`) · sandboxed iframe runner with TS compiled in the browser (esbuild-wasm, per the spike) · Vitest, ESLint + Prettier, Zod · pnpm. No server. |
-| **v1** | Local server: a small Node API (Hono, the harness default) for storage · SQLite (local file) · three.js |
+| **v0** | Vite + React + TypeScript (strict) · Tailwind for the app's own UI, with colour and font tokens in the Tailwind theme · Monaco (`@monaco-editor/react`) · sandboxed iframe runner with TS compiled in the browser (esbuild-wasm, per the spike) · Vitest, ESLint + Prettier · pnpm. No server and no database; drafts live in the browser. |
+| **v1** | Local server: a small Node API (Hono, the harness default) for storage · SQLite (local file) · Zod, once data arrives at run time · three.js |
 | **v2** | Vite dev-server proxy for real APIs |
 | **v3** | Anthropic SDK (server-side only) |
 
-**Dependencies.** Under the harness, each one is proposed with name, version, reason and the alternative considered, and Grant runs the install. Expected in v0, following the spike: Monaco, esbuild-wasm, React Testing Library (with `@testing-library/dom`) and user-event for the sandbox, `@sinonjs/fake-timers`, chai, Zod, Tailwind for the preview.
+**Dependencies.** Under the harness, each one is proposed with name, version, reason and the alternative considered, and Grant runs the install. Expected in v0, following the spike: Monaco, esbuild-wasm, React Testing Library (with `@testing-library/dom`) and user-event for the sandbox, `@sinonjs/fake-timers`, chai, Tailwind for the app's UI and for the preview. Zod waits for v1: v0's problems are TypeScript manifests the compiler already checks (decided Dec 19 in the `pad-run-ts` grill).
 
 **Starting point from the spike** (`docs/runner-spike-notes.md`). Each dependency is still proposed under the harness rule.
 - esbuild-wasm in the parent page bundles the user's files and the hidden test into one script.
@@ -245,8 +246,8 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 **Still left for grilling:**
 - How Tailwind is loaded into the preview. The spike researched it but didn't try it.
-- How problems are stored on disk. The bank is markdown; the app needs typed data validated with Zod.
-- How the runner itself is tested. It needs a real browser, and the agent can't start a dev server (template D9 suggests tests that start and stop their own server).
+- ~~How problems are stored on disk.~~ Settled Dec 19 in the `pad-run-ts` grill: a folder per problem with real files and a TypeScript manifest. See `.scratch/pad-run-ts/spec.md`.
+- ~~How the runner itself is tested.~~ Settled Dec 19 in the same grill: Vitest with a Node project and a headless-Chromium project.
 - v1: the SQLite driver (a native build needs `pnpm approve-builds`), and how `pnpm dev` runs frontend and API together.
 
 ## Languages
@@ -276,12 +277,13 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 
 | # | Question | Proposed answer | Why it's open |
 |---|---|---|---|
-| O2 | Where does the mock API run? | Inside the sandbox, as a fetch shim on the fake clock. The server only proxies real APIs (v2). | Bank §0.3 says it runs on the shared fake clock and also same-origin through the local server. A fake clock can't delay a real server, and a sandboxed iframe isn't same-origin with it. The spike supports the proposed answer: the sandboxed iframe has a null origin, and its notes sketch the fetch shim. |
+| O2 | Where does the mock API run? | **Grant's lean (Dec 19):** real requests to a local mock server on another origin for everything, hidden tests included, if runs stay fast and never flake. The goal is to debug requests in Chrome's real Network panel with real CORS behaviour, including failures that hide a bad request. **Alternative:** a split, with hidden tests on an in-sandbox mock driven by the fake clock and manual runs on the real server. **Decide with a spike** in feature 3 that measures flakiness and run time. Either way, Orbit may explain an unmatched request; Ascension fails like a real browser. | Bank §0.3 says it runs on the shared fake clock and also same-origin through the local server. A fake clock can't delay a real server, and a sandboxed iframe isn't same-origin with it. The runner spike sketched the in-sandbox fetch shim (the earlier proposed answer). Feature 1 gives the sandbox a no-network Content Security Policy, so the real-server route also means allowing that one origin. |
 | O4 | What does "one run per attempt" mean? | One trial per attempt, with unlimited Runs inside it. | v0.2 also takes a snapshot "on every Run", which only makes sense with many Runs. |
 | O5 | Is interview mode one toggle or three switches, and what does Ascension force? | Three switches (autocomplete, highlighting, hover hints) plus an "interview mode" preset that turns all three off. Ascension forces autocomplete and hover hints off; highlighting stays the user's choice. | v0.2 describes it three ways (Goal 1, the mode table, the Editor section). |
 | O8 | Is Node in early versions? | Pure TypeScript logic only. A real Node runner goes on the later list. | Grant said "maybe Node" on Dec 18. |
-| O9 | Where do the Dec 17 backgrounds go? | v3, with the full scenes. v1's `base-theme` keeps the simple starfield. | Still to settle: how the Orrery fits with the unstable star and supernova, and what the main menu and review screens are (v0.2 doesn't describe them). |
+| O9 | Where do the Dec 17 backgrounds go? | v3, with the full scenes. v1's `base-theme` keeps the simple starfield. **Grant, Dec 19:** Nebula drift is the default background until the app has navigation; the other three picks come in after that. It lands with `base-theme` unless Grant pulls it forward as its own feature. | Still to settle: how the Orrery fits with the unstable star and supernova, and what the main menu and review screens are (v0.2 doesn't describe them). |
 | O10 | When do warmups arrive? | v2, with the bank browser. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
+| O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
 | O11 | Does a pass need to be tamper-proof? | No, for now. This is a solo practice tool, so forging a pass only fools yourself. Revisit if results are ever shown to anyone else. | The spike found that user code can post its own "pass", because it shares the iframe with the test runner. |
 
 ## Open questions (carried from v0.2)
