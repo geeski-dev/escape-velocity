@@ -26,6 +26,10 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Set** | An ordered group of problems, easiest first. | collection, playlist |
 | **Seed** | One of the six problems v0 ships with. | |
 | **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |
+| **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, and the design notes the pad never shows. | config, metadata |
+| **Starter** | The code a problem opens with. It pins the contract and nothing more. | template, boilerplate |
+| **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
+| **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
 | **Core** | The requirements that each have a hidden test. Core decides pass. | requirements, acceptance criteria |
 | **Design bar** | Qualities judged by model review from final code and snapshots. Never gates pass before model review exists. | code quality score |
 | **Target** | Interview pace for an experienced candidate, in minutes. Informational. | |
@@ -41,6 +45,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 |---|---|---|
 | **Pad** | The working screen: editor, Run, console, tests panel, preview. v0 is the pad alone. | IDE, playground |
 | **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
+| **Draft** | The user's current code for a problem, kept in the browser so a reload doesn't lose it. Not an attempt: nothing about it is logged. | autosave, saved code |
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
 | **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and tests panel. | executor, engine |
 | **Sandbox** | The isolated iframe the runner executes code in. | container, VM |
