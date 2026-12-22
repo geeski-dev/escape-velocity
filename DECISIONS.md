@@ -18,3 +18,19 @@ repo's `DECISIONS.md`.
 - **Rejected alternative:**
 - **Revisit when:**
 -->
+
+## D5 — Tests run in two Vitest projects: Node and headless Chromium
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** pure logic is tested in Node. The runner and the mounted-pad tests run in Vitest's browser mode with Playwright's Chromium. Both run on every `pnpm test`. Adds `@vitest/browser-playwright` and `playwright`.
+- **Why:** a sandboxed iframe only behaves like one in a real browser, and the agent can't start a dev server; Vitest starts and stops its own.
+- **Cost:** a browser download on each machine; slower tests; only Chromium is checked.
+- **Rejected alternative:** jsdom (no real sandbox); Playwright end-to-end tests against a preview server.
+- **Revisit when:** `pnpm test` takes more than about 30 seconds, or another browser must be supported.
+
+## D6 — The app's UI uses Tailwind with a fixed set of theme tokens
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** Tailwind 4 styles the app. Colour and font come only from eleven named tokens in one theme file.
+- **Why:** the human's choice; the later cosmic theme then changes values in one place.
+- **Cost:** a build plugin and a second styling vocabulary next to Monaco's own theme.
+- **Rejected alternative:** plain CSS files.
+- **Revisit when:** `base-theme` (feature 7) needs tokens this set doesn't have.

@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/*
+ * The eleven theme tokens. Values are copied from docs/design-tokens.md, which
+ * is the source of truth; change a value there and here together.
+ * `--color-*: initial` clears Tailwind's default palette, so the nine colours
+ * below are the only named colours a utility can use.
+ */
+@theme {
+  --color-*: initial;
+  --color-surface: #020103;
+  --color-panel: #070918;
+  --color-border: rgba(160, 175, 255, 0.35);
+  --color-text: #E6E9F5;
+  --color-muted: #A9B3DA;
+  --color-accent: #A0AFFF;
+  --color-pass: #6EE7B7;
+  --color-fail: #FF8A8A;
+  --color-warn: #F1CF7A;
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
