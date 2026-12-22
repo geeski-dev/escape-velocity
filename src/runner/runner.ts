@@ -80,7 +80,7 @@ export const CUTOFF_MS = 5_000
 /** What a Run needs from a problem. */
 export interface RunProblem {
   /** The source of the problem's hidden test, which imports the user's code as `./solution`. */
-  hiddenTest: string
+  hiddenTestSource: string
   /** The capabilities the hidden test needs. */
   requires: Capability[]
 }
@@ -120,7 +120,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
         (error: unknown) => ({ status: 'failed', error: errorText(error) }),
       ),
 
-    run({ code, hiddenTest, requires, cutoffMs = CUTOFF_MS }, listener) {
+    run({ code, hiddenTestSource, requires, cutoffMs = CUTOFF_MS }, listener) {
       discardCurrentRun()
       let discarded = false
       let removeSandboxAndCutoff = () => {}
@@ -131,7 +131,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
       discardCurrentRun = discard
 
       void startCompiler(wasmURL)
-        .then(() => compile(code, hiddenTest))
+        .then(() => compile(code, hiddenTestSource))
         // Before the step that calls the listener, so only the compiler's failures are caught.
         .catch(compilerFailure)
         .then((compiled) => {

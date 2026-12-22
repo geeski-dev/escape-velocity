@@ -2,7 +2,7 @@
 import type { RunEvent, RunHandle, Runner, RunProblem } from './runner'
 
 /** A problem with no tests: its hidden test only loads the user's file. */
-export const NO_TESTS: RunProblem = { hiddenTest: `import './solution'`, requires: [] }
+export const NO_TESTS: RunProblem = { hiddenTestSource: `import './solution'`, requires: [] }
 
 export const TESTS_DONE: RunEvent = { type: 'tests done' }
 

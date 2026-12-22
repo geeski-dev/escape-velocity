@@ -33,7 +33,7 @@ export type Compiled = { script: string } | { errors: CompileError[] }
  * Compiles the user's code and the hidden test to one script the sandbox can
  * evaluate, or reports why it can't be.
  */
-export async function compile(code: string, hiddenTest: string): Promise<Compiled> {
+export async function compile(code: string, hiddenTestSource: string): Promise<Compiled> {
   try {
     const result = await esbuild.build({
       entryPoints: [HIDDEN_TEST_FILE],
@@ -43,7 +43,7 @@ export async function compile(code: string, hiddenTest: string): Promise<Compile
       plugins: [
         inMemoryFiles({
           [USER_FILE]: code,
-          [HIDDEN_TEST_FILE]: hiddenTest,
+          [HIDDEN_TEST_FILE]: hiddenTestSource,
           // The test API is already in the sandbox, which hands it to the script.
           [TEST_API_MODULE]: `module.exports = ${TEST_API_PARAMETER}`,
         }),

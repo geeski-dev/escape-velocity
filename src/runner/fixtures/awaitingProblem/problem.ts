@@ -1,5 +1,5 @@
 import type { RunProblem } from '../../runner'
-import hiddenTest from './hiddenTest.ts?raw'
+import hiddenTestSource from './hiddenTest.ts?raw'
 
 /**
  * A fixture problem whose one hidden test awaits a promise. It requires no
@@ -7,6 +7,6 @@ import hiddenTest from './hiddenTest.ts?raw'
  * and is what makes it type-check.
  */
 export const awaitingProblem: RunProblem = {
-  hiddenTest,
+  hiddenTestSource,
   requires: [],
 }

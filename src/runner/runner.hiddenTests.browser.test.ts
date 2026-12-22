@@ -48,7 +48,7 @@ describe('a Run of a problem', () => {
 
   it('runs every test, in the order registered, even after one fails', async () => {
     const threeTests: RunProblem = {
-      hiddenTest: `
+      hiddenTestSource: `
         import { expect, test } from 'pad:test'
         import './solution'
 
@@ -78,7 +78,7 @@ describe('a Run of a problem', () => {
 
   it("evaluates the user's file once, however many tests there are", async () => {
     const twoTests: RunProblem = {
-      hiddenTest: `
+      hiddenTestSource: `
         import { test } from 'pad:test'
         import './solution'
 
@@ -103,7 +103,7 @@ describe('a Run of a problem', () => {
 
   it('runs the tests in the plan and no others: one registered while they run is left out', async () => {
     const registersLate: RunProblem = {
-      hiddenTest: `
+      hiddenTestSource: `
         import { test } from 'pad:test'
         import './solution'
 
@@ -235,7 +235,7 @@ describe('a failed assertion', () => {
 
 describe("a failed assertion whose text does not start with the latest expect call's message", () => {
   const problem: RunProblem = {
-    hiddenTest: `
+    hiddenTestSource: `
       import { expect, test } from 'pad:test'
       import './solution'
 
@@ -327,7 +327,7 @@ describe('the clock', () => {
 
   it('is fresh for each test: neither its time nor its timers carry over', async () => {
     const twoTests: RunProblem = {
-      hiddenTest: `
+      hiddenTestSource: `
         import { clock, test } from 'pad:test'
         import './solution'
 
@@ -449,7 +449,7 @@ describe('an infinite loop inside a test', () => {
 
   it('still reports the tests that finished before it', async () => {
     const twoTests: RunProblem = {
-      hiddenTest: `
+      hiddenTestSource: `
         import { test } from 'pad:test'
         import './solution'
 
