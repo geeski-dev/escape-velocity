@@ -236,7 +236,13 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - **Result (ticket 04, Dec 22 2026): the policy was tried and the runner works under it.** Nothing is deferred to feature 3.
   - Every runner and pad test from before the ticket passes under the policy, with the sandbox attributes unchanged.
   - New runner tests: `fetch` from user code is rejected, and the browser names `connect-src` as the directive that refused it; an image request never loads.
-  - Checked by hand in the pad on Dec 22 2026: `fetch("https://example.com")` printed "blocked Failed to fetch". DevTools reported that the request violated `default-src 'none'`, with `connect-src` falling back to it.
+  - Checked by hand in the pad on Dec 22 2026. This line printed "blocked Failed to fetch":
+
+    ```ts
+    fetch("https://example.com").then((r) => console.log("got through", r.status)).catch((e) => console.log("blocked", e.message))
+    ```
+
+    DevTools reported that the request violated `default-src 'none'`, with `connect-src` falling back to it.
 - **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner, work stops, the human is told, and the policy is deferred to feature 3.
 - The page accepts a message only if it comes from the current Run's iframe and carries the current Run's identifier. Everything else is ignored.
 - The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".

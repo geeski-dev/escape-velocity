@@ -1,8 +1,9 @@
 /**
- * The sandbox's Content Security Policy: no requests of any kind. Both script
- * allowances are part of the design: the runtime is inlined, and compiled code
- * arrives by message and is evaluated. Never loosened to make something pass
- * (spec, "Sandbox"; DECISIONS.md D1).
+ * The sandbox's Content Security Policy: it blocks resource requests (fetch,
+ * XHR, images, scripts, styles). It doesn't stop the sandbox navigating itself
+ * (spec, "Known gaps"). Both script allowances are part of the design: the
+ * runtime is inlined, and compiled code arrives by message and is evaluated.
+ * Never loosened to make something pass (spec, "Sandbox").
  */
 const NETWORK_POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'"
 

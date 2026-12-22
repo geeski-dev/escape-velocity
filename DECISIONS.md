@@ -57,7 +57,7 @@ repo's `DECISIONS.md`.
 ## D9 — The no-network policy stays
 - **Date / status:** 2026-12-22 / accepted
 - **Decision:** the no-network Content Security Policy from D1 is kept after ticket 04, and nothing is deferred to feature 3. D1 stands as written; this records the result of trying the policy it lists as new.
-- **Why:** the policy was tried in ticket 04 and the runner works under it. Every runner and pad test from before the ticket passes with the policy in place and the sandbox attributes unchanged. `fetch` from user code is rejected and an image request never loads (commit 9fa51b0).
-- **Cost:** user code can make no request at all, so a later feature that needs one has to change the policy on purpose. The policy doesn't stop the sandbox navigating itself (the spec's "Known gaps"). Only Chromium was checked.
+- **Why:** the policy was tried in ticket 04 and the runner works under it. Every runner and pad test from before the ticket passes with the policy in place and the sandbox attributes unchanged. `fetch` from user code is rejected and an image request never loads (commit 9fa51b0, PR #4).
+- **Cost:** resource requests from user code (`fetch`, XHR, images, scripts, styles) are blocked, so a later feature that needs one has to change the policy on purpose. The policy doesn't stop the sandbox navigating itself, which still sends one request (the spec's "Known gaps"). Only Chromium was checked.
 - **Rejected alternative:** deferring the policy to feature 3, which the spec's stop-and-defer rule kept ready in case the policy broke the runner. It didn't.
 - **Revisit when:** feature 3 settles where the mock API runs (open decision O2): the real-server route means allowing that one origin.
