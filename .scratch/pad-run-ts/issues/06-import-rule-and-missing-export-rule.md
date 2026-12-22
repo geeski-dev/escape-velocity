@@ -1,0 +1,23 @@
+# 06: Import rule and missing-export rule
+
+**What to build:** A broken contract or a package the problem doesn't provide is caught at compile time, with a message that names the export or the package.
+
+**Blocked by:** 05
+
+**Status:** ready-for-agent
+
+Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms follow `GLOSSARY.md`.
+
+**Acceptance criteria:**
+
+- [ ] The runner takes the problem's allowed imports.
+- [ ] A package import is allowed only if it is the test API (in the hidden test only) or is on the allowed list. Anything else is a compile error whose text names the package. No sandbox is created.
+- [ ] A user file that exports another name but not the one the hidden test imports gives a compile error.
+- [ ] A user file that exports nothing, and an empty user file, each give the same compile error. The runner turns esbuild's "import will always be undefined" warning into it, for any name the hidden test imports from the user's file.
+- [ ] That compile error is reported against `solution.ts` with no line or column. Its text is the runner's own and names the export. No position or text from the hidden test is shown.
+- [ ] All three user files are fixtures in the runner tests, run against the one-test fixture problem.
+- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
+
+**Notes:**
+
+- The warning behaviour comes from esbuild's changelog and was not run when the spec was written. If esbuild doesn't warn as described, stop and tell the human.

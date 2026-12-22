@@ -456,7 +456,8 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 
 **Seam 2: the mounted pad (Chromium project).** A small set of tests that mount the real pad.
 
-- Smoke: press Run on the starter and see eight failed rows. Mount again with the reference solution saved as the draft, press Run and see eight passed rows. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, tests panel and console are all visible.
+- Smoke: press Run on the starter and see eight failed rows. Mount again with the reference solution saved as the draft, press Run and see eight passed rows.
+- Width: its own test, so it doesn't wait on the draft. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, tests panel and console are all visible.
 - Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
 - Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
 - No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
