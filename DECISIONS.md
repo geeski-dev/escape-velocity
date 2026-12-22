@@ -34,3 +34,13 @@ repo's `DECISIONS.md`.
 - **Cost:** a build plugin and a second styling vocabulary next to Monaco's own theme.
 - **Rejected alternative:** plain CSS files.
 - **Revisit when:** `base-theme` (feature 7) needs tokens this set doesn't have.
+
+## D1 — The runner compiles in the page and runs in a fresh sandboxed iframe
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** esbuild-wasm bundles the user's file with the hidden test in the page. Each Run uses a new iframe (`sandbox="allow-scripts"`) with the runtime inlined and a no-network Content Security Policy, delivered by a meta tag in `srcdoc`. Results return by `postMessage`.
+- **Why:** no server is needed in v0, and an infinite loop or a crash can't harm the page.
+  - Proven by the runner spike, in Chromium: esbuild-wasm compiling in the page; a fresh `sandbox="allow-scripts"` iframe with the runtime inlined in `srcdoc`; results over `postMessage`; the page staying responsive through `while (true) {}`, with a 5 s stop removing the iframe.
+  - New in this feature, not tried by the spike: the no-network policy (the spike left the network open); the runner-owned clock (in the spike the hidden test installed fake-timers itself); rejecting unknown imports at compile time (the spike failed them at run time).
+- **Cost:** a 14 MB wasm download on first load; the runtime is re-parsed every Run; user code shares a realm with the test runner, so a pass can be forged (open decision O11).
+- **Rejected alternative:** running code on a local server (no server exists in v0); `sucrase` (no bundling); an iframe served by Vite (needs an open CORS setting).
+- **Revisit when:** a pass must be trustworthy, or a problem needs real Node APIs.
