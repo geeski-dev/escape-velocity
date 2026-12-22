@@ -233,6 +233,10 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - The sandbox carries this Content Security Policy: `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'`. Both script allowances are part of the design: the runtime is inlined, and compiled code arrives by message and is evaluated. This is the baseline.
 - The policy is delivered by a `<meta http-equiv="Content-Security-Policy">` tag in the `srcdoc`, placed before the runtime's script.
 - The spike never tried the policy. Its notes say a CSP `<meta>` in `srcdoc` "could close" the open network and that it was "not added". Slice 1b is the first time `default-src 'none'` meets `srcdoc` and `new Function`.
+- **Result (ticket 04, Dec 22 2026): the policy was tried and the runner works under it.** Nothing is deferred to feature 3.
+  - Every runner and pad test from before the ticket passes under the policy, with the sandbox attributes unchanged.
+  - New runner tests: `fetch` from user code is rejected, and the browser names `connect-src` as the directive that refused it; an image request never loads.
+  - Checked by hand in the pad on Dec 22 2026: `fetch("https://example.com")` printed "blocked Failed to fetch". DevTools reported that the request violated `default-src 'none'`, with `connect-src` falling back to it.
 - **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner, work stops, the human is told, and the policy is deferred to feature 3.
 - The page accepts a message only if it comes from the current Run's iframe and carries the current Run's identifier. Everything else is ignored.
 - The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".
