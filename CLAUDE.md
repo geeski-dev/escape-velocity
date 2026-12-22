@@ -58,6 +58,17 @@ needed, say why first; editing those files asks the human.
 - Pure logic lives in modules with no I/O; I/O (HTTP, DB, model calls, processes) stays at the edges.
 - Style is the formatter/linter's job; its config file is authoritative. Run `pnpm lint`; don't hand-format.
 
+## Problem content
+
+Hidden tests, reference solutions and wrong solutions are written and reviewed by agents, so the human is
+never spoiled (`docs/product.md`, "How content is written").
+
+- Anything written for the human about them (review findings, summaries, commit messages, PR titles and
+  descriptions) gives names, counts and check results only. Never test or solution code.
+- Content changes go in their own commits and PRs, separate from app code.
+- JSU-1 is the one exception.
+- Never show, quote or summarise an Ascension problem to the human before its trial.
+
 ## Dependencies
 
 Propose a new dependency with name, version, why, and the alternative considered. The human runs the install.
