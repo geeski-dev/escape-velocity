@@ -60,6 +60,7 @@ describe('a Run of a problem', () => {
         test('nothing goes wrong', () => {})
       `,
       requires: [],
+      allowedImports: [],
     }
     const events = await runToTestsDone('', threeTests)
 
@@ -84,6 +85,7 @@ describe('a Run of a problem', () => {
         test('two', () => {})
       `,
       requires: [],
+      allowedImports: [],
     }
     const events = await runToTestsDone(`console.log('evaluated')`, twoTests)
 
@@ -109,6 +111,7 @@ describe('a Run of a problem', () => {
         })
       `,
       requires: [],
+      allowedImports: [],
     }
     const events = await runToTestsDone('', registersLate)
 
@@ -242,6 +245,7 @@ describe("a failed assertion whose text does not start with the latest expect ca
       })
     `,
     requires: [],
+    allowedImports: [],
   }
 
   it("gives the whole of chai's text as the message, and no detail", async () => {
@@ -326,6 +330,7 @@ describe('a test that fails because code threw', () => {
         test('comes after', () => {})
       `,
       requires: [],
+      allowedImports: [],
     }
     const events = await runToTestsDone(`export function fail() { throw ${thrown} }`, twoTests)
 
@@ -364,6 +369,7 @@ describe('the clock', () => {
         })
       `,
       requires: ['clock'],
+      allowedImports: [],
     }
     const events = await runToTestsDone('', twoTests)
 
@@ -385,6 +391,7 @@ describe('the clock', () => {
         })
       `,
       requires: ['clock'],
+      allowedImports: [],
     }
     const events = await runToTestsDone(
       `
@@ -411,6 +418,7 @@ describe('the clock', () => {
         })
       `,
       requires: ['clock'],
+      allowedImports: [],
     }
     const events = await runToTestsDone('', awaitsThenTicks)
 
@@ -478,7 +486,10 @@ describe('the clock', () => {
 
 describe('a file that throws while loading', () => {
   it('gives a "load error" and no "plan"', async () => {
-    const { events } = start(`throw new TypeError('x is broken')`, oneTestProblem)
+    const { events } = start(
+      `${oneTestSolution}\nthrow new TypeError('x is broken')`,
+      oneTestProblem,
+    )
     const loadError: RunEvent = {
       type: 'load error',
       error: { name: 'TypeError', message: 'x is broken', frames: [] },
@@ -524,6 +535,7 @@ describe('an infinite loop inside a test', () => {
         })
       `,
       requires: [],
+      allowedImports: [],
     }
     const { events } = start('', twoTests, 300)
 

@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { oneTestProblem } from './fixtures/oneTestProblem/problem'
+import { createRunner, type CompileError, type RunProblem } from './runner'
+import { NO_TESTS, runStarter } from './testHelpers'
+
+const { start, discardRuns } = runStarter(createRunner())
+
+/**
+ * Runs the user's code against a problem that must not compile. Returns the
+ * compile errors, having checked that they are all the Run emitted and that no
+ * sandbox was made.
+ */
+async function compileErrors(code: string, problem: RunProblem): Promise<CompileError[]> {
+  const { events } = start(code, problem)
+  await expect.poll(() => events).not.toHaveLength(0)
+
+  // "started" is emitted in the same step that makes a sandbox, so a first event that is a
+  // compile error means none was made.
+  expect(events).toEqual([{ type: 'compile error', errors: expect.any(Array) }])
+  expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  const [event] = events
+  return event.type === 'compile error' ? event.errors : []
+}
+
+afterEach(discardRuns)
+
+describe('an import of a package the problem does not allow', () => {
+  it('gives a compile error that names the package, and no sandbox', async () => {
+    // The import is used: esbuild drops a TypeScript import whose names are never read.
+    const code = `import leftPad from 'left-pad'\nconsole.log(leftPad('1', 3))\n`
+    const errors = await compileErrors(code, NO_TESTS)
+
+    expect(errors).toEqual([
+      {
+        file: 'solution.ts',
+        position: { line: 1, column: 21 },
+        text: 'This problem does not provide the package `left-pad`.',
+      },
+    ])
+  })
+
+  it.each([
+    ['a path inside a package', 'left-pad/lib/index.js', 'left-pad'],
+    ['a scoped package', '@acme/strings', '@acme/strings'],
+    ['a path inside a scoped package', '@acme/strings/pad', '@acme/strings'],
+  ])('names the package when the import is of %s', async (_, imported, named) => {
+    const errors = await compileErrors(`import '${imported}'\n`, NO_TESTS)
+
+    expect(errors).toEqual([
+      expect.objectContaining({ text: `This problem does not provide the package \`${named}\`.` }),
+    ])
+  })
+})
+
+describe('an import of a package the problem allows', () => {
+  // No problem's package has anything behind it yet, so the build still fails, on esbuild's own
+  // error. Its text is as esbuild-wasm 0.28.2 gives it.
+  it.each([
+    ['the package', 'left-pad'],
+    ['a path inside the package', 'left-pad/lib/index.js'],
+  ])('passes the import rule when it is of %s', async (_, imported) => {
+    const allowsLeftPad: RunProblem = { ...NO_TESTS, allowedImports: ['left-pad'] }
+    const errors = await compileErrors(`import '${imported}'\n`, allowsLeftPad)
+
+    expect(errors).toEqual([
+      expect.objectContaining({ file: 'solution.ts', text: `Could not resolve "${imported}"` }),
+    ])
+  })
+})
+
+describe('the test API', () => {
+  it("cannot be imported by the user's file: it is the hidden test's alone", async () => {
+    const code = `import { test } from 'pad:test'\ntest('one of my own', () => {})\n`
+    const errors = await compileErrors(code, oneTestProblem)
+
+    expect(errors).toEqual([
+      {
+        file: 'solution.ts',
+        position: { line: 1, column: 22 },
+        text: 'This problem does not provide the package `pad:test`.',
+      },
+    ])
+  })
+})
+
+describe('the hidden test', () => {
+  it("cannot be imported by the user's file", async () => {
+    const errors = await compileErrors(`import './hidden-test'\n`, oneTestProblem)
+
+    // esbuild's own text, as esbuild-wasm 0.28.2 gives it for a file that isn't there.
+    expect(errors).toEqual([
+      {
+        file: 'solution.ts',
+        position: { line: 1, column: 8 },
+        text: 'Could not resolve "./hidden-test"',
+      },
+    ])
+  })
+})
+
+describe("the user's file", () => {
+  it('is reached by the hidden test as `./solution` alone: with its extension it is not found', async () => {
+    const importsWithExtension: RunProblem = {
+      ...NO_TESTS,
+      hiddenTestSource: `import './solution.ts'`,
+    }
+    const errors = await compileErrors('', importsWithExtension)
+
+    // esbuild's own text, as esbuild-wasm 0.28.2 gives it for a file that isn't there.
+    expect(errors).toEqual([
+      {
+        file: 'hidden-test.ts',
+        position: { line: 1, column: 8 },
+        text: 'Could not resolve "./solution.ts"',
+      },
+    ])
+  })
+})
+
+describe("a user's file that lacks the export the hidden test imports", () => {
+  // The one-test problem's hidden test imports `remind`.
+  it.each([
+    ['exports another name', `export function remindMe() {}\n`],
+    ['exports nothing', `function remind() {}\nconsole.log('ready')\n`],
+    ['is empty', ''],
+  ])('gives a compile error that names the export, when it %s', async (_, code) => {
+    const errors = await compileErrors(code, oneTestProblem)
+
+    expect(errors).toEqual([
+      { file: 'solution.ts', position: null, text: 'No export named `remind`.' },
+    ])
+  })
+
+  it('names every export that is missing, whatever its name', async () => {
+    const importsTwo: RunProblem = {
+      ...NO_TESTS,
+      hiddenTestSource: `
+        import { first, second } from './solution'
+
+        console.log(first, second)
+      `,
+    }
+    const errors = await compileErrors('', importsTwo)
+
+    expect(errors.map(({ text }) => text)).toEqual([
+      'No export named `first`.',
+      'No export named `second`.',
+    ])
+  })
+})

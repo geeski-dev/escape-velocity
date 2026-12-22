@@ -8,4 +8,5 @@ import hiddenTestSource from './hiddenTest.ts?raw'
 export const oneTestProblem: RunProblem = {
   hiddenTestSource,
   requires: ['clock'],
+  allowedImports: [],
 }
