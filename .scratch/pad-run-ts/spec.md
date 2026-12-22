@@ -585,9 +585,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Ticket 15 is expected to get the lost logs to the console. Ticket 16 adds a debug Run with no cutoff and corrects the status text.
 - A log made just before an infinite loop never reaches the pad: `console.log('here'); while (true) {}` shows nothing. Chromium hands a sandbox's window messages to the page only once the running script yields, and this one never does. Probed on Dec 21 2026 in Playwright 1.66.1's Chromium 161: a `parent.postMessage` made just before the loop never arrived, and a message sent at the same point on a transferred `MessagePort` did. Ticket 15 moves the sandbox's messages to a `MessagePort`.
   - The same gap can lose "loaded" or "load error", when the file queues a microtask that never ends. `Promise.resolve().then(() => { while (true) {} })` finishes loading, but the status reads "Stopped after 5 s: your file did not finish loading". With `throw new Error('x')` on the next line, the error never shows either. Checked through the runner on Dec 22 2026: both gave only "started" and "stopped". A loop in a `setTimeout` callback 50 ms later did not lose "loaded".
-- The missing-export rule has three holes. In each, a broken contract compiles and fails at run time instead. Ticket 17 closes them.
-  - A default import: the hidden test imports the default export and the user's file has none.
-  - A namespace import: the hidden test imports the whole file under one name and reads an export the file doesn't have.
-  - A user's file with no exports that mentions `module` or `exports`.
-  - Found by ticket 06's code review, which probed esbuild-wasm 0.28.2 in Node. None was run in the browser.
+- The missing-export rule doesn't catch every missing export. Whenever the hidden test imports a name the user's file doesn't export, that should be a compile error naming it, however the file is written. Some cases still compile and fail at run time instead. Ticket 17 closes them.
+  - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
+  - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
