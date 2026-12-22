@@ -4,7 +4,7 @@
  */
 import { install, type Clock } from '@sinonjs/fake-timers'
 import { AssertionError, config, expect as chaiExpect } from 'chai'
-import { errorLine, runError } from '../runError'
+import { errorLine, isInstance, runError } from '../runError'
 import type { Capability, TestEvent, TestOutcome } from '../runner'
 import { failedAssertion } from './failedAssertion'
 
@@ -104,7 +104,7 @@ async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<
     if (withClock) installedClock = install()
     await fn()
   } catch (thrown) {
-    if (thrown instanceof AssertionError) {
+    if (isInstance(thrown, AssertionError)) {
       return { result: 'failed', ...failedAssertion(thrown.message, notedMessage), error: null }
     }
     const error = runError(thrown)

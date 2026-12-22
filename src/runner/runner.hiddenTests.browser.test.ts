@@ -304,6 +304,36 @@ describe('a test that fails because code threw', () => {
       error: { name: '', message: '{"code":7}', frames: [] },
     })
   })
+
+  it.each([
+    [
+      'an error whose message throws when read',
+      `Object.defineProperty(new Error(), 'message', { get() { throw new Error('no') } })`,
+      'Error: [unprintable value]',
+    ],
+    [
+      'a revoked proxy',
+      `(() => { const { proxy, revoke } = Proxy.revocable({}, {}); revoke(); return proxy })()`,
+      '[unprintable value]',
+    ],
+  ])('is reported, and the Run goes on, when what it threw is %s', async (_, thrown, message) => {
+    const twoTests: RunProblem = {
+      hiddenTestSource: `
+        import { test } from 'pad:test'
+        import { fail } from './solution'
+
+        test('throws', () => fail())
+        test('comes after', () => {})
+      `,
+      requires: [],
+    }
+    const events = await runToTestsDone(`export function fail() { throw ${thrown} }`, twoTests)
+
+    expect(testEvents(events)).toEqual([
+      expect.objectContaining({ name: 'throws', result: 'failed', message }),
+      passed('comes after'),
+    ])
+  })
 })
 
 describe('the clock', () => {
