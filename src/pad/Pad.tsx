@@ -1,28 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   CUTOFF_MS,
-  type CompileError,
   type ConsoleLevel,
   type PrepareResult,
-  type RunError,
-  type RunEvent,
   type RunHandle,
   type Runner,
-  type TestEvent,
 } from '../runner/runner'
 import { oneTestProblem } from '../runner/fixtures/oneTestProblem/problem'
-import { errorLine } from '../runner/runError'
+import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
-
-type RunStatus =
-  | 'idle'
-  | 'loading'
-  | 'testing'
-  | 'didNotCompile'
-  | 'live'
-  | 'stopped'
-  | 'stoppedWhileLoading'
 
 const CUTOFF_SECONDS = CUTOFF_MS / 1000
 
@@ -39,51 +26,6 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file did not finish loading`,
 }
 
-/** The status a Run's event leaves the pad in. */
-function statusAfter(status: RunStatus, event: RunEvent): RunStatus {
-  switch (event.type) {
-    case 'compile error':
-      return 'didNotCompile'
-    case 'loaded':
-      return 'testing'
-    case 'tests done':
-    case 'load error':
-      // After a throw too: the sandbox outlives it, so timers the file had already set still report.
-      return 'live'
-    case 'stopped':
-      // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
-      return status === 'loading' ? 'stoppedWhileLoading' : 'stopped'
-    default:
-      return status
-  }
-}
-
-interface ConsoleEntry {
-  level: ConsoleLevel
-  text: string
-}
-
-/**
- * A compile error as the console shows it: `solution.ts:2:16: Unexpected "="`,
- * with as much of the place as the error has.
- */
-function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry {
-  const place = file && position ? `${file}:${position.line}:${position.column}` : file
-  return { level: 'error', text: place ? `${place}: ${text}` : text }
-}
-
-/** An error as the console shows it. */
-function errorEntry(error: RunError): ConsoleEntry {
-  return { level: 'error', text: errorLine(error) }
-}
-
-/** Temporary, until the tests panel lands (ticket 09): one test's result as one plain line. */
-function testEntry(event: TestEvent): ConsoleEntry {
-  if (event.result === 'passed') return { level: 'log', text: `passed: ${event.name}` }
-  const detail = event.detail ? ` (${event.detail})` : ''
-  return { level: 'log', text: `failed: ${event.name} — ${event.message}${detail}` }
-}
-
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
   log: 'text-text',
   info: 'text-accent',
@@ -95,8 +37,7 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
 export function Pad({ runner }: { runner: Runner }) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
   const [code, setCode] = useState('')
-  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
-  const [entries, setEntries] = useState<ConsoleEntry[]>([])
+  const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
 
   useEffect(() => {
@@ -111,20 +52,10 @@ export function Pad({ runner }: { runner: Runner }) {
   }, [runner])
 
   function startRun() {
-    setEntries([])
-    setRunStatus('loading')
+    setView(RUN_PRESSED)
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run({ code, ...TEMPORARY_PROBLEM }, (event) => {
-      setRunStatus((status) => statusAfter(status, event))
-      if (event.type === 'console') {
-        setEntries((shown) => [...shown, { level: event.level, text: event.text }])
-      } else if (event.type === 'compile error') {
-        setEntries((shown) => [...shown, ...event.errors.map(compileErrorEntry)])
-      } else if (event.type === 'load error') {
-        setEntries((shown) => [...shown, errorEntry(event.error)])
-      } else if (event.type === 'test') {
-        setEntries((shown) => [...shown, testEntry(event)])
-      }
+      setView((shown) => afterEvent(shown, event))
     })
   }
 
@@ -146,7 +77,7 @@ export function Pad({ runner }: { runner: Runner }) {
               the page to try again.
             </>
           ) : (
-            RUN_STATUS_TEXT[runStatus]
+            RUN_STATUS_TEXT[view.status]
           )}
         </p>
       </div>
@@ -163,7 +94,7 @@ export function Pad({ runner }: { runner: Runner }) {
             <h2 className="text-xs tracking-wide text-muted uppercase">Console</h2>
             <button
               type="button"
-              onClick={() => setEntries([])}
+              onClick={() => setView((shown) => ({ ...shown, entries: [] }))}
               className="text-xs text-muted hover:text-accent"
             >
               Clear
@@ -174,7 +105,7 @@ export function Pad({ runner }: { runner: Runner }) {
             aria-label="Console"
             className="min-h-0 flex-1 overflow-auto p-3 font-code text-sm whitespace-pre-wrap"
           >
-            {entries.map((entry, index) => (
+            {view.entries.map((entry, index) => (
               <div key={index} className={LEVEL_COLOUR[entry.level]}>
                 {entry.text}
               </div>
