@@ -1,3 +1,6 @@
+/** Stands in for a value that has no text form. */
+export const UNPRINTABLE = '[unprintable value]'
+
 /**
  * Temporary console formatting, used until the console entry text module lands
  * (spec: "Console entry text", ticket 13).
@@ -19,6 +22,6 @@ export function temporaryConsoleText(value: unknown): string {
   try {
     return String(value)
   } catch {
-    return '[unprintable value]'
+    return UNPRINTABLE
   }
 }

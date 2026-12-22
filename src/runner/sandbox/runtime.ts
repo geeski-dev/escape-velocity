@@ -4,8 +4,15 @@
  * and inlined in the iframe's `srcdoc`. Nothing here may fetch.
  */
 import { temporaryConsoleText } from '../../console/temporaryConsoleText'
-import type { ConsoleLevel, RunError } from '../runner'
-import type { RunRequest, SandboxEvent, SandboxMessage } from './protocol'
+import { runError } from '../runError'
+import type { ConsoleLevel } from '../runner'
+import {
+  TEST_API_PARAMETER,
+  type RunRequest,
+  type SandboxEvent,
+  type SandboxMessage,
+} from './protocol'
+import { clock, expect, registeredTests, runTests, test } from './testApi'
 
 const CONSOLE_LEVELS: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug']
 
@@ -15,7 +22,7 @@ const page = window.parent
 function onRequest(request: MessageEvent<RunRequest>) {
   if (request.source !== page) return
   window.removeEventListener('message', onRequest)
-  const { runId, script } = request.data
+  const { runId, script, requires } = request.data
 
   const send = (event: SandboxEvent) => {
     const message: SandboxMessage = { runId, event }
@@ -30,24 +37,14 @@ function onRequest(request: MessageEvent<RunRequest>) {
   }
 
   try {
-    new Function(script)()
+    new Function(TEST_API_PARAMETER, script)({ test, expect, clock })
   } catch (thrown) {
     send({ type: 'load error', error: runError(thrown) })
     return
   }
   send({ type: 'loaded' })
-}
-
-function runError(thrown: unknown): RunError {
-  if (thrown instanceof Error) {
-    // User code can set either to anything, and `String` throws on some values.
-    return {
-      name: temporaryConsoleText(thrown.name),
-      message: temporaryConsoleText(thrown.message),
-      frames: [],
-    }
-  }
-  return { name: '', message: temporaryConsoleText(thrown), frames: [] }
+  send({ type: 'plan', tests: registeredTests() })
+  void runTests(requires, send).then(() => send({ type: 'tests done' }))
 }
 
 window.addEventListener('message', onRequest)

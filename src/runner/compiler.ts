@@ -2,6 +2,7 @@
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
 import type { CompileError } from './runner'
+import { TEST_API_PARAMETER } from './sandbox/protocol'
 
 let started: Promise<void> | undefined
 
@@ -17,23 +18,36 @@ export function startCompiler(wasmURL: string): Promise<void> {
 /** The user's file, under the name every message shows for it. */
 const USER_FILE = 'solution.ts'
 
+/** The hidden test: where the build starts. It imports the user's file as `./solution`. */
+const HIDDEN_TEST_FILE = 'hidden-test.ts'
+
+/** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
+const TEST_API_MODULE = 'pad:test'
+
 /** The esbuild namespace the build's files live in. */
 const NAMESPACE = 'pad'
 
 export type Compiled = { script: string } | { errors: CompileError[] }
 
 /**
- * Compiles the user's code to one script the sandbox can evaluate, or reports
- * why it can't be.
+ * Compiles the user's code and the hidden test to one script the sandbox can
+ * evaluate, or reports why it can't be.
  */
-export async function compile(code: string): Promise<Compiled> {
+export async function compile(code: string, hiddenTestSource: string): Promise<Compiled> {
   try {
     const result = await esbuild.build({
-      entryPoints: [USER_FILE],
+      entryPoints: [HIDDEN_TEST_FILE],
       bundle: true,
       write: false,
       format: 'iife',
-      plugins: [inMemoryFiles({ [USER_FILE]: code })],
+      plugins: [
+        inMemoryFiles({
+          [USER_FILE]: code,
+          [HIDDEN_TEST_FILE]: hiddenTestSource,
+          // The test API is already in the sandbox, which hands it to the script.
+          [TEST_API_MODULE]: `module.exports = ${TEST_API_PARAMETER}`,
+        }),
+      ],
     })
     return { script: result.outputFiles[0].text }
   } catch (error) {
@@ -75,9 +89,12 @@ function inMemoryFiles(files: Record<string, string>): esbuild.Plugin {
   return {
     name: 'in-memory-files',
     setup(build) {
-      build.onResolve({ filter: /.*/ }, ({ path }) =>
-        path in files ? { path, namespace: NAMESPACE } : undefined,
-      )
+      build.onResolve({ filter: /.*/ }, ({ path }) => {
+        // A sibling file is imported as `./solution`, with no extension.
+        const name = path.replace(/^\.\//, '')
+        const file = [name, `${name}.ts`].find((candidate) => Object.hasOwn(files, candidate))
+        return file ? { path: file, namespace: NAMESPACE } : undefined
+      })
       build.onLoad({ filter: /.*/, namespace: NAMESPACE }, ({ path }) => ({
         contents: files[path],
         loader: 'ts',

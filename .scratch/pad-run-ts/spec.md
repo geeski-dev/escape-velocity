@@ -251,7 +251,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 
 - The user's file is evaluated once per Run. This is a recorded deviation from question bank §0.5 ("fresh module instance per test"). **Revisit when** the first problem with module-level state is implemented.
 - Tests run in registration order. Every test runs even if earlier ones fail.
-- When the manifest requires `clock`, the runner installs a fresh fake clock before each test and removes it after, whether the test passed, failed or threw. It uses fake-timers' default set of faked functions. Outside tests the real clock applies, so the user's own top-level timers run in real time.
+- When the manifest requires `clock`, the runner installs a fresh fake clock before each test and removes it after, whether the test passed, failed or threw. It uses fake-timers' default set of faked functions. It starts at a fixed date, 2026-01-01 UTC, not at fake-timers' default of 0: code that keeps `let last = 0` and compares it with `Date.now()` then behaves as it does on a real clock. Outside tests the real clock applies, so the user's own top-level timers run in real time.
 - A failed assertion produces a message and a detail. chai throws one string: the assertion's own message, then `: `, then chai's generated text. Checked on chai 6.3.0: `fired before the wait elapsed: expected 1 to equal +0`.
   - The message is the assertion's own message (`fired before the wait elapsed`).
   - The detail is chai's text with that message and the `: ` stripped from the front (`expected 1 to equal +0`). The test API knows what to strip because it noted the message when `expect` was called; chai's error doesn't carry it separately.

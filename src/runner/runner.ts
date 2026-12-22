@@ -34,10 +34,27 @@ export interface RunError {
   frames: Frame[]
 }
 
+/** A helper the runner supplies to hidden tests, named by its code. */
+export type Capability = 'clock'
+
+/** How one hidden test ended. */
+export type TestOutcome =
+  | { result: 'passed' }
+  | {
+      result: 'failed'
+      /** A failed assertion's own message, or the name and message of what was thrown. */
+      message: string
+      /** The rest of a failed assertion's text: what was expected and what was found. */
+      detail: string | null
+      /** What the test threw. Null when an assertion failed. */
+      error: RunError | null
+    }
+
 /**
  * What a Run emits. Either "compile error" alone, or "started", then "console"
- * as it happens and one of "load error" and "loaded", then "stopped" at the
- * cutoff. Nothing follows "stopped".
+ * as it happens and one of "load error" and "loaded". After "loaded" come
+ * "plan", one "test" for each test in the plan, and "tests done". "stopped"
+ * comes at the cutoff, wherever the Run has got to. Nothing follows "stopped".
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -45,14 +62,30 @@ export type RunEvent =
   | { type: 'console'; level: ConsoleLevel; text: string }
   | { type: 'load error'; error: RunError }
   | { type: 'loaded' }
+  /** The names of the hidden tests, in the order they were registered and will run. */
+  | { type: 'plan'; tests: string[] }
+  | ({ type: 'test'; name: string } & TestOutcome)
+  /** Every test has reported. The sandbox stays alive. */
+  | { type: 'tests done' }
   | { type: 'stopped' }
+
+/** The "test" event: one hidden test's name and how it ended. */
+export type TestEvent = Extract<RunEvent, { type: 'test' }>
 
 export type RunListener = (event: RunEvent) => void
 
 /** The cutoff: how long after "started" the runner removes a Run's sandbox. */
 export const CUTOFF_MS = 5_000
 
-export interface RunInput {
+/** What a Run needs from a problem. */
+export interface RunProblem {
+  /** The source of the problem's hidden test, which imports the user's code as `./solution`. */
+  hiddenTestSource: string
+  /** The capabilities the hidden test needs. */
+  requires: Capability[]
+}
+
+export interface RunInput extends RunProblem {
   /** The user's code, compiled as `solution.ts`. */
   code: string
   /** Defaults to `CUTOFF_MS`. Tests pass a shorter one. */
@@ -87,7 +120,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
         (error: unknown) => ({ status: 'failed', error: errorText(error) }),
       ),
 
-    run({ code, cutoffMs = CUTOFF_MS }, listener) {
+    run({ code, hiddenTestSource, requires, cutoffMs = CUTOFF_MS }, listener) {
       discardCurrentRun()
       let discarded = false
       let removeSandboxAndCutoff = () => {}
@@ -98,7 +131,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
       discardCurrentRun = discard
 
       void startCompiler(wasmURL)
-        .then(() => compile(code))
+        .then(() => compile(code, hiddenTestSource))
         // Before the step that calls the listener, so only the compiler's failures are caught.
         .catch(compilerFailure)
         .then((compiled) => {
@@ -107,7 +140,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
             listener({ type: 'compile error', errors: compiled.errors })
             return
           }
-          const removeSandbox = startSandbox(compiled.script, listener)
+          const removeSandbox = startSandbox({ script: compiled.script, requires }, listener)
           const cutoff = setTimeout(() => {
             // Silenced before "stopped" goes out, so nothing can follow it.
             removeSandbox()
@@ -142,10 +175,10 @@ function compilerFailure(error: unknown): Compiled {
 const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
 
 /**
- * Evaluates a compiled script in a fresh sandbox and passes on what it reports.
+ * Runs a compiled script in a fresh sandbox and passes on what it reports.
  * Returns the function that removes the sandbox and silences it.
  */
-function startSandbox(script: string, listener: RunListener): () => void {
+function startSandbox(run: Omit<RunRequest, 'runId'>, listener: RunListener): () => void {
   const runId = crypto.randomUUID()
   const iframe = document.createElement('iframe')
   // Scripts only. Without `allow-same-origin` the sandbox gets an opaque origin,
@@ -166,7 +199,7 @@ function startSandbox(script: string, listener: RunListener): () => void {
   iframe.addEventListener(
     'load',
     () => {
-      const request: RunRequest = { runId, script }
+      const request: RunRequest = { runId, ...run }
       // The sandbox's origin is opaque, so no target origin can be named.
       iframe.contentWindow?.postMessage(request, '*')
     },

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { createRunner, type RunEvent } from './runner'
+import { NO_TESTS } from './testHelpers'
 
 // In its own file: a page can start the compiler once, and this page must fail to.
 const notWasm = 'data:application/wasm;base64,AAAA'
@@ -17,7 +18,7 @@ it('reports failed, with the error text, when the compiler cannot load', async (
 
 it('ends a Run with a compile error that says the compiler failed', async () => {
   const events: RunEvent[] = []
-  runner.run({ code: `console.log('never runs')` }, (event) => events.push(event))
+  runner.run({ code: `console.log('never runs')`, ...NO_TESTS }, (event) => events.push(event))
 
   await expect.poll(() => events).not.toHaveLength(0)
 
