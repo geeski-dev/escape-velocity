@@ -4,7 +4,7 @@
  * and inlined in the iframe's `srcdoc`. Nothing here may fetch.
  */
 import { temporaryConsoleText } from '../../console/temporaryConsoleText'
-import type { ConsoleLevel } from '../runner'
+import type { ConsoleLevel, RunError } from '../runner'
 import type { RunRequest, SandboxEvent, SandboxMessage } from './protocol'
 
 const CONSOLE_LEVELS: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug']
@@ -29,9 +29,20 @@ function onRequest(request: MessageEvent<RunRequest>) {
     }
   }
 
-  // An error thrown here becomes the "load error" event in ticket 03.
-  new Function(script)()
+  try {
+    new Function(script)()
+  } catch (thrown) {
+    send({ type: 'load error', error: runError(thrown) })
+    return
+  }
   send({ type: 'loaded' })
+}
+
+function runError(thrown: unknown): RunError {
+  if (thrown instanceof Error) {
+    return { name: String(thrown.name), message: String(thrown.message), frames: [] }
+  }
+  return { name: '', message: temporaryConsoleText(thrown), frames: [] }
 }
 
 window.addEventListener('message', onRequest)

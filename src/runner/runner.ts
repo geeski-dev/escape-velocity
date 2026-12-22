@@ -1,6 +1,6 @@
 import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
-import { compile, startCompiler } from './compiler'
+import { compile, startCompiler, type Compiled } from './compiler'
 import type { RunRequest, SandboxMessage } from './sandbox/protocol'
 import { sandboxDocument } from './sandbox/sandboxDocument'
 
@@ -9,17 +9,54 @@ export type PrepareResult = { status: 'ready' } | { status: 'failed'; error: str
 
 export type ConsoleLevel = 'log' | 'info' | 'warn' | 'error' | 'debug'
 
-/** What a Run emits, in order: "started", then "console" and "loaded" as they happen. */
+/** One reason the user's code did not compile. */
+export interface CompileError {
+  /** The file as the user knows it: `solution.ts`. Null when the compiler itself failed. */
+  file: string | null
+  /** Both counted from 1, as an editor shows them. Null when the error has no place in the file. */
+  position: { line: number; column: number } | null
+  text: string
+}
+
+/** A place in the user's file. */
+export interface Frame {
+  file: string
+  line: number
+  column: number
+}
+
+/** Something the user's code threw. */
+export interface RunError {
+  /** Empty when the thrown value was not an error object; `message` is then its text. */
+  name: string
+  message: string
+  /** Empty until stack frames are mapped (ticket 14). */
+  frames: Frame[]
+}
+
+/**
+ * What a Run emits. Either "compile error" alone, or "started", then "console"
+ * as it happens and one of "load error" and "loaded", then "stopped" at the
+ * cutoff. Nothing follows "stopped".
+ */
 export type RunEvent =
+  | { type: 'compile error'; errors: CompileError[] }
   | { type: 'started' }
   | { type: 'console'; level: ConsoleLevel; text: string }
+  | { type: 'load error'; error: RunError }
   | { type: 'loaded' }
+  | { type: 'stopped' }
 
 export type RunListener = (event: RunEvent) => void
+
+/** The cutoff: how long after "started" the runner removes a Run's sandbox. */
+export const CUTOFF_MS = 5_000
 
 export interface RunInput {
   /** The user's code, compiled as `solution.ts`. */
   code: string
+  /** Defaults to `CUTOFF_MS`. Tests pass a shorter one. */
+  cutoffMs?: number
 }
 
 export interface RunHandle {
@@ -47,35 +84,59 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
     prepare: () =>
       startCompiler(wasmURL).then(
         () => ({ status: 'ready' }),
-        (error: unknown) => ({
-          status: 'failed',
-          error: error instanceof Error ? error.message : String(error),
-        }),
+        (error: unknown) => ({ status: 'failed', error: errorText(error) }),
       ),
 
-    run({ code }, listener) {
+    run({ code, cutoffMs = CUTOFF_MS }, listener) {
       discardCurrentRun()
       let discarded = false
-      let removeSandbox = () => {}
+      let removeSandboxAndCutoff = () => {}
       const discard = () => {
         discarded = true
-        removeSandbox()
+        removeSandboxAndCutoff()
       }
       discardCurrentRun = discard
 
-      // A failure here becomes the "compile error" event in ticket 03.
       void startCompiler(wasmURL)
         .then(() => compile(code))
-        .then((script) => {
+        // Before the step that calls the listener, so only the compiler's failures are caught.
+        .catch(compilerFailure)
+        .then((compiled) => {
           if (discarded) return
-          removeSandbox = startSandbox(script, listener)
-          // After the line above, so a listener that discards on "started" removes this sandbox.
+          if ('errors' in compiled) {
+            listener({ type: 'compile error', errors: compiled.errors })
+            return
+          }
+          const removeSandbox = startSandbox(compiled.script, listener)
+          const cutoff = setTimeout(() => {
+            // Silenced before "stopped" goes out, so nothing can follow it.
+            removeSandbox()
+            listener({ type: 'stopped' })
+          }, cutoffMs)
+          removeSandboxAndCutoff = () => {
+            clearTimeout(cutoff)
+            removeSandbox()
+          }
+          // After the lines above, so a listener that discards on "started" removes this sandbox.
           listener({ type: 'started' })
         })
 
       return { discard }
     },
   }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * A failure of the compiler itself, not of the user's code: it could not load,
+ * or it broke. Reported as a compile error so the Run still ends.
+ */
+function compilerFailure(error: unknown): Compiled {
+  const text = `The compiler failed unexpectedly: ${errorText(error)}`
+  return { errors: [{ file: null, position: null, text }] }
 }
 
 const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)

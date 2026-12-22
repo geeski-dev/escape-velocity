@@ -1,21 +1,28 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRunner, type RunEvent, type RunHandle } from './runner'
 
 const runner = createRunner()
 
 let handles: RunHandle[] = []
 
-/** Starts a Run and collects what it emits. */
-function start(code: string) {
+/** Starts a Run and collects what it emits. Tests of the cutoff pass a short one. */
+function start(code: string, cutoffMs?: number) {
   const events: RunEvent[] = []
-  const handle = runner.run({ code }, (event) => events.push(event))
+  const handle = runner.run({ code, cutoffMs }, (event) => events.push(event))
   handles.push(handle)
   return { events, handle }
 }
 
 const LOADED: RunEvent = { type: 'loaded' }
 
+const STOPPED: RunEvent = { type: 'stopped' }
+
 const log = (text: string): RunEvent => ({ type: 'console', level: 'log', text })
+
+const loadError = (name: string, message: string): RunEvent => ({
+  type: 'load error',
+  error: { name, message, frames: [] },
+})
 
 const sandboxes = () => document.querySelectorAll('iframe')
 
@@ -48,6 +55,7 @@ function pageMessagesDelivered() {
 afterEach(() => {
   for (const handle of handles) handle.discard()
   handles = []
+  vi.useRealTimers()
 })
 
 describe('prepare', () => {
@@ -119,6 +127,66 @@ describe('a Run', () => {
   })
 })
 
+describe('a syntax error', () => {
+  it('gives a "compile error" with file, line and column, and no sandbox', async () => {
+    const { events } = start('const ok = 1\nconst broken = = 2\n')
+
+    await expect.poll(() => events).not.toHaveLength(0)
+    await wait(40)
+
+    // The text is esbuild's own, as esbuild-wasm 0.28.2 gives it for this code.
+    expect(events).toEqual([
+      {
+        type: 'compile error',
+        errors: [
+          { file: 'solution.ts', position: { line: 2, column: 16 }, text: 'Unexpected "="' },
+        ],
+      },
+    ])
+    expect(sandboxes()).toHaveLength(0)
+  })
+
+  it('counts the column in characters, as an editor does, not in bytes', async () => {
+    const { events } = start(`const ok = 1\nconst s = 'é→😀'; const broken = = 2\n`)
+
+    await expect.poll(() => events).not.toHaveLength(0)
+
+    // The second "=" is the 34th character of its line (the emoji counts as two) and its 39th byte.
+    expect(events).toEqual([
+      {
+        type: 'compile error',
+        errors: [
+          { file: 'solution.ts', position: { line: 2, column: 34 }, text: 'Unexpected "="' },
+        ],
+      },
+    ])
+  })
+})
+
+describe('a file that throws while loading', () => {
+  it('gives a "load error" with the error\'s name and message, and no "loaded"', async () => {
+    const { events } = start(`
+      console.log('before the throw')
+      throw new TypeError('x is broken')
+    `)
+
+    await expect.poll(() => events).toContainEqual(loadError('TypeError', 'x is broken'))
+    await wait(40)
+
+    expect(events).toEqual([
+      { type: 'started' },
+      log('before the throw'),
+      loadError('TypeError', 'x is broken'),
+    ])
+  })
+
+  it('reports a thrown value that is not an error by its text, with no name', async () => {
+    const { events } = start(`throw 'only a string'`)
+
+    await expect.poll(() => events).toContainEqual(loadError('', 'only a string'))
+  })
+})
+
 describe('the sandbox', () => {
   it('is one invisible iframe that allows scripts and nothing else', async () => {
     const { events } = start(`console.log('running')`)
@@ -174,6 +242,98 @@ describe('the sandbox', () => {
       log('origin is null'),
       { type: 'loaded' },
     ])
+  })
+})
+
+describe('the cutoff', () => {
+  it('removes the sandbox and emits "stopped"', async () => {
+    // Long enough for the sandbox to load its document and the file first.
+    const { events } = start(`console.log('running')`, 500)
+
+    await expect.poll(() => events).toContainEqual(STOPPED)
+
+    expect(events).toEqual([{ type: 'started' }, log('running'), LOADED, STOPPED])
+    expect(sandboxes()).toHaveLength(0)
+  })
+
+  it('is the last thing a Run emits', async () => {
+    const { events } = start(`setInterval(() => console.log('tick'), 5)`, 500)
+    await expect.poll(() => events).toContainEqual(log('tick'))
+    await expect.poll(() => events).toContainEqual(STOPPED)
+
+    const heard = events.length
+    await wait(40)
+
+    expect(events).toHaveLength(heard)
+    expect(events.at(-1)).toEqual(STOPPED)
+  })
+
+  it('counts from "started", on the page\'s real clock', async () => {
+    const heardAt: Partial<Record<RunEvent['type'], number>> = {}
+    const handle = runner.run({ code: '', cutoffMs: 150 }, (event) => {
+      heardAt[event.type] = performance.now()
+    })
+    handles.push(handle)
+
+    await expect.poll(() => heardAt.stopped).toBeDefined()
+
+    // A timer can fire a fraction of a millisecond early by the page's clock.
+    expect(heardAt.stopped! - heardAt.started!).toBeGreaterThanOrEqual(149)
+  })
+
+  it('comes 5,000 ms after "started" unless another is passed in', async () => {
+    // Only the page's timers are faked; no test waits out the real 5 seconds.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const events: RunEvent[] = []
+    // Not polled for: `expect.poll` moves faked timers forward each time it looks.
+    await new Promise<void>((loaded) => {
+      const handle = runner.run({ code: `console.log('running')` }, (event) => {
+        events.push(event)
+        if (event.type === 'loaded') loaded()
+      })
+      handles.push(handle)
+    })
+
+    vi.advanceTimersByTime(4_999)
+    expect(events).not.toContainEqual(STOPPED)
+
+    vi.advanceTimersByTime(1)
+    expect(events.at(-1)).toEqual(STOPPED)
+  })
+})
+
+describe('a file stuck in an infinite loop', () => {
+  // Nothing is logged first: Chromium hands a sandbox's messages to the page only
+  // once the running script yields, and this one never does.
+  const stuck = `while (true) {}`
+
+  it('is stopped at the cutoff with no "loaded", and the page stays responsive', async () => {
+    const { events } = start(stuck, 300)
+    await expect.poll(() => events).toContainEqual({ type: 'started' })
+
+    // A frozen page would run none of these while the sandbox spins.
+    let pageTicks = 0
+    const ticking = setInterval(() => pageTicks++, 10)
+    await expect.poll(() => events).toContainEqual(STOPPED)
+    clearInterval(ticking)
+
+    expect(events).toEqual([{ type: 'started' }, STOPPED])
+    expect(pageTicks).toBeGreaterThan(10)
+    expect(sandboxes()).toHaveLength(0)
+  })
+
+  it('does not hold up the next Run', async () => {
+    const first = start(stuck)
+    await expect.poll(() => first.events).toContainEqual({ type: 'started' })
+    // The sandbox can't say it is spinning, so give it time to load and get stuck.
+    await wait(100)
+
+    const second = start(`console.log('running again')`)
+    await expect.poll(() => second.events).toContainEqual(LOADED)
+
+    expect(first.events).toEqual([{ type: 'started' }])
+    expect(second.events).toEqual([{ type: 'started' }, log('running again'), LOADED])
+    expect(sandboxes()).toHaveLength(1)
   })
 })
 

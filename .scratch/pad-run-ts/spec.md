@@ -263,6 +263,7 @@ Run control and status:
 | Compiler failed | disabled | "Compiler failed to load", with the error text and a prompt to reload |
 | Ready, no Run yet | "Run" | — |
 | Compiling, or running before the tests are done | "Run" (pressing restarts) | "Running…" |
+| The code did not compile, or the compiler failed unexpectedly | "Run" | "Did not compile" |
 | Tests done, or the file threw while loading; sandbox alive | "Run" | "Sandbox live: listening for late output" |
 | Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file did not finish loading" |
 | Stopped at the cutoff in any other case | "Run" | "Sandbox stopped after 5 s" |
@@ -565,5 +566,11 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - No top-level `await` in user code, because the compiled script is not a module.
 - The policy doesn't stop the sandbox navigating itself (for example by assigning to `location`), which sends one request to the address given. The frame is still removed at the cutoff or the next Run.
 - The hidden test's source is visible in DevTools: the compiled script that holds it is one click from any log line there. The pad itself never shows it.
-- Pausing on a breakpoint in user code for longer than the cutoff is unchecked. Slice 1b checks it and records the result here.
+- Pausing on a breakpoint in user code for longer than the cutoff ends the Run as if the file were stuck. Checked by hand on Dec 22 2026, with DevTools open and a `debugger;` line after eleven `console.log` calls:
+  - The stop fired while paused. At 5 s the sandbox was removed and DevTools went to "Not paused".
+  - The status read "Stopped after 5 s: your file did not finish loading".
+  - Every log made before the `debugger;` line was lost. None reached the console.
+  - The pad stayed usable. The next Run paused on `debugger;` again, was resumed within about 2 s, printed all its logs and ended "Sandbox stopped after 5 s".
+  - Ticket 15 is expected to get the lost logs to the console. Ticket 16 adds a debug Run with no cutoff and corrects the status text.
+- A log made just before an infinite loop never reaches the pad: `console.log('here'); while (true) {}` shows nothing. Chromium hands a sandbox's window messages to the page only once the running script yields, and this one never does. Probed on Dec 21 2026 in Playwright 1.66.1's Chromium 161: a `parent.postMessage` made just before the loop never arrived, and a message sent at the same point on a transferred `MessagePort` did. Ticket 15 moves the sandbox's messages to a `MessagePort`.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
