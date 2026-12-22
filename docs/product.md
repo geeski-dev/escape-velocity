@@ -1,8 +1,8 @@
-# Escape Velocity — Product doc (v0.3, Dec 18 2026)
+# Escape Velocity: Product doc (v0.4, Dec 22 2026)
 
 A local, CoderPad-style practice app for coding interview reps, with a cosmic theme. Train in **Orbit**, then face the **Ascension** trial: make the pressure of a real interview feel small through reps.
 
-**Status:** docs only, no code yet.
+**Status:** feature 1 (`pad-run-ts`) is being built, ticket by ticket.
 
 **How this doc is used.** This is the roadmap and the standing rules. It is not a build spec. Each feature in the Phases table goes through the harness on its own (`/grill-me` → `/to-spec` → `/red-team` → `/to-tickets` → `/implement`), and its spec lives in `.scratch/<feature>/spec.md`. Domain terms are defined in `GLOSSARY.md`. Problems live in `docs/question-bank.md`.
 
@@ -13,6 +13,15 @@ A local, CoderPad-style practice app for coding interview reps, with a cosmic th
 - **Early versions are JavaScript, TypeScript and React.** SQL joins Python and the other languages on the later list.
 - **Added:** CSS and Tailwind in the preview. A note on Node.
 - **Decisions:** four were confirmed on Dec 18 and are listed near the end. Six are still open, each with a proposed answer for Grant to confirm or change.
+
+**What changed in v0.4 (Dec 22).** Nothing was removed; the build order moved and the content plan grew.
+
+- **Two pools.** A problem belongs to Orbit or to Ascension, never both. Orbit is mostly short building blocks; Ascension is full problems, attempted cold and used once. See "Two pools".
+- **Build order.** `modes-timer` moves ahead of `pad-interview-mode`, and a new feature, `shape-items`, joins. Feature numbers stay fixed as names. See "Phases".
+- **DSA comes in early**, as building blocks that run on the plain pad.
+- **Problem content is agent-written and agent-reviewed** (O13, now confirmed). See "How content is written".
+- **Syntax themes** follow the cosmic look and land with `base-theme`.
+- **Decisions:** O13 is confirmed, with three new confirmed entries (O17 to O19). O14, O15 and O16 are new and open.
 
 ---
 
@@ -33,12 +42,14 @@ A local, CoderPad-style practice app for coding interview reps, with a cosmic th
 These hold in every phase. A feature spec must not contradict them. Once the repo exists, the ones someone could reasonably reverse become `DECISIONS.md` entries.
 
 - **The app never writes code for the user.** No AI completion, no fixes, no code in hints. The editor's built-in TypeScript suggestions are not AI; interview mode switches them off.
-- **The timer never changes automatically.** Only the user edits a problem's Window. Progress means getting further inside the same Window, not a shorter Window.
+- **The timer never changes automatically.** Only the user edits a problem's Window. Progress means getting further inside the same Window, not a shorter Window. (How this reads once each Ascension problem is used once is open decision O14.)
 - **Pass rule:** an Ascension trial passes when every Core test is green inside the Window. Anything after Continue is overtime and can't pass the trial.
 - **The design bar never gates pass/fail** until model review exists (v3). After that it is reported, not gating, unless a later decision says otherwise.
 - **Overtime is kept, not counted.** It is saved and visible in review.
 - **No self-score.**
 - **Hints are Orbit-only** and locked in Ascension.
+- **One pool per problem.** A problem belongs to Orbit or to Ascension, never both. The same family can appear in both, as different problems. (Dec 22)
+- **Ascension stays cold.** No view, shuffle, rotation or agent shows, quotes or summarises an Ascension problem to the user before its trial. (Dec 22)
 - **One machine.** No hosting, no accounts.
 - **The API key stays on the local server**, in `.env`. It never reaches the browser.
 - **Model choice is a setting**, never hard-coded.
@@ -50,16 +61,20 @@ These hold in every phase. A feature spec must not contradict them. Once the rep
 
 Each numbered feature is one pass through the harness. Later phases are lists for now and get cut into features when they come up.
 
+**Feature numbers are names, not the order.** They stay fixed so older specs, tickets and decisions keep pointing at the right feature. The tables below list features in build order (re-ordered Dec 22).
+
 **Runner spike (done Dec 18):** a throwaway spike outside the repo proved the approach: TypeScript and TSX compile in the browser, run in a sandboxed iframe and are tested there. Its findings are in `docs/runner-spike-notes.md`; none of its code is kept.
 
 | Phase | What it is | Features |
 |---|---|---|
-| **v0** | **The pad.** A plain CoderPad-style environment for JS, TS and React. | 1 `pad-run-ts` · 2 `pad-react-preview` · 3 `pad-mock-api` · 4 `pad-interview-mode` |
-| **v1** | **The two modes.** Relaxed Orbit and high-stakes Ascension. | 5 `modes-timer` · 6 `attempt-log` · 7 `base-theme` |
+| **v0** | **The pad.** A plain CoderPad-style environment for JS, TS and React. | 1 `pad-run-ts` · 2 `pad-react-preview` · 3 `pad-mock-api` |
+| **v1** | **The two modes.** Relaxed Orbit and high-stakes Ascension. | 5 `modes-timer` · 8 `shape-items` · 6 `attempt-log` · 4 `pad-interview-mode` · 7 `base-theme` |
 | **v2** | **History and the bank.** | Attempt history views (Orbit and Ascension logs) · snapshots + replay · bank browser (tags, sets, shuffle, warmups) · real-API proxy · settings |
 | **v3** | **AI review and the full theme.** | Hint ladder · model review and scoring on submit · optimal solution · full 3D scenes for both modes · the supernova · the 3D Arbiter · 3D mode transitions |
 | **v4** | **Pressure features.** | Narration recording + review · Arbiter questions with time cost/bonus · briefing chat (model speed tests first) · process steps (hidden until submit) · study log · Python |
-| **Later** | | Tiers (Core → Tests → Stretch) · mid-run redirects · SQL problems (`docs/question-bank-later.md`) · a real Node runner · other languages (Java, Go, …) |
+| **Later** | | Tiers (Core → Tests → Stretch) · mid-run redirects · SQL problems (`docs/question-bank-later.md`) · a real Node runner · other languages (Java, Go, …) · VS Code editor themes |
+
+**Practice-ready point:** once features 1, 2, 3, 5 and 8 have landed, the app can run a full Orbit session and a full Ascension set with no workarounds. Everything is still built to the same standard; only the order changed.
 
 ### v0 features
 
@@ -68,7 +83,6 @@ Each numbered feature is one pass through the harness. Later phases are lists fo
 | 1 | `pad-run-ts` | Open a problem, write TypeScript in the editor, press Run, read console output and per-test results. | JSU-1 | `clock` |
 | 2 | `pad-react-preview` | Solve React/TSX problems with a live preview pane, styled with CSS or Tailwind. | STATE-1, SCHEMA-1 | `rtl`, `user-event`, `rng`, `typecheck` |
 | 3 | `pad-mock-api` | Solve problems that call an API and problems with several files, some read-only. | APP-1, API-1, DBG-1 | `mock`, `req-log`, `multi-file` |
-| 4 | `pad-interview-mode` | Switch autocomplete, highlighting and hover hints off. | — | — |
 
 v0 has no server and no database; both arrive in v1 with `attempt-log`. The one thing v0 keeps is the user's draft code, which lives in the browser (`localStorage`, keyed by problem id) so a reload doesn't lose it.
 
@@ -76,9 +90,11 @@ v0 has no server and no database; both arrive in v1 with `attempt-log`. The one 
 
 | # | Feature | What the user can do when it lands |
 |---|---|---|
-| 5 | `modes-timer` | Choose Orbit (optional stopwatch) or Ascension (countdown from the Window, Continue into overtime, pass/fail on a basic Arbiter verdict screen). |
+| 5 | `modes-timer` | Choose Orbit (optional stopwatch) or Ascension (countdown from the Window, Continue into overtime, pass/fail on a basic Arbiter verdict screen). Since Dec 22 it also covers the two pools and Ascension sets: several timed parts in one sitting. Its grill settles O12 and O14. |
+| 8 | `shape-items` | Answer short no-code items: read a small spec, then name its data shape, its state and its invariant, and check the answer against a key. Timed, so accuracy and speed can be tracked. New on Dec 22; how answers are checked is open decision O15. |
 | 6 | `attempt-log` | Have every rep saved: problem, mode, final code, time, pass/fail, tests passed, overtime code, notes. Brings in the local API and SQLite. |
-| 7 | `base-theme` | See the cosmic look: Orbit and Ascension styling, the gold frame, a simple 3D starfield. |
+| 4 | `pad-interview-mode` | Switch autocomplete, highlighting and hover hints off. Moved here from v0 on Dec 22: Ascension forces most of these settings anyway (O5). |
+| 7 | `base-theme` | See the cosmic look: Orbit and Ascension styling, the gold frame, a simple 3D starfield. Also matches the editor and its syntax colours to the theme. |
 
 ---
 
@@ -96,6 +112,24 @@ v0 has no server and no database; both arrive in v1 with `attempt-log`. The one 
 | Log | Orbit log | Ascension log |
 
 A third log type ("study": reading, walkthroughs, review) arrives in v4. Time per log type is tracked separately.
+
+## Two pools (Dec 22)
+
+Orbit and Ascension are two separate pools of problems as well as two modes. Each problem is written for one of them.
+
+| | Orbit pool | Ascension pool |
+|---|---|---|
+| What | Mostly short **building blocks**, each teaching one fundamental: one DSA pattern, one data-model shape or one practical skill. Easier than Ascension. | Full, interview-sized problems that combine several building blocks |
+| Help | A worked example first for a new pattern; hints allowed | None. Cold and timed, like a real round |
+| Repeats | Re-solved on a schedule; later repeats use variants | Never. Each problem is used once |
+| Grouping | Sessions of a few blocks | **Ascension sets**: several timed parts in one sitting |
+| Purpose | Make each piece automatic | Measure whether the pieces hold up together |
+
+- **No duplicates.** A problem in one pool never appears in the other. The same family can appear in both, as different problems.
+- **Building blocks chain.** A practical block can start by rebuilding the core of an earlier one, then add the new skill.
+- **Ascension stays cold.** Ascension problems stay out of every practice view, shuffle and rotation.
+- **Results compare like with like.** Each Ascension problem is tagged by how cold it is (never trained, partly trained, or a variant of a known family), and only results with the same tag are compared.
+- The modes table above was written when a mode was a way to run any problem. Where the two disagree (retries, and progress inside the same Window), see open decision O14.
 
 ## Timer rules (v1)
 
@@ -122,19 +156,35 @@ The content and its rules live in `docs/question-bank.md` (49 problems, 67 warmu
 
 - **Each problem:** prompt, starter code, a contract, Core requirements with hidden tests, a design bar, Target and Window, tags (e.g. `typeahead`, `two-pointers`, `forms`, `async`), type (`practical`, `api`, `debugging`), plus format, stack and difficulty.
 - **Stacks in early versions:** `react-ts`, `ts`, `vanilla`. `sql` is deferred.
-- **DSA** has its own bank later.
+- **DSA comes in early as building blocks** (Dec 22): one pattern each, runnable on the plain pad as soon as feature 1 lands. A larger DSA bank can still come later.
+- **Fields for pools and building blocks** join the manifest once it has been proven on JSU-1 (after ticket 08 of `pad-run-ts`): pool, block kind (DSA, data model or practical), family, shape, time box, and the block it chains from.
 - **v0 loads the six seeds** from files. Browsing comes in v2:
   - **Shuffle:** random problem, optionally filtered by tag, type or set.
   - **Problem sets:** curated groups of related problems (e.g. "UI state", "async patterns", "binary search family"), ordered easiest first.
   - **Pick directly** from a set or the full bank.
   - Interleaved shuffles and the bank's mixed sets support the mixed-practice finding from the research.
-- **Warmups** are short, Orbit-only exercises that feed a problem (open decision O10).
+- **Warmups** are short, Orbit-only exercises that feed a problem (open decision O10). They overlap with building blocks; whether the two become one unit is open decision O16.
 - **Status:** the six seeds are `ready`. The rest load as `draft` and are tightened when each is implemented.
+
+### How content is written (Dec 22, O13)
+
+Problem content is written and reviewed by agents, so Grant never reads a hidden test or a reference solution before solving the problem.
+
+- **Machine checks are the gate.** The reference solution passes every hidden test, every hidden test is failed by at least one wrong solution, and the starter matches the contract.
+- **Fresh reviewer sessions judge the rest:** whether the prompt is clear, the tests are fair, the difficulty fits and the wording is our own. One or two reviewers per change (proposed: one for Orbit, two for Ascension).
+- **The review happens inside the agent session**, before the PR is opened, so no review comment quotes test or solution code.
+- **Content goes in its own PRs**, separate from app code. Grant merges them without opening the files.
+- **Anything written for Grant** (review findings, summaries, PR descriptions) gives names, counts and check results only.
+- **Prompts are written in our own words.** No problem statement is copied from another site.
+- **Feedback from practice is a bug report.** If a problem turns out unfair or sloppy, the fix goes through the same route.
+- **JSU-1 is the one exception:** it doubles as the runner's test fixture, and its tests and solutions are reviewed by hand.
+- This becomes a project skill once the machine checks exist (after ticket 08 of `pad-run-ts`).
 
 ## Editor
 
 - Monaco (the VS Code editor) with TypeScript type checking. (v0)
-- **Interview mode:** autocomplete, highlighting and hover hints off. (v0, feature 4; open decision O5)
+- **Interview mode:** autocomplete, highlighting and hover hints off. (v1, feature 4; open decision O5)
+- **Syntax themes:** designed for the cosmic look and built from the app's colour tokens, possibly one per scene (cool blues and violets for Orbit, gold accents for Ascension). Lands with `base-theme` (feature 7). Importing VS Code themes is on the later list: it needs a TextMate-grammar highlighter such as Shiki, because Monaco's built-in highlighter recognises fewer kinds of token.
 - React/TSX preview pane for UI problems, with CSS and Tailwind available. (v0, feature 2)
 - Settings: theme, font, size, tab size, word wrap, minimap, keybindings (Vim later). (v2)
 
@@ -161,7 +211,7 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 ## APIs
 
-- **Mock API** (v0, feature 3): realistic data, adjustable latency, failures, wrong status codes, empty results. Seeded by default so a failing run can be replayed, and scriptable by tests (`delay`, `failNth`, `failWhere`, `empty`; bank §0.3). Where it runs is open decision O2.
+- **Mock API** (v0, feature 3): realistic data, adjustable latency, failures, wrong status codes, empty results, and (added Dec 22) a seeded failure rate and cursor pagination. Seeded by default so a failing run can be replayed, and scriptable by tests (`delay`, `failNth`, `failWhere`, `empty`; bank §0.3). Where it runs is open decision O2.
 - **Real APIs** (v2) through a local proxy (Vite dev server), so APIs that block browser calls still work.
 
 ## Attempts and history
@@ -260,9 +310,9 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 ---
 
-## Confirmed decisions (Dec 18)
+## Confirmed decisions
 
-Grant confirmed these, and the sections above already reflect them. Once the repo exists they are candidates for `DECISIONS.md` entries.
+Grant confirmed these, and the sections above already reflect them. The first four date from Dec 18; later ones carry their own date. They are candidates for `DECISIONS.md` entries.
 
 | # | Decision |
 |---|---|
@@ -270,6 +320,10 @@ Grant confirmed these, and the sections above already reflect them. Once the rep
 | O3 | A throwaway runner spike comes before feature 1: outside the repo, it runs one JSU-1 test and one STATE-1 test in a sandboxed iframe. **Done Dec 18:** see `docs/runner-spike-notes.md`. |
 | O6 | The tests panel shows each hidden test's name, pass/fail and failing assertion. Never the test source. |
 | O7 | v0 is frontend only. The server and SQLite arrive in v1 with `attempt-log`. |
+| O13 | **Dec 22.** Problem content is agent-written and agent-reviewed, so Grant isn't spoiled by hidden tests or reference solutions. Machine checks gate it, fresh reviewer sessions judge the rest, and Grant merges content PRs without opening the files. JSU-1 is the accepted exception. See "How content is written". |
+| O17 | **Dec 22.** A problem belongs to the Orbit pool or the Ascension pool, never both. Orbit is mostly short building blocks; Ascension is full problems, attempted cold. The same family can cross over, as different problems. See "Two pools". |
+| O18 | **Dec 22.** Build order: features 1, 2 and 3, then `modes-timer` (5), the new `shape-items` (8), `attempt-log` (6), `pad-interview-mode` (4) and `base-theme` (7). The existing plan stands and is built to the same standard; things only moved. Feature numbers stay fixed as names. |
+| O19 | **Dec 22.** Syntax themes follow the cosmic look and land with `base-theme`. VS Code themes are deferred, not cut. |
 
 ## Open decisions
 
@@ -282,10 +336,12 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 | O5 | Is interview mode one toggle or three switches, and what does Ascension force? | Three switches (autocomplete, highlighting, hover hints) plus an "interview mode" preset that turns all three off. Ascension forces autocomplete and hover hints off; highlighting stays the user's choice. | v0.2 describes it three ways (Goal 1, the mode table, the Editor section). |
 | O8 | Is Node in early versions? | Pure TypeScript logic only. A real Node runner goes on the later list. | Grant said "maybe Node" on Dec 18. |
 | O9 | Where do the Dec 17 backgrounds go? | v3, with the full scenes. v1's `base-theme` keeps the simple starfield. **Grant, Dec 19:** Nebula drift is the default background until the app has navigation; the other three picks come in after that. It lands with `base-theme` unless Grant pulls it forward as its own feature. | Still to settle: how the Orrery fits with the unstable star and supernova, and what the main menu and review screens are (v0.2 doesn't describe them). |
-| O10 | When do warmups arrive? | v2, with the bank browser. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
+| O10 | When do warmups arrive? | v2, with the bank browser. **Dec 22:** building blocks arrive earlier, through the content route; see O16. | v0.2 doesn't mention warmups, and the `predict` check needs its own UI. |
 | O11 | Does a pass need to be tamper-proof? | No, for now. This is a solo practice tool, so forging a pass only fools yourself. Revisit if results are ever shown to anyone else. | The spike found that user code can post its own "pass", because it shares the iframe with the test runner. |
 | O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
-| O13 | How does Grant avoid being spoiled by the hidden tests and reference solutions that sit in the repo? | Not proposed yet. Settle in `pad-react-preview` (feature 2), before STATE-1 and SCHEMA-1 are implemented. | Raised Dec 19 in the `pad-run-ts` grill. Each problem's hidden test and reference solution sit in the repo, and Grant reviews every commit. Grant accepted the spoiler for JSU-1, which doubles as the runner's test fixture. |
+| O14 | Is an Ascension problem used once, or retried inside the same Window? | Used once, as part of an Ascension set. The rule "progress means getting further inside the same Window" then compares different problems of the same kind and Window, with the same coldness tag. Settle in the `modes-timer` grill. | The product rules, the modes table ("one trial per attempt", O4) and the timer rules were written when a problem could be retried. The pool design of Dec 22 uses each Ascension problem once. |
+| O15 | How are no-code answers checked: a shape item, a data model said aloud, the time to the root cause of a planted bug? | Self-checked against a key shown after answering, with the time recorded. Model checking can replace it in v3. Settle in the `shape-items` grill. | These have no hidden tests, and the app has no AI before v3. Self-checking also sits beside the "No self-score" rule, which that grill must reconcile. |
+| O16 | Are building blocks and warmups one unit or two? | One. The bank's warmups become building blocks with a block kind. Settle when the manifest gains the pool fields (after ticket 08 of `pad-run-ts`). | Both are short, Orbit-only exercises that feed a full problem. |
 
 ## Open questions (carried from v0.2)
 
