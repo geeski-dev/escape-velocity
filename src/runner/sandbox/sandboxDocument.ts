@@ -1,6 +1,18 @@
-/** The whole document a sandbox loads, with the runtime inlined so it fetches nothing. */
+/**
+ * The sandbox's Content Security Policy: no requests of any kind. Both script
+ * allowances are part of the design: the runtime is inlined, and compiled code
+ * arrives by message and is evaluated. Never loosened to make something pass
+ * (spec, "Sandbox"; DECISIONS.md D1).
+ */
+const NETWORK_POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'"
+
+/**
+ * The whole document a sandbox loads, with the runtime inlined so it fetches
+ * nothing. The policy's tag comes before the runtime's script: a policy covers
+ * only what is parsed after it.
+ */
 export function sandboxDocument(runtimeSource: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"></head><body><script>${escapeInlineScript(runtimeSource)}</script></body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${NETWORK_POLICY}"></head><body><script>${escapeInlineScript(runtimeSource)}</script></body></html>`
 }
 
 /**

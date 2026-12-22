@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type RunEvent, type RunHandle } from './runner'
 
 const runner = createRunner()
@@ -27,6 +28,16 @@ const loadError = (name: string, message: string): RunEvent => ({
 const sandboxes = () => document.querySelectorAll('iframe')
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Whether the page itself, outside any sandbox, can load an image. */
+function imageLoads(url: string) {
+  return new Promise<boolean>((resolve) => {
+    const image = new Image()
+    image.onload = () => resolve(true)
+    image.onerror = () => resolve(false)
+    image.src = url
+  })
+}
 
 /** Records what the Run's sandbox posts to the page, so a test can replay it. */
 function recordSandboxMessages() {
@@ -251,6 +262,67 @@ describe('the sandbox', () => {
       log('origin is null'),
       { type: 'loaded' },
     ])
+  })
+})
+
+describe('the network policy', () => {
+  const consoleEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'console')
+
+  it("is a meta tag in the sandbox's document, ahead of the runtime's script", async () => {
+    const { events } = start('')
+    await expect.poll(() => events).toContainEqual(LOADED)
+
+    const parsed = new DOMParser().parseFromString(sandboxes()[0].srcdoc, 'text/html')
+    // In document order, so with no policy tag the script comes first and has no content.
+    const [policy, runtime] = parsed.querySelectorAll(
+      'meta[http-equiv="Content-Security-Policy"], script',
+    )
+
+    // The policy as the spec gives it ("Sandbox").
+    expect(policy.getAttribute('content')).toBe(
+      "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'",
+    )
+    expect(runtime.tagName).toBe('SCRIPT')
+  })
+
+  it('rejects a fetch from user code', async () => {
+    // The test server's own address, so nothing leaves this machine. "no-cors" takes
+    // cross-origin rules out of it. A fetch can still fail for other reasons, so the
+    // user code waits for the browser to say which part of the policy refused it.
+    const { events } = start(`
+      const refusedBy = new Promise((resolve) => {
+        document.addEventListener('securitypolicyviolation', (violation) => {
+          resolve(violation.effectiveDirective)
+        })
+      })
+      fetch(${JSON.stringify(location.origin)}, { mode: 'no-cors' }).then(
+        () => console.log('fetch resolved'),
+        async (error) => {
+          console.log('fetch rejected with ' + error.name + ', refused by ' + (await refusedBy))
+        },
+      )
+    `)
+
+    // "connect-src" is the directive that covers fetch; the policy's "default-src" stands in for it.
+    await expect
+      .poll(() => consoleEvents(events))
+      .toEqual([log('fetch rejected with TypeError, refused by connect-src')])
+  })
+
+  it('never loads an image that user code asks for', async () => {
+    const pixelURL = new URL(pixelPath, location.href).href
+    // The page has no policy and loads the same file, so a failure in the sandbox
+    // is a refusal and not a broken fixture.
+    await expect(imageLoads(pixelURL)).resolves.toBe(true)
+
+    const { events } = start(`
+      const image = new Image()
+      image.onload = () => console.log('image loaded')
+      image.onerror = () => console.log('image failed')
+      image.src = ${JSON.stringify(pixelURL)}
+    `)
+
+    await expect.poll(() => consoleEvents(events)).toEqual([log('image failed')])
   })
 })
 
