@@ -398,6 +398,26 @@ describe('the clock', () => {
     expect(consoleTexts(events)).toEqual(['due: true', '2026-01-01T00:00:00.000Z'])
   })
 
+  it('stays installed while a test awaits', async () => {
+    const awaitsThenTicks: RunProblem = {
+      hiddenTestSource: `
+        import { clock, test } from 'pad:test'
+        import './solution'
+
+        test('awaits, then ticks', async () => {
+          setTimeout(() => console.log('fired by the tick'), 3_600_000)
+          await Promise.resolve()
+          clock.tick(3_600_000)
+        })
+      `,
+      requires: ['clock'],
+    }
+    const events = await runToTestsDone('', awaitsThenTicks)
+
+    expect(consoleTexts(events)).toEqual(['fired by the tick'])
+    expect(testEvents(events)).toEqual([passed('awaits, then ticks')])
+  })
+
   // What `remind` does once it has logged: the one-test problem's test then passes, fails or throws.
   it.each([
     ['passed', `setTimeout(() => callback(text), 3_600_000)`],
