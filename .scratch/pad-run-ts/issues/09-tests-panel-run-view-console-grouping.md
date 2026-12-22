@@ -11,6 +11,7 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 **Acceptance criteria:**
 
 - [ ] The Run view is a pure module that turns the runner's events into what the console and tests panel display. It is tested in Node against the tables in "What the panels show".
+- [ ] `statusAfter`, `compileErrorEntry` and `errorEntry` move out of `Pad.tsx` into the Run view's pure module, with Node tests.
 - [ ] The tests panel shows every row of its table: "Run to see results" before the first Run, the three "Tests did not run" messages (compile error, load error, stopped while the file was still loading), and a flat list in plan order with "N of M passed".
 - [ ] Test labels are exactly: passed, failed, timed out, not run. When the cutoff comes mid-tests, the first test without a result is "timed out" and later ones are "not run".
 - [ ] A failed test shows its message, then its detail as a quieter second line when there is one.
