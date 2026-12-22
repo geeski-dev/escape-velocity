@@ -52,6 +52,8 @@ export async function compile(input: CompileInput): Promise<Compiled> {
       bundle: true,
       write: false,
       format: 'iife',
+      // esbuild's own log would print the hidden test's lines to DevTools.
+      logLevel: 'silent',
       // In this order: the import rule sees only what is not one of the build's own files.
       plugins: [inMemoryFiles(input), importRule(input.allowedImports)],
     })
