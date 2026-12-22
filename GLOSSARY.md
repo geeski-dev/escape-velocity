@@ -1,6 +1,6 @@
 # Glossary
 
-The words this project uses, so specs, tickets, tests and code all say the same thing. Draft (Dec 18 2026): rows marked * are a reading of SPEC.md v0.2 that Grant hasn't confirmed.
+The words this project uses, so specs, tickets, tests and code all say the same thing. Draft (Dec 18 2026): rows marked * are a reading of SPEC.md v0.2 that Grant hasn't confirmed. Rows added Dec 22 2026 and marked * are names still to be confirmed in their feature's grill.
 
 ## Modes and sessions
 
@@ -23,6 +23,10 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 |---|---|---|
 | **Problem** | One entry in the question bank, with a stable ID such as `JSU-1`. | question, challenge, exercise |
 | **Warmup** | A short Orbit-only exercise (3–10 min) that builds one fundamental a problem depends on. IDs `W01`… | drill |
+| **Pool** | Which mode a problem is written for: Orbit or Ascension. A problem belongs to one pool, never both. | track, bank (the bank holds both pools) |
+| **Building block** | A short Orbit problem that teaches one fundamental: one DSA pattern, one data-model shape or one practical skill. Whether warmups fold into this is open decision O16 in `docs/product.md`. | drill, piece, mini-problem |
+| **Ascension set** * | A group of timed Ascension parts done in one sitting and used once. Not a "Set" in the sense below. | battery, exam |
+| **Shape item** * | A short no-code item: read a small spec, then name its data shape, its state and its invariant. | quiz, flashcard |
 | **Set** | An ordered group of problems, easiest first. | collection, playlist |
 | **Seed** | One of the six problems v0 ships with. | |
 | **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |

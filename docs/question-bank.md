@@ -1,6 +1,6 @@
 # Escape Velocity — Question Bank (v3.1)
 
-Seed content for the app's question bank: **practical coding problems** (Part A) and **short warmups** that feed them (Part B). DSA has its own bank later.
+Seed content for the app's question bank: **practical coding problems** (Part A) and **short warmups** that feed them (Part B). DSA has its own bank later; small DSA building blocks come early (decision F4).
 
 **Status:** v3, after two cold reviews (round 1) and a final cold review (round 2). Decisions log at the end.
 
@@ -1227,3 +1227,4 @@ One fresh reviewer read v2 and the spec with both lenses (interviewer realism, i
 | F1 | Early versions are JavaScript, TypeScript and React only; other stacks are added later (Grant's call) | Defers E9 rather than reversing it. Moved the SQL category (SQL-1, SQL-2), warmups W66–W68, the `sql` runner capability, the `sql` stack and format values, and the `sql` set to `question-bank-later.md`, unchanged. `full-stack` is now BE-1, BE-2, API-3, MODEL-1. Runner capabilities for early versions go from 14 to 13. Warmup IDs W66–W68 stay reserved for them, so W69 and W70 keep their numbers. |
 | F2 | Phase references follow `docs/product.md` v0.3 | The product doc re-ordered the phases: the pad is v0, the two modes are v1, and each later phase moved back by one (model review is now v3, the briefing v4). Updated the three live references in §0.1 and §0.2. Rows in rounds 1 and 2 keep the phase numbers they were written with. |
 | F3 | Personal notes live outside the repo | Notes tied to specific interviews, and personal calibration data, moved to a git-ignored `docs/private/` folder before the repo went public. A few "Seen at" lines now read "first-hand (private notes)" or lost one source. No problem, contract or test changed. |
+| F4 | Pools, building blocks and early DSA follow `docs/product.md` v0.4 | The product doc now gives every problem one pool (Orbit or Ascension), adds short building blocks to Orbit, and brings small DSA building blocks in early. No entry in this file changes yet: the pool and block fields join the manifest after JSU-1's is proven, and new content arrives through the agent-written route described there. Whether warmups become building blocks is open decision O16 in the product doc. |
