@@ -21,3 +21,7 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 **Notes:**
 
 - The warning behaviour comes from esbuild's changelog and was not run when the spec was written. If esbuild doesn't warn as described, stop and tell the human.
+- From ticket 05's code review, read from the code and not run:
+  - The user's file can import the test API. The compiler's resolver (`inMemoryFiles` in `src/runner/compiler.ts`) doesn't look at which file is importing, so `solution.ts` can import `pad:test`, and `./hidden-test` too. The import rule above allows the test API in the hidden test only.
+  - `__padTestApi` is visible to user code. It is the parameter that hands the compiled script the test API, so the user's file can read it as a plain name without importing anything. The import rule doesn't close this; it is part of the known gap that user code can forge a pass (O11).
+  - A wrong export name is positioned in the hidden test. A user file that exports another name gives esbuild's own compile error today, with a position in `hidden-test.ts`. The missing-export criteria above replace it.
