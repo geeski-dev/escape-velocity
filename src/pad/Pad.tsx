@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { jsu1 } from '../problems/JSU-1/problem'
+import { toRunProblem } from '../problems/problem'
 import {
   CUTOFF_MS,
   type ConsoleLevel,
@@ -6,15 +8,14 @@ import {
   type RunHandle,
   type Runner,
 } from '../runner/runner'
-import { oneTestProblem } from '../runner/fixtures/oneTestProblem/problem'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
 const CUTOFF_SECONDS = CUTOFF_MS / 1000
 
-/** Temporary: the text box runs against this fixture until the pad is wired to JSU-1 (ticket 07). */
-const TEMPORARY_PROBLEM = oneTestProblem
+/** The one problem the app has, so there is no picker. */
+const PROBLEM = jsu1
 
 const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   idle: '',
@@ -36,7 +37,7 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
 
 export function Pad({ runner }: { runner: Runner }) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(PROBLEM.starter)
   const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
 
@@ -54,7 +55,7 @@ export function Pad({ runner }: { runner: Runner }) {
   function startRun() {
     setView(RUN_PRESSED)
     // Starting a Run discards the one before it, so no stale event reaches this listener.
-    currentRun.current = runner.run({ code, ...TEMPORARY_PROBLEM }, (event) => {
+    currentRun.current = runner.run({ code, ...toRunProblem(PROBLEM) }, (event) => {
       setView((shown) => afterEvent(shown, event))
     })
   }
