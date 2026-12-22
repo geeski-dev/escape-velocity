@@ -9,4 +9,5 @@ import hiddenTestSource from './hiddenTest.ts?raw'
 export const awaitingProblem: RunProblem = {
   hiddenTestSource,
   requires: [],
+  allowedImports: [],
 }

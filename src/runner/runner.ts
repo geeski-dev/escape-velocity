@@ -83,6 +83,8 @@ export interface RunProblem {
   hiddenTestSource: string
   /** The capabilities the hidden test needs. */
   requires: Capability[]
+  /** The packages the problem lets the user's code and the hidden test import. */
+  allowedImports: string[]
 }
 
 export interface RunInput extends RunProblem {
@@ -120,7 +122,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
         (error: unknown) => ({ status: 'failed', error: errorText(error) }),
       ),
 
-    run({ code, hiddenTestSource, requires, cutoffMs = CUTOFF_MS }, listener) {
+    run({ code, hiddenTestSource, requires, allowedImports, cutoffMs = CUTOFF_MS }, listener) {
       discardCurrentRun()
       let discarded = false
       let removeSandboxAndCutoff = () => {}
@@ -131,7 +133,7 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
       discardCurrentRun = discard
 
       void startCompiler(wasmURL)
-        .then(() => compile(code, hiddenTestSource))
+        .then(() => compile({ code, hiddenTestSource, allowedImports }))
         // Before the step that calls the listener, so only the compiler's failures are caught.
         .catch(compilerFailure)
         .then((compiled) => {

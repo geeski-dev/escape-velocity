@@ -30,6 +30,7 @@ This ticket is not in the spec. It comes from the breakpoint check of Dec 22 202
 - Is Stop shown only during a debug Run, or during every Run?
 - The wording of the three status texts: a live debug Run, a Run the user stopped, and the corrected text at the cutoff. A starting point for the last: "Stopped after 5 s: your file was still running or paused".
 - Does the tests panel need its own line for a debug Run the user stopped before the tests were done?
+- How does the user debug without reading the hidden tests? A debug Run pauses inside a script that contains the hidden test's source, so the Sources tab can show the tests.
 
 **Notes:**
 

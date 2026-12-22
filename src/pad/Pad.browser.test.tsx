@@ -232,9 +232,22 @@ describe('a syntax error', () => {
   })
 })
 
+describe('a file without the export the hidden test imports', () => {
+  it('shows in the console as an error entry against the file, with no line or column', async () => {
+    await padWithCode(`function remind() {}`)
+
+    press('Run')
+
+    await expect.poll(consoleLines).toEqual(['solution.ts: No export named `remind`.'])
+    expect(status().element().textContent).toBe('Did not compile')
+  })
+})
+
 describe('a file that throws while loading', () => {
   it('shows the error in the console as an error entry, and the sandbox stays live', async () => {
-    await padWithCode(`console.log('before the throw'); throw new TypeError('x is broken')`)
+    await padWithCode(
+      `${referenceSolution}\nconsole.log('before the throw'); throw new TypeError('x is broken')`,
+    )
 
     press('Run')
 
@@ -249,7 +262,7 @@ describe('a file that throws while loading', () => {
     [`throw new Error()`, 'Error'],
     [`throw 'only a string'`, 'only a string'],
   ])('shows %s as "%s"', async (code, line) => {
-    await padWithCode(code)
+    await padWithCode(`${referenceSolution}\n${code}`)
 
     press('Run')
 
@@ -269,7 +282,7 @@ describe('the cutoff', () => {
   })
 
   it('ends a Run whose file threw while loading the same way', async () => {
-    await padWithCode(`throw new Error('broken')`, quickRunner)
+    await padWithCode(`${referenceSolution}\nthrow new Error('broken')`, quickRunner)
 
     press('Run')
 
@@ -277,7 +290,7 @@ describe('the cutoff', () => {
   })
 
   it('says the file did not finish loading when it was still loading', async () => {
-    await padWithCode(`while (true) {}`, quickRunner)
+    await padWithCode(`${referenceSolution}\nwhile (true) {}`, quickRunner)
 
     press('Run')
 
