@@ -40,7 +40,12 @@ function onRequest(request: MessageEvent<RunRequest>) {
 
 function runError(thrown: unknown): RunError {
   if (thrown instanceof Error) {
-    return { name: String(thrown.name), message: String(thrown.message), frames: [] }
+    // User code can set either to anything, and `String` throws on some values.
+    return {
+      name: temporaryConsoleText(thrown.name),
+      message: temporaryConsoleText(thrown.message),
+      frames: [],
+    }
   }
   return { name: '', message: temporaryConsoleText(thrown), frames: [] }
 }

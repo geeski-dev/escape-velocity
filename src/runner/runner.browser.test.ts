@@ -185,6 +185,15 @@ describe('a file that throws while loading', () => {
 
     await expect.poll(() => events).toContainEqual(loadError('', 'only a string'))
   })
+
+  it('still reports an error whose message has no text form', async () => {
+    const { events } = start(`
+      throw Object.assign(new Error('replaced'), { message: Object.create(null) })
+    `)
+
+    // The message is an empty object, which the temporary formatting prints as JSON.
+    await expect.poll(() => events).toContainEqual(loadError('Error', '{}'))
+  })
 })
 
 describe('the sandbox', () => {
