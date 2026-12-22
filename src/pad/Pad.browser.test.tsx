@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser'
 import '../theme.css'
 import referenceSolution from '../runner/fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type Runner } from '../runner/runner'
+import { wait } from '../runner/testHelpers'
 import { Pad } from './Pad'
 
 const runner = createRunner()
@@ -23,8 +24,6 @@ const quickRunner: Runner = {
 
 /** The line the pad prints for the fixture problem's test when it passes. */
 const TEST_PASSED = 'passed: reminds once, an hour later'
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 let root: Root | undefined
 let container: HTMLElement | undefined

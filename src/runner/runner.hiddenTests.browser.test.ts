@@ -3,35 +3,14 @@ import { awaitingProblem } from './fixtures/awaitingProblem/problem'
 import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
-import {
-  createRunner,
-  type RunEvent,
-  type RunHandle,
-  type RunProblem,
-  type TestEvent,
-} from './runner'
+import { createRunner, type RunEvent, type RunProblem, type TestEvent } from './runner'
+import { log, runStarter, TESTS_DONE, wait } from './testHelpers'
 
-const runner = createRunner()
-
-let handles: RunHandle[] = []
-
-/** Starts a Run of the user's code against a problem and collects what it emits. */
-function start(code: string, problem: RunProblem, cutoffMs?: number) {
-  const events: RunEvent[] = []
-  const handle = runner.run({ code, ...problem, cutoffMs }, (event) => events.push(event))
-  handles.push(handle)
-  return { events, handle }
-}
-
-const TESTS_DONE: RunEvent = { type: 'tests done' }
+const { start, discardRuns } = runStarter(createRunner())
 
 const plan = (...tests: string[]): RunEvent => ({ type: 'plan', tests })
 
 const passed = (name: string): RunEvent => ({ type: 'test', name, result: 'passed' })
-
-const log = (text: string): RunEvent => ({ type: 'console', level: 'log', text })
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The text of each console call, in order. */
 const consoleTexts = (events: RunEvent[]) =>
@@ -51,10 +30,7 @@ async function reminderResult(code: string, problem = oneTestProblem): Promise<T
   return reported[0]
 }
 
-afterEach(() => {
-  for (const handle of handles) handle.discard()
-  handles = []
-})
+afterEach(discardRuns)
 
 describe('a Run of a problem', () => {
   it('emits "plan", a "test" for each test and "tests done", after "loaded"', async () => {

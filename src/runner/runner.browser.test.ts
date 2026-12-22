@@ -1,32 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
-import { createRunner, type RunEvent, type RunHandle, type RunProblem } from './runner'
+import { createRunner, type RunEvent } from './runner'
+import { log, NO_TESTS, runStarter, TESTS_DONE, wait } from './testHelpers'
 
 const runner = createRunner()
 
-let handles: RunHandle[] = []
-
-/** A problem with no tests: its hidden test only loads the user's file. */
-const NO_TESTS: RunProblem = { hiddenTest: `import './solution'`, requires: [] }
-
-/** Starts a Run and collects what it emits. Tests of the cutoff pass a short one. */
-function start(code: string, cutoffMs?: number) {
-  const events: RunEvent[] = []
-  const handle = runner.run({ code, ...NO_TESTS, cutoffMs }, (event) => events.push(event))
-  handles.push(handle)
-  return { events, handle }
-}
+// Every Run here is of the problem with no tests, unless a test says otherwise.
+const { start, keep, discardRuns } = runStarter(runner)
 
 const LOADED: RunEvent = { type: 'loaded' }
 
 /** What follows "loaded" when the problem has no tests. */
 const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, { type: 'tests done' }]
 
-const TESTS_DONE: RunEvent = { type: 'tests done' }
-
 const STOPPED: RunEvent = { type: 'stopped' }
-
-const log = (text: string): RunEvent => ({ type: 'console', level: 'log', text })
 
 const loadError = (name: string, message: string): RunEvent => ({
   type: 'load error',
@@ -34,8 +21,6 @@ const loadError = (name: string, message: string): RunEvent => ({
 })
 
 const sandboxes = () => document.querySelectorAll('iframe')
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Whether the page itself, outside any sandbox, can load an image. */
 function imageLoads(url: string) {
@@ -72,8 +57,7 @@ function pageMessagesDelivered() {
 }
 
 afterEach(() => {
-  for (const handle of handles) handle.discard()
-  handles = []
+  discardRuns()
   vi.useRealTimers()
 })
 
@@ -340,7 +324,7 @@ describe('the network policy', () => {
 describe('the cutoff', () => {
   it('removes the sandbox and emits "stopped"', async () => {
     // Long enough for the sandbox to load its document and the file first.
-    const { events } = start(`console.log('running')`, 500)
+    const { events } = start(`console.log('running')`, NO_TESTS, 500)
 
     await expect.poll(() => events).toContainEqual(STOPPED)
 
@@ -349,7 +333,7 @@ describe('the cutoff', () => {
   })
 
   it('is the last thing a Run emits', async () => {
-    const { events } = start(`setInterval(() => console.log('tick'), 5)`, 500)
+    const { events } = start(`setInterval(() => console.log('tick'), 5)`, NO_TESTS, 500)
     await expect.poll(() => events).toContainEqual(log('tick'))
     await expect.poll(() => events).toContainEqual(STOPPED)
 
@@ -365,7 +349,7 @@ describe('the cutoff', () => {
     const handle = runner.run({ code: '', ...NO_TESTS, cutoffMs: 150 }, (event) => {
       heardAt[event.type] = performance.now()
     })
-    handles.push(handle)
+    keep(handle)
 
     await expect.poll(() => heardAt.stopped).toBeDefined()
 
@@ -383,7 +367,7 @@ describe('the cutoff', () => {
         events.push(event)
         if (event.type === 'loaded') loaded()
       })
-      handles.push(handle)
+      keep(handle)
     })
 
     vi.advanceTimersByTime(4_999)
@@ -400,7 +384,7 @@ describe('a file stuck in an infinite loop', () => {
   const stuck = `while (true) {}`
 
   it('is stopped at the cutoff with no "loaded", and the page stays responsive', async () => {
-    const { events } = start(stuck, 300)
+    const { events } = start(stuck, NO_TESTS, 300)
     await expect.poll(() => events).toContainEqual({ type: 'started' })
 
     // A frozen page would run none of these while the sandbox spins.
@@ -471,7 +455,7 @@ describe('discarding a Run', () => {
         if (event.type === 'console') handle.discard()
       },
     )
-    handles.push(handle)
+    keep(handle)
     await expect.poll(() => events).toContainEqual(log('burst'))
     await wait(40)
 
@@ -484,7 +468,7 @@ describe('discarding a Run', () => {
       events.push(event)
       if (event.type === 'started') handle.discard()
     })
-    handles.push(handle)
+    keep(handle)
     await expect.poll(() => events).toContainEqual({ type: 'started' })
 
     expect(sandboxes()).toHaveLength(0)
