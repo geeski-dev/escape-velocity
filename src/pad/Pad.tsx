@@ -1,19 +1,70 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ConsoleLevel, PrepareResult, RunHandle, Runner } from '../runner/runner'
+import {
+  CUTOFF_MS,
+  type CompileError,
+  type ConsoleLevel,
+  type PrepareResult,
+  type RunError,
+  type RunEvent,
+  type RunHandle,
+  type Runner,
+} from '../runner/runner'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
-type RunStatus = 'idle' | 'running' | 'live'
+type RunStatus =
+  | 'idle'
+  | 'running'
+  | 'didNotCompile'
+  | 'live'
+  | 'stopped'
+  | 'stoppedWhileLoading'
+
+const CUTOFF_SECONDS = CUTOFF_MS / 1000
 
 const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   idle: '',
   running: 'Running…',
+  didNotCompile: 'Did not compile',
   live: 'Sandbox live: listening for late output',
+  stopped: `Sandbox stopped after ${CUTOFF_SECONDS} s`,
+  stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file did not finish loading`,
+}
+
+/** The status a Run's event leaves the pad in. */
+function statusAfter(status: RunStatus, event: RunEvent): RunStatus {
+  switch (event.type) {
+    case 'compile error':
+      return 'didNotCompile'
+    case 'loaded':
+    case 'load error':
+      // After a throw too: the sandbox outlives it, so timers the file had already set still report.
+      return 'live'
+    case 'stopped':
+      // Still "running" means neither "loaded" nor "load error" came: the file was stuck.
+      return status === 'running' ? 'stoppedWhileLoading' : 'stopped'
+    default:
+      return status
+  }
 }
 
 interface ConsoleEntry {
   level: ConsoleLevel
   text: string
+}
+
+/**
+ * A compile error as the console shows it: `solution.ts:2:16: Unexpected "="`,
+ * with as much of the place as the error has.
+ */
+function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry {
+  const place = file && position ? `${file}:${position.line}:${position.column}` : file
+  return { level: 'error', text: place ? `${place}: ${text}` : text }
+}
+
+/** An error as the console shows it, joined the way JavaScript prints an error. */
+function errorEntry({ name, message }: RunError): ConsoleEntry {
+  return { level: 'error', text: name && message ? `${name}: ${message}` : name || message }
 }
 
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
@@ -47,10 +98,13 @@ export function Pad({ runner }: { runner: Runner }) {
     setRunStatus('running')
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run({ code }, (event) => {
+      setRunStatus((status) => statusAfter(status, event))
       if (event.type === 'console') {
         setEntries((shown) => [...shown, { level: event.level, text: event.text }])
-      } else if (event.type === 'loaded') {
-        setRunStatus('live')
+      } else if (event.type === 'compile error') {
+        setEntries((shown) => [...shown, ...event.errors.map(compileErrorEntry)])
+      } else if (event.type === 'load error') {
+        setEntries((shown) => [...shown, errorEntry(event.error)])
       }
     })
   }

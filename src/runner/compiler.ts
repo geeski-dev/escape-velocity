@@ -1,6 +1,7 @@
 // The package's `browser` entry is CommonJS, so the ESM build is named outright
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
+import type { CompileError } from './runner'
 
 let started: Promise<void> | undefined
 
@@ -16,28 +17,68 @@ export function startCompiler(wasmURL: string): Promise<void> {
 /** The user's file, under the name every message shows for it. */
 const USER_FILE = 'solution.ts'
 
-/** Compiles the user's code to one script the sandbox can evaluate. */
-export async function compile(code: string): Promise<string> {
-  const result = await esbuild.build({
-    entryPoints: [USER_FILE],
-    bundle: true,
-    write: false,
-    format: 'iife',
-    plugins: [inMemoryFiles({ [USER_FILE]: code })],
-  })
-  return result.outputFiles[0].text
+/** The esbuild namespace the build's files live in. */
+const NAMESPACE = 'pad'
+
+export type Compiled = { script: string } | { errors: CompileError[] }
+
+/**
+ * Compiles the user's code to one script the sandbox can evaluate, or reports
+ * why it can't be.
+ */
+export async function compile(code: string): Promise<Compiled> {
+  try {
+    const result = await esbuild.build({
+      entryPoints: [USER_FILE],
+      bundle: true,
+      write: false,
+      format: 'iife',
+      plugins: [inMemoryFiles({ [USER_FILE]: code })],
+    })
+    return { script: result.outputFiles[0].text }
+  } catch (error) {
+    if (!isBuildFailure(error)) throw error
+    return { errors: error.errors.map(compileError) }
+  }
+}
+
+function isBuildFailure(error: unknown): error is esbuild.BuildFailure {
+  return error instanceof Error && Array.isArray((error as Partial<esbuild.BuildFailure>).errors)
+}
+
+function compileError({ text, location }: esbuild.Message): CompileError {
+  if (!location) return { file: USER_FILE, position: null, text }
+  return {
+    file: withoutNamespace(location.file),
+    position: { line: location.line, column: columnInCharacters(location) },
+    text,
+  }
+}
+
+/** esbuild names a file in a namespace `namespace:path`. */
+function withoutNamespace(file: string): string {
+  const prefix = `${NAMESPACE}:`
+  return file.startsWith(prefix) ? file.slice(prefix.length) : file
+}
+
+/**
+ * esbuild counts a column in UTF-8 bytes from 0. An editor counts it in UTF-16
+ * code units from 1, which is what the user is shown.
+ */
+function columnInCharacters({ lineText, column }: esbuild.Location): number {
+  const bytesBefore = new TextEncoder().encode(lineText).subarray(0, column)
+  return new TextDecoder().decode(bytesBefore).length + 1
 }
 
 /** Serves the build's files from memory: the page has no file system. */
 function inMemoryFiles(files: Record<string, string>): esbuild.Plugin {
-  const namespace = 'pad'
   return {
     name: 'in-memory-files',
     setup(build) {
       build.onResolve({ filter: /.*/ }, ({ path }) =>
-        path in files ? { path, namespace } : undefined,
+        path in files ? { path, namespace: NAMESPACE } : undefined,
       )
-      build.onLoad({ filter: /.*/, namespace }, ({ path }) => ({
+      build.onLoad({ filter: /.*/, namespace: NAMESPACE }, ({ path }) => ({
         contents: files[path],
         loader: 'ts',
       }))

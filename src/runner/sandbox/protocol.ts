@@ -8,7 +8,7 @@ export interface RunRequest {
 }
 
 /** The events that start inside the sandbox. */
-export type SandboxEvent = Extract<RunEvent, { type: 'console' | 'loaded' }>
+export type SandboxEvent = Extract<RunEvent, { type: 'console' | 'load error' | 'loaded' }>
 
 /** Sandbox to page. */
 export interface SandboxMessage {

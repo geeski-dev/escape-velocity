@@ -3,20 +3,29 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../theme.css'
-import { createRunner } from '../runner/runner'
+import { createRunner, type Runner } from '../runner/runner'
 import { Pad } from './Pad'
 
 const runner = createRunner()
+
+/**
+ * The same runner with a short cutoff, so a test sees a Run through to its stop
+ * without waiting 5 seconds. The pad's status still says "5 s": it never sets the cutoff.
+ */
+const quickRunner: Runner = {
+  prepare: () => runner.prepare(),
+  run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
+}
 
 let root: Root | undefined
 let container: HTMLElement | undefined
 
 /** Mounts the pad and returns once its first render is in the document. */
-function mountPad() {
+function mountPad(padRunner = runner) {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  flushSync(() => root?.render(<Pad runner={runner} />))
+  flushSync(() => root?.render(<Pad runner={padRunner} />))
 }
 
 function unmountPad() {
@@ -36,9 +45,19 @@ const padConsole = () => page.getByRole('log', { name: 'Console' })
 /** The text of each console entry, in the order shown. */
 const consoleLines = () => Array.from(padConsole().element().children, (entry) => entry.textContent)
 
+/** The colour the theme gives a text utility such as `text-fail`. */
+function themeColour(className: string) {
+  const probe = document.createElement('span')
+  probe.className = className
+  document.body.append(probe)
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+}
+
 /** Types code into a mounted pad and waits until it can run. */
-async function padWithCode(code: string) {
-  mountPad()
+async function padWithCode(code: string, padRunner = runner) {
+  mountPad(padRunner)
   await userEvent.fill(codeBox(), code)
   await expect.element(runButton()).toBeEnabled()
 }
@@ -127,6 +146,76 @@ describe('a Run', () => {
 
     unmountPad()
 
+    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  })
+})
+
+describe('a syntax error', () => {
+  it('shows in the console as an error entry with file, line and column, and the Run ends', async () => {
+    await padWithCode('const ok = 1\nconst broken = = 2')
+
+    press('Run')
+
+    // The text after the position is esbuild's own; see runner.browser.test.ts.
+    await expect.poll(consoleLines).toEqual(['solution.ts:2:16: Unexpected "="'])
+    const [entry] = padConsole().element().children
+    expect(getComputedStyle(entry).color).toBe(themeColour('text-fail'))
+    expect(status().element().textContent).toBe('Did not compile')
+  })
+})
+
+describe('a file that throws while loading', () => {
+  it('shows the error in the console as an error entry, and the sandbox stays live', async () => {
+    await padWithCode(`console.log('before the throw'); throw new TypeError('x is broken')`)
+
+    press('Run')
+
+    await expect.poll(consoleLines).toEqual(['before the throw', 'TypeError: x is broken'])
+    const [, entry] = padConsole().element().children
+    expect(getComputedStyle(entry).color).toBe(themeColour('text-fail'))
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+  })
+
+  // Each line is what String() gives the thrown value in JavaScript.
+  it.each([
+    [`throw new Error()`, 'Error'],
+    [`throw 'only a string'`, 'only a string'],
+  ])('shows %s as "%s"', async (code, line) => {
+    await padWithCode(code)
+
+    press('Run')
+
+    await expect.poll(consoleLines).toEqual([line])
+  })
+})
+
+describe('the cutoff', () => {
+  it('ends a normal Run with "Sandbox stopped after 5 s"', async () => {
+    await padWithCode(`console.log('done')`, quickRunner)
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
+    expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
+    expect(consoleLines()).toEqual(['done'])
+  })
+
+  it('ends a Run whose file threw while loading the same way', async () => {
+    await padWithCode(`throw new Error('broken')`, quickRunner)
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
+  })
+
+  it('says the file did not finish loading when it was still loading', async () => {
+    await padWithCode(`while (true) {}`, quickRunner)
+
+    press('Run')
+
+    await expect
+      .element(status())
+      .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
   })
 })
