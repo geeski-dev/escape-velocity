@@ -2,7 +2,8 @@
 
 Status: ready-for-agent
 
-Feature 1 of v0 in `docs/product.md`. Decided in the grill of Dec 19 2026. Terms follow `GLOSSARY.md`.
+Feature 1 of v0 in `docs/product.md`. Decided in the grill of Dec 19 2026. Revised Dec 21 2026 after the
+red-team review (`red-team.md` in this folder). Terms follow `GLOSSARY.md`.
 
 ## Problem Statement
 
@@ -28,9 +29,9 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 
 1. As the user, I want the app to open straight into the pad with JSU-1, so that I can start a rep without choosing anything.
 2. As the user, I want to see the problem's ID, title, difficulty, Target and Window, so that I know what I am attempting and roughly how long it should take.
-3. As the user, I want to see the prompt, the contract and the Core requirements, so that I know exactly what the hidden tests will hold me to.
-4. As the user, I want tags, traps, stretch items, warmups and "seen at" kept out of the pad, so that the pad doesn't hand me hints.
-5. As the user, I want inline code in the problem text shown as code, so that names like `cancel()` are easy to read.
+3. As the user, I want to see the prompt, the contract with its notes, and the Core requirements, so that I know exactly what the hidden tests will hold me to.
+4. As the user, I want tags, shape, traps, stretch items, warmups and "seen at" kept out of the pad, so that the pad doesn't hand me hints.
+5. As the user, I want inline code and bold in the problem text rendered, never shown as raw backticks or asterisks, so that names like `cancel()` are easy to read.
 6. As the user, I want the editor to open with the starter, which holds only the contract's exported signature and an empty body, so that the design is mine to write.
 7. As the user, I want the contract's signature exactly as an interviewer would give it, `any` included, so that practice matches the real thing.
 
@@ -66,7 +67,7 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 26. As the user, I want a syntax error reported in the console with file, line and column, so that I can find it.
 27. As the user, I want the tests panel to say the tests did not run when my code doesn't compile, so that I don't mistake an old result for a new one.
 28. As the user, I want an import of any package outside the problem's allowed list to fail at compile time with a message naming the package, so that I learn immediately that the problem doesn't provide it.
-29. As the user, I want a missing or renamed `debounce` export reported as a compile error, so that I know the contract is broken.
+29. As the user, I want a missing or renamed `debounce` export reported as a compile error that names the export, including when my file is empty or exports nothing, so that I know the contract is broken.
 30. As the user, I want an error thrown while my file loads shown in the console, with the tests panel saying the tests did not run, so that I can tell a crash from a failed test.
 
 **Tests panel**
@@ -89,18 +90,18 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 43. As the user, I want the console cleared at the start of every Run, so that everything I see belongs to this Run.
 44. As the user, I want a Clear button, so that I can empty the console between Runs.
 45. As the user, I want logs made during a test grouped under that test's name, so that I can tell which test produced them.
-46. As the user, I want logs made outside any test, from my top-level scratch code or from late timers, shown ungrouped and never attached to the nearest test, so that grouping never misleads me.
-47. As the user, I want output capped at 1,000 entries per Run with a visible notice, so that a log inside a loop can't freeze the page and I know output was cut.
+46. As the user, I want logs made while no test is in progress, from my top-level scratch code or from late timers, shown ungrouped, so that a log is never put under a test that had finished or not yet started.
+47. As the user, I want output capped at 1,000 entries per Run, in the pad's console and in DevTools, with a visible notice, so that a log inside a loop can't freeze the page or flood DevTools and I know output was cut.
 48. As the user, I want a value the console can't format never to break the console, so that one odd value doesn't hide the rest of my output.
 
-**Late output and the time limit**
+**Late output and the cutoff**
 
 49. As the user, I want the sandbox kept alive after the tests report, so that output from my own real timers still arrives.
-50. As the user, I want the sandbox stopped 5 seconds after it starts, so that an infinite loop can't run forever.
+50. As the user, I want the sandbox stopped at the cutoff, 5 seconds after it starts, so that an infinite loop can't run forever.
 51. As the user, I want to see whether the sandbox is still live or has been stopped, so that missing late output is never a mystery.
 52. As the user, I want an infinite loop in my code to leave the page responsive, so that I can fix it and run again.
-53. As the user, I want the test that was running at the time limit labelled "timed out" and the remaining tests "not run", so that I know where it stuck.
-54. As the user, I want a clear message when the time limit is reached before any test starts, so that I know my file never finished loading.
+53. As the user, I want the test that was running at the cutoff labelled "timed out" and the remaining tests "not run", so that I know where it stuck.
+54. As the user, I want a clear message when the cutoff comes before my file has finished loading, so that I can tell a stuck file from a normal Run.
 
 **Errors with line numbers**
 
@@ -110,7 +111,7 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 
 **Safety**
 
-58. As the user, I want my code unable to reach the network, so that a Run can't call anything outside the page.
+58. As the user, I want requests made by my code (`fetch`, XHR, WebSocket, images, scripts and other resource loads) blocked by the sandbox's policy, so that a Run can't call out by any ordinary route. The policy doesn't stop the sandbox navigating itself; that is a known gap.
 59. As the user, I want my code unable to read or change the app's page or its saved data, so that a mistake in a solution can't damage my draft.
 
 **Maintaining the app**
@@ -120,7 +121,7 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 62. As the maintainer, I want every hidden test proven able to fail by at least one wrong solution, so that no test passes vacuously.
 63. As the maintainer, I want a check that the starter's signature matches the manifest's contract, so that the two can't drift while the starter is outside type-checking.
 64. As the maintainer, I want the runner tested in a real browser on every commit, so that sandbox behaviour is never assumed.
-65. As the maintainer, I want the time limit injectable, so that the infinite-loop test doesn't add 5 seconds to every commit.
+65. As the maintainer, I want the cutoff injectable, so that the infinite-loop test doesn't add 5 seconds to every commit.
 66. As the maintainer, I want colours and fonts to come only from named theme tokens, so that the later theme changes one file.
 
 ## Implementation Decisions
@@ -153,12 +154,13 @@ Pure logic lives in modules with no I/O. I/O stays at the edges: the compiler, t
 | target, window | minutes, whole numbers | 20, 30 |
 | prompt | string | moved from the bank entry |
 | contract | string | the bank entry's signature, moved verbatim |
+| contract notes | list of strings, shown under the signature | one note: the bank's ``Defaults: `leading: false`, `trailing: true`.`` line, moved without the bold markers around it |
 | core | list of strings | the bank entry's three Core lines, moved |
 | requires | list of capability codes | `clock` |
 | allowed imports | list of package names | empty |
 
-- The manifest carries everything the problem panel shows. Once JSU-1 is implemented, the manifest is the only home for the text it carries. That text is cut from the bank entry, which keeps the ID and title, a pointer to the manifest, and the design notes the pad never shows (design bar, traps, stretch, redirects, warmups, "seen at"). As problems are built, the bank becomes a table of contents that points to each manifest.
-- Prompt and Core strings may contain backtick code spans. A small helper renders them as inline code. No markdown library.
+- The manifest carries everything the problem panel shows. Once JSU-1 is implemented, the manifest is the only home for the text it carries. That text is cut from the bank entry, which keeps the ID and title, a pointer to the manifest, its Tags and Shape, and the design notes the pad never shows (design bar, traps, stretch, redirects, warmups, "seen at"). As problems are built, the bank becomes a table of contents that points to each manifest.
+- Prompt, contract-note and Core strings may contain backtick code spans and `**bold**` (Core line 1 has `**last**`). A small helper renders the first as inline code and the second as bold. The two don't nest, nothing else is interpreted, and there is no markdown library.
 - The app bundle includes the manifest, the starter and the hidden test. The reference solution and wrong solutions are imported only by tests.
 - The starter is the contract's exported signature with an empty body and no return type. It contains no lint-disable comments.
 - The starter is treated as text: excluded from ESLint and from `tsc`. Everything else in a problem folder is linted and type-checked like app code, with one exemption: `no-explicit-any` is off for the problems area only.
@@ -177,12 +179,13 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 8. `flush()` does nothing when nothing is pending.
 
 - Test names are unique within a problem.
-- Every assertion carries a message written for the user. A message states what was observed (for example "fired before the wait elapsed"). It never states the cause or the fix.
+- Every assertion carries a message written for the user, given as `expect`'s second argument. A message states what was observed (for example "fired before the wait elapsed"). It never states the cause or the fix.
 
 ### The test API given to hidden tests
 
 - `test(name, fn)`: registers a test. `fn` may be synchronous or return a promise. No `describe`, no hooks.
-- `expect`: chai's `expect`.
+- `expect`: chai's `expect`. The test API passes each call straight through and notes the message given as the second argument, which is how a failure's message and detail are told apart (see "Inside a Run").
+- chai's shortening of long values is turned off (its `truncateThreshold` set to 0), so a detail shows whole values. Checked on chai 6.3.0: by default it cuts values at 40 characters.
 - `clock`: the fake clock, from `@sinonjs/fake-timers`. Available only when the manifest's `requires` lists `clock`.
 - Hidden tests import the test API by a fixed module name. It is a real typed module in the app's source, so hidden tests type-check; the compiler maps that name to the sandbox runtime.
 - The hidden test imports the user's code as a sibling file. In the repo that sibling is the reference solution, which is what makes the hidden test type-check.
@@ -190,33 +193,37 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 ### Runner interface
 
 - **Prepare.** Starts the compiler on page load. Reports one of: preparing, ready, failed (with the error text).
-- **Run.** Takes the user's code, the problem's hidden test, its `requires`, its allowed imports, and a time limit. Emits events to a listener. Returns a handle that discards the Run.
-- The time limit is one named constant, 5,000 ms by default, and can be passed in.
+- **Run.** Takes the user's code, the problem's hidden test, its `requires`, its allowed imports, and a cutoff. Emits events to a listener. Returns a handle that discards the Run.
+- The **cutoff** is the point at which the runner removes a Run's sandbox. It is one named constant, 5,000 ms after the sandbox starts by default, and can be passed in.
 - Starting a Run discards any earlier Run: its sandbox is removed and its events are ignored from then on.
 
-Events, in the order a normal Run emits them:
+Events, in the order a normal Run emits them. The last column is the slice each one first appears in.
 
-| Event | Carries | When |
-|---|---|---|
-| compile error | list of: file, line, column, text | Compilation failed. No sandbox is created. The Run ends. |
-| started | nothing | The sandbox exists and the time limit is counting. |
-| console | level, text, test name or none | The user's code logged. |
-| load error | error | The user's file threw while loading. No tests run. |
-| plan | ordered list of test names | Tests are registered, before any runs. |
-| test | name, passed or failed, message, detail, error | One test finished. |
-| uncaught | error, test name or none | An uncaught error or unhandled rejection outside a test's own result. |
-| output capped | nothing | The console cap was reached. Sent once. |
-| tests done | nothing | Every test has reported. The sandbox stays alive. |
-| stopped | nothing | The time limit removed the sandbox. |
+| Event | Carries | When | Slice |
+|---|---|---|---|
+| compile error | list of: file, line and column or none, text | Compilation failed. No sandbox is created. The Run ends. | 1b |
+| started | nothing | The sandbox exists and the cutoff is counting. | 1a |
+| console | level, text, test name or none, error or none | The user's code logged. The error is present only when the call's one argument was an Error. | 1a |
+| load error | error | The user's file threw while loading. No tests run. | 1b |
+| loaded | nothing | The compiled script finished evaluating without throwing. In slices 1a and 1b that is the user's file alone; from slice 2a it includes the hidden test registering its tests. | 1a |
+| plan | ordered list of test names | Tests are registered, before any runs. Follows "loaded" at once. | 2a |
+| test | name, passed or failed, message, detail, error | One test finished. | 2a |
+| uncaught | error | An uncaught error or unhandled rejection. It never carries a test name. | 2c |
+| output capped | nothing | The console cap was reached. Sent once. | 4 |
+| tests done | nothing | Every test has reported. The sandbox stays alive. | 2a |
+| stopped | nothing | The cutoff removed the sandbox. | 1b |
 
-An **error** carries a name, a message and a list of frames. A frame is a file name, line and column in the user's file. Frames are empty until the line-numbers slice lands.
+An **error** carries a name, a message and a list of frames. A frame is a file name, line and column in the user's file. Frames are empty until the line-numbers slice lands. Inside the runner, the sandbox sends an Error's raw stack text and the page maps it to frames; the raw stack never reaches a listener.
 
 ### Compiler
 
 - esbuild-wasm runs in the page and bundles the user's file with the hidden test into one script. Compile errors come back with file, line and column.
 - The user's file is named `solution.ts` in every message the user sees.
 - Imports are resolved from an in-memory set of files. A package import is allowed only if it is the test API (hidden test only) or is on the manifest's allowed list. Anything else is a compile error whose text names the package.
-- A missing `debounce` export is a compile error, because the hidden test imports it by name.
+- A missing `debounce` export is a compile error whose text names the export. It has two forms inside esbuild, and the runner reports both the same way:
+  - The file exports other names but not `debounce`: esbuild reports an error itself.
+  - The file exports nothing, or is empty: esbuild builds it and only warns that the import will always be undefined (per esbuild's changelog; not run here, so the two fixtures in the runner tests are the check). The runner turns that warning, for any name the hidden test imports from the user's file, into the compile error.
+- That compile error is reported against `solution.ts` with no line or column, and its text is the runner's own (for example "`solution.ts` has no export named `debounce`"). esbuild's own position and text point into the hidden test, so they are not shown.
 - The compiler also produces a source map for the line-numbers slice.
 
 ### Sandbox
@@ -224,19 +231,27 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - Each Run creates a fresh iframe with `sandbox="allow-scripts"` and no `allow-same-origin`. It is not visible.
 - The sandbox runtime (test API, chai, fake-timers, console capture, error hooks) is bundled ahead of time into a string and inlined into the iframe's `srcdoc`. The iframe fetches nothing. One build step produces that string for the app and for both test projects.
 - The sandbox carries this Content Security Policy: `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'`. Both script allowances are part of the design: the runtime is inlined, and compiled code arrives by message and is evaluated. This is the baseline.
-- **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner in a way the spike didn't foresee, work stops, the human is told, and the policy is deferred to feature 3.
+- The policy is delivered by a `<meta http-equiv="Content-Security-Policy">` tag in the `srcdoc`, placed before the runtime's script.
+- The spike never tried the policy. Its notes say a CSP `<meta>` in `srcdoc` "could close" the open network and that it was "not added". Slice 1b is the first time `default-src 'none'` meets `srcdoc` and `new Function`.
+- **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner, work stops, the human is told, and the policy is deferred to feature 3.
 - The page accepts a message only if it comes from the current Run's iframe and carries the current Run's identifier. Everything else is ignored.
-- The time limit counts from the "started" event, on the page's real clock. When it expires the page removes the iframe and emits "stopped".
+- The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".
 
 ### Inside a Run
 
 - The user's file is evaluated once per Run. This is a recorded deviation from question bank §0.5 ("fresh module instance per test"). **Revisit when** the first problem with module-level state is implemented.
 - Tests run in registration order. Every test runs even if earlier ones fail.
 - When the manifest requires `clock`, the runner installs a fresh fake clock before each test and removes it after, whether the test passed, failed or threw. It uses fake-timers' default set of faked functions. Outside tests the real clock applies, so the user's own top-level timers run in real time.
-- A failed assertion produces: message (the assertion's own message) and detail (chai's generated text, for example "expected 1 to equal 0").
+- A failed assertion produces a message and a detail. chai throws one string: the assertion's own message, then `: `, then chai's generated text. Checked on chai 6.3.0: `fired before the wait elapsed: expected 1 to equal +0`.
+  - The message is the assertion's own message (`fired before the wait elapsed`).
+  - The detail is chai's text with that message and the `: ` stripped from the front (`expected 1 to equal +0`). The test API knows what to strip because it noted the message when `expect` was called; chai's error doesn't carry it separately.
+  - If chai's text doesn't start with the noted message, the whole text is the message and there is no detail.
 - A test that fails because code threw produces: message (the error's name and message), no detail, and the error.
 - A value thrown that is not an error object is reported by its formatted text, with no frames.
-- After "tests done" the sandbox stays alive until the next Run or the time limit, so late output still arrives.
+- After "tests done" the sandbox stays alive until the next Run or the cutoff, so late output still arrives.
+- A test is **in progress** from the moment its function is called until it settles: the function returns or throws, or the promise it returned resolves or rejects. A console call is given a test's name only while that test is in progress. Every other console call carries none.
+- An uncaught error or unhandled rejection never carries a test name and never changes a test's result, whenever it arrives. It is shown in the console, ungrouped.
+- Known imprecision: while a test that returned a promise is waiting, anything that logs is given that test's name, including a real timer started by the user's top-level code. The runtime can't tell whose callback it is.
 
 ### What the panels show
 
@@ -247,9 +262,12 @@ Run control and status:
 | Compiler preparing | "Preparing…", disabled | — |
 | Compiler failed | disabled | "Compiler failed to load", with the error text and a prompt to reload |
 | Ready, no Run yet | "Run" | — |
-| Compiling or running | "Run" (pressing restarts) | "Running…" |
-| Tests done, sandbox alive | "Run" | "Sandbox live: listening for late output" |
-| Stopped by the time limit | "Run" | "Sandbox stopped after 5 s" |
+| Compiling, or running before the tests are done | "Run" (pressing restarts) | "Running…" |
+| Tests done, or the file threw while loading; sandbox alive | "Run" | "Sandbox live: listening for late output" |
+| Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file did not finish loading" |
+| Stopped at the cutoff in any other case | "Run" | "Sandbox stopped after 5 s" |
+
+- In slices 1a and 1b there are no tests, so "loaded" moves the status straight to "Sandbox live". That is what lets those demos tell a normal Run from a stuck one.
 
 Tests panel:
 
@@ -258,7 +276,7 @@ Tests panel:
 | Before the first Run | "Run to see results" |
 | Compile error | "Tests did not run: your code did not compile." |
 | Load error | "Tests did not run: your file threw an error while loading." |
-| Stopped before any plan arrived | "Tests did not run: the time limit was reached while your file was loading." |
+| Stopped while the file was still loading | "Tests did not run: your file did not finish loading before the sandbox was stopped." |
 | Plan arrived | A flat list in plan order with a summary, "N of M passed" |
 | Stopped mid-tests | The first test without a result is "timed out"; later ones are "not run" |
 
@@ -269,19 +287,22 @@ Tests panel:
 Console:
 
 - Captured levels: `log`, `info`, `warn`, `error`, `debug`. `console.dir`, `console.table` and `console.trace` are shown as `log` entries of their arguments. Other console methods reach DevTools only.
-- Every call is also passed to the sandbox's real console with its original arguments.
+- Every call is also passed to the sandbox's real console with its original arguments, until the cap.
 - An entry's text is what Node's `console.log` would print for the same arguments (see "Console entry text" below).
-- Entries logged during a test appear under a heading with that test's name; the heading appears only if the test logged. Entries logged before the tests or after "tests done" are ungrouped.
-- Compile errors, load errors and uncaught errors appear in the console as error entries. A compile error shows file, line and column.
-- The cap is 1,000 entries per Run, enforced inside the sandbox. At the cap the sandbox stops sending and the console shows one notice that output was cut and DevTools has the rest. A single entry longer than 10,000 characters is cut with a visible marker.
+- Entries that carry a test name appear under a heading with that name; the heading appears only if the test logged. Entries that carry none are ungrouped.
+- Entries are shown in the order they arrive. An ungrouped entry that arrives while a test is in progress closes that test's group; if the test logs again, its heading is shown again.
+- Compile errors, load errors and uncaught errors appear in the console as error entries, ungrouped. A compile error shows file, line and column when it has them.
+- The cap is 1,000 console calls per Run, enforced inside the sandbox, and it covers both destinations. At the cap the sandbox stops sending entries to the page and stops passing calls to DevTools, so a logging loop can flood neither. The console shows one notice that output was cut at 1,000 entries, and the same notice is written once to DevTools. A single entry longer than 10,000 characters is cut with a visible marker.
 - The Clear button empties the console and leaves the tests panel alone.
 
 ### Console entry text
 
 - Formatting is done by `node-inspect-extracted`, a port of Node's own `util` formatting for the web. It is bundled into the sandbox runtime and lands in the console slice. There is no hand-written formatter.
 - **Rule: an entry's text equals what Node's `util.format` returns for the same arguments.** The package's `format` function is used with its default options. That covers line wrapping, the column grouping Node applies to arrays of more than six items, the two-level depth limit, quoting of nested strings, and format specifiers such as `%s` and `%d`.
-- Three exceptions to the rule:
-  - An Error passed directly to a console method is shown as its name and message, plus its frames in the user's file once the line-numbers slice lands. Its raw stack text is never shown, because it holds positions in the compiled script.
+- Exceptions to the rule:
+  - An Error that is the call's only argument is shown as its name and message (`TypeError: x is not a function`). The console event carries the error, so the page shows its frames in the user's file once the line-numbers slice lands.
+  - An Error anywhere else, nested in another value at any depth the formatter reaches (another Error's `cause` included) or passed alongside other arguments, is shown as its name and message only, with no frames. Its form is the one Node gives an error that has no stack frames: `{ err: [TypeError: x is not a function] }`, `failed [TypeError: x is not a function]` (checked on the local Node 24.15).
+  - In both cases the raw stack text is never shown, because it holds positions in the compiled script.
   - A single entry longer than 10,000 characters is cut (see Console above).
   - If formatting a value throws, the entry falls back to `String(value)`, and to a fixed placeholder if that throws too. The console never throws.
 - Known limits of the package, from its README: a Promise always prints as pending; WeakMap and WeakSet contents and Map and Set iterator state are not shown; `arguments` objects are not treated specially. The README doesn't name the Node version its code was taken from, so a difference from the local Node is possible.
@@ -292,7 +313,7 @@ Console:
 - Lands in the line-numbers slice. Until then errors show name and message only.
 - The page maps positions in the compiled script back to the user's file with the compiler's source map, using `@jridgewell/trace-mapping`.
 - Every frame in the user's file is shown, in stack order, as `solution.ts:line:column`. Frames in the hidden test and the runner are dropped.
-- Applies to: load errors, errors thrown inside a test, uncaught errors from timer callbacks, and unhandled promise rejections.
+- Applies to: load errors, errors thrown inside a test, uncaught errors from timer callbacks, unhandled promise rejections, and an Error logged as a console call's only argument.
 - A failed assertion shows no frames.
 - Only Chromium's stack format is parsed.
 
@@ -303,7 +324,7 @@ Console:
 - **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad. At 1,000 px: all three columns are visible, the page has no horizontal scrollbar, and the editor is still the widest column.
 - Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 480 px at 1,000 px wide). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
 - Below about 1,000 px the layout is not designed. No other responsive work.
-- The problem panel shows ID, title, difficulty, Target, Window, prompt, contract and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
+- The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
 - Editor settings: one file labelled `solution.ts`, TypeScript with strict checking, Monaco's built-in `vs-dark` theme, suggestions and hover on, minimap off.
 - Cmd+Enter and Ctrl+Enter start a Run from the editor and from anywhere else in the pad.
@@ -318,6 +339,8 @@ Console:
 - Tokens live in one CSS theme file with exactly these names: `surface`, `panel`, `border`, `text`, `muted`, `accent`, `pass`, `fail`, `warn`, `font-ui`, `font-code`.
 - **The values are in `docs/design-tokens.md`.** The theme file copies them from there; that doc is the source of truth for the values.
 - The nine colour tokens become Tailwind `--color-*` theme variables and the two font tokens `--font-*` variables. Those are Tailwind 4's namespaces for colour and font utilities.
+- The theme file clears Tailwind's default colour palette (`--color-*: initial` at the top of the theme block, from Tailwind's theme docs). The nine colour tokens are then the only named colours a utility can use; a class such as `bg-red-500` produces nothing. Keywords outside the palette (`transparent`, `current`, `inherit`) still work.
+- Tailwind's three default font families are left in place. Clearing them was not checked against Tailwind's base styles.
 - Components take colour and font from these tokens only. No raw colour values in components.
 - Only the eleven values are used. The doc's notes on headings, frame shape and the Ascension palette are not part of this feature.
 - No font files and no CDN fonts in this feature. The browser falls back to the system fonts later in each stack, as the tokens doc says; font files belong to `base-theme` (feature 7).
@@ -332,8 +355,8 @@ Proposed under the dependency rule. The human runs each install. Each ticket tha
 | `tailwindcss`, `@tailwindcss/vite` | 4.3.5 | App UI and theme tokens | Plain CSS | Slice 1a |
 | `esbuild-wasm` | 0.28.2 | Compiles and bundles TypeScript in the page | `sucrase`: smaller, no bundling | Slice 1a |
 | `@vitest/browser-playwright`, `playwright` | 5.1.2, 1.66.1 | Runner tests in real Chromium | jsdom: no real sandboxed iframe | Slice 1a |
-| `chai`, `@types/chai` | 6.3.0, 5.2.3 | `expect` for hidden tests | Hand-written assertions | Slice 2 |
-| `@sinonjs/fake-timers` | 15.5.0 | The `clock` capability | Hand-written fake timers | Slice 2 |
+| `chai`, `@types/chai` | 6.3.0, 5.2.3 | `expect` for hidden tests | Hand-written assertions | Slice 2a |
+| `@sinonjs/fake-timers` | 15.5.0 | The `clock` capability | Hand-written fake timers | Slice 2a |
 | `@monaco-editor/react`, `monaco-editor` | 4.7.0, 0.58.0 | The editor, bundled locally | Monaco's own API with no wrapper | Slice 3 |
 | `node-inspect-extracted` | 3.3.6 | Console output that matches Node's, including arrays of more than six items | A hand-written formatter: it would differ from Node wherever Node wraps a value | Slice 4 |
 | `@jridgewell/trace-mapping` | 0.3.31 | Maps stack frames to the user's lines | About 60 hand-written lines | Slice 5 |
@@ -358,8 +381,10 @@ Each is made in the ticket that needs it and asks first.
 Drafts for the human to approve before they are committed. Dates are 2026-12-19, status proposed.
 
 **D1 — The runner compiles in the page and runs in a fresh sandboxed iframe**
-- **Decision:** esbuild-wasm bundles the user's file with the hidden test in the page. Each Run uses a new iframe (`sandbox="allow-scripts"`) with the runtime inlined and a no-network Content Security Policy. Results return by `postMessage`.
-- **Why:** proven by the runner spike. No server is needed in v0, and an infinite loop or a crash can't harm the page.
+- **Decision:** esbuild-wasm bundles the user's file with the hidden test in the page. Each Run uses a new iframe (`sandbox="allow-scripts"`) with the runtime inlined and a no-network Content Security Policy, delivered by a meta tag in `srcdoc`. Results return by `postMessage`.
+- **Why:** no server is needed in v0, and an infinite loop or a crash can't harm the page.
+  - Proven by the runner spike, in Chromium: esbuild-wasm compiling in the page; a fresh `sandbox="allow-scripts"` iframe with the runtime inlined in `srcdoc`; results over `postMessage`; the page staying responsive through `while (true) {}`, with a 5 s stop removing the iframe.
+  - New in this feature, not tried by the spike: the no-network policy (the spike left the network open); the runner-owned clock (in the spike the hidden test installed fake-timers itself); rejecting unknown imports at compile time (the spike failed them at run time).
 - **Cost:** a 14 MB wasm download on first load; the runtime is re-parsed every Run; user code shares a realm with the test runner, so a pass can be forged (open decision O11).
 - **Rejected alternative:** running code on a local server (no server exists in v0); `sucrase` (no bundling); an iframe served by Vite (needs an open CORS setting).
 - **Revisit when:** a pass must be trustworthy, or a problem needs real Node APIs.
@@ -386,7 +411,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 - **Revisit when:** problems or attempts are loaded from a file, a database or a network call.
 
 **D5 — Tests run in two Vitest projects: Node and headless Chromium**
-- **Decision:** pure logic is tested in Node. The runner and one pad smoke test run in Vitest's browser mode with Playwright's Chromium. Both run on every `pnpm test`. Adds `@vitest/browser-playwright` and `playwright`.
+- **Decision:** pure logic is tested in Node. The runner and the mounted-pad tests run in Vitest's browser mode with Playwright's Chromium. Both run on every `pnpm test`. Adds `@vitest/browser-playwright` and `playwright`.
 - **Why:** a sandboxed iframe only behaves like one in a real browser, and the agent can't start a dev server; Vitest starts and stops its own.
 - **Cost:** a browser download on each machine; slower tests; only Chromium is checked.
 - **Rejected alternative:** jsdom (no real sandbox); Playwright end-to-end tests against a preview server.
@@ -410,37 +435,50 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 
 **What makes a good test here.** A test drives a public seam and checks what the user would see: events from the runner, the text of a console entry, rows in the pad. It doesn't reach into the iframe, the compiler plugin or component state. Expected values come from a real source or are themselves checked by a test; none are written from memory.
 
-**Seam 1: the runner's interface (Chromium project).** The highest seam for nearly all behaviour. Tests call "run" with real JSU-1 files and assert on the events.
+**Seam 1: the runner's interface (Chromium project).** The highest seam for nearly all behaviour. Tests call "run" with real JSU-1 files and assert on the events. Where JSU-1 can't show a behaviour, they use a small fixture problem: the one-test problem from slice 2a, and one whose test awaits.
 
 - The reference solution passes all eight tests.
 - Each wrong solution names the exact set of tests it fails, and fails exactly those. Together the wrong solutions fail every test. The set covers the bank's three traps and "no debouncing at all", plus as many more as that rule needs.
 - The starter compiles, fails all eight tests, and produces no load error.
 - A syntax error gives a compile error with file, line and column, and no sandbox.
-- A package import outside the allowed list gives a compile error naming the package. A missing `debounce` export gives a compile error.
+- A package import outside the allowed list gives a compile error naming the package.
+- Three user files each give a compile error that names `debounce` and carries no position in the hidden test: one that exports nothing, an empty one, and one that exports another name.
+- A failed assertion: the message is the hidden test's own, the detail is chai's text without it, and a long value in the detail is not cut (shown by the wrong solution that fails test 2).
 - A file that throws while loading gives a load error and no plan.
-- An infinite loop, run with a short injected time limit, gives "stopped"; one placed inside a test gives the "timed out" and "not run" picture.
-- Console: each level arrives; entries carry the right test name or none; a late real-timer log arrives after "tests done"; the cap sends one notice and then nothing.
+- A file that finishes loading gives "loaded". An infinite loop at the top level, run with a short injected cutoff, gives "stopped" with no "loaded"; one placed inside a test gives the "timed out" and "not run" picture.
+- Console: each level arrives; a log before the tests, one after a test has settled and a late real-timer log after "tests done" carry no test name; a log inside a test carries that test's name; the cap sends one notice and then nothing.
+- An unhandled rejection and an error thrown in a real timer callback each give "uncaught" with no test name, and every test's result is the same as without them.
+- Errors in console calls (console slice): an Error logged on its own gives a console event that carries the error; an Error inside an object and one after a string carry none, and their text has no stack lines.
 - Network: `fetch` from user code is rejected and an image request never loads.
 - Isolation: user code can't read the page's document or storage.
 - A second Run discards the first; a message that doesn't come from the current Run's iframe is ignored.
-- Line numbers (last slice): an error thrown at a known line in user code, in a test, in a timer callback and in a rejected promise, reports that line in `solution.ts` and no other file.
+- Line numbers (last slice): an error thrown at a known line in user code, in a test, in a timer callback and in a rejected promise, and an Error logged on its own, each report that line in `solution.ts` and no other file.
 
-**Seam 2: the mounted pad (Chromium project).** One smoke test. It mounts the real pad, presses Run on the starter and sees eight failed rows. It then mounts with the reference solution saved as the draft, presses Run and sees eight passed rows. With the viewport 1,000 px wide, it also checks that the page has no horizontal scroll and that the problem panel, editor, tests panel and console are all visible.
+**Seam 2: the mounted pad (Chromium project).** A small set of tests that mount the real pad.
+
+- Smoke: press Run on the starter and see eight failed rows. Mount again with the reference solution saved as the draft, press Run and see eight passed rows. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, tests panel and console are all visible.
+- Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
+- Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
+- No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
+
+The draft tests drive the pad and not the draft store alone, because a pad that never calls the store is one of the failures they have to catch.
 
 **Seam 3: pure modules (Node project).**
 
 - Console entry text: for a fixed list of argument sets, the text equals the real `util.format` from the local Node. The list covers primitives, a string alone and inside a structure, nesting past the depth limit, an array of six items and one of seven, Map, Set, Date, a function, a class instance, a circular reference, several arguments, and a format specifier. No expected string is written by hand.
 - If the package and the local Node disagree on a listed case, stop and tell the human. Don't edit the expected value or drop the case.
-- Console entry text, the exceptions: an Error argument gives its name and message and no raw stack; an over-long entry is cut; a value whose formatting throws falls back without throwing.
+- Console entry text, the exceptions: an Error on its own gives its name and message and no raw stack. An Error inside an object, inside an array and after a string gives what the local Node's `util.format` returns for the same arguments once each Error's stack is set to its name and message, so these expected strings aren't written by hand either. An over-long entry is cut; a value whose formatting throws falls back without throwing.
 - The temporary console formatting never throws on circular references, bigint, `undefined` or functions.
-- Run view: given event sequences, the tests panel and console content match the tables above, including compile error, load error, both time-limit cases and the cap notice.
+- Run view: given event sequences, the tests panel and console content match the tables above, including compile error, load error, both cutoff cases (file still loading, and mid-tests), the status for each state, an uncaught event arriving while a test is in progress (every row unchanged, the test's group closed), and the cap notice.
 - Problem data: the starter's text contains the manifest's contract string exactly, ignoring whitespace; test names are unique.
+- Problem text helper: a code span and a bold span each render; text with neither is left as typed.
 
 **Limits and rules.**
 
 - If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human. Don't trim tests.
 - Chromium is the only browser checked and the only one supported in v0.
 - Monaco's internals and Tailwind's output are not tested.
+- The pass-through to DevTools and its cap are not covered by the suite. Slice 4's demo checks them by eye in DevTools.
 
 **Prior art.** The repo has no tests yet. The closest is the spike's check table in `docs/runner-spike-notes.md`, which this suite repeats and extends.
 
@@ -461,16 +499,21 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 
 ## Further Notes
 
-**Slices, for `/to-tickets`.** Six, each 30 to 60 minutes and demoable. If any looks over 60 minutes when tickets are written, split it and tell the human. Slice 2 is the likeliest to split.
+**Slices, for `/to-tickets`.** Eight, each 30 to 60 minutes and demoable. Slice 2 was split into 2a, 2b and 2c after the red-team review. If any still looks over 60 minutes when tickets are written, split it and tell the human.
 
 | # | Slice | Demo |
 |---|---|---|
-| 1a | Tailwind and tokens, both test projects, a plain text box, Run compiles in the page and prints `console.log` through the sandbox | Type a log line, press Run, see it |
-| 1b | The network policy, compile errors, the time limit with its status | A syntax error shows its line; `while (true) {}` shows the stop |
-| 2 | JSU-1's folder, the bank's JSU-1 entry cut down to a pointer and its design notes, the test API with the runner-owned clock, the import rule, the tests panel, console grouping | The starter shows eight failures; a working debounce shows eight passes |
-| 3 | Monaco, the problem panel, three columns, the keyboard shortcut, the draft and Reset, the smoke test | The whole pad; a reload keeps the code |
-| 4 | Node's formatting through `node-inspect-extracted`, the cap and its notice, pass-through to DevTools | Log a nested object, a Map and a seven-item array; each prints as Node prints it |
-| 5 | Mapped stack frames for errors, timer callbacks and rejections | Throw in a timer and see `solution.ts:12:5` |
+| 1a | Tailwind and tokens with the default palette cleared, both test projects, a plain text box, Run compiles in the page and prints `console.log` through the sandbox, the "loaded" event and its status | Type a log line, press Run, see it; the status reads "Sandbox live" once the file has loaded |
+| 1b | The network policy by meta tag, compile errors, load errors, the cutoff with its two statuses, the breakpoint check below | A syntax error shows its line. A normal Run ends "Sandbox stopped after 5 s"; `while (true) {}` ends "Stopped after 5 s: your file did not finish loading" |
+| 2a | The test API with the runner-owned clock on a one-test fixture problem, the import rule, the missing-export rule, a failure's message and detail, the plan, test and tests-done events | With the fixture wired to the text box, Run prints one passed or failed line; an hour's fake wait returns at once |
+| 2b | JSU-1's folder (manifest, starter, hidden test, reference solution, wrong solutions), the lint and type-check exemptions, the bank's JSU-1 entry cut down, the pad wired to JSU-1 | The starter prints eight failed lines; a working debounce prints eight passed lines |
+| 2c | The Run view, the tests panel, console grouping, uncaught errors | The starter shows eight failed rows, each with its message and detail, and "0 of 8 passed"; logs sit under their test's name |
+| 3 | Monaco, the problem panel, three columns, the keyboard shortcut, the draft and Reset, the mounted-pad tests | The whole pad; a reload keeps the code |
+| 4 | Node's formatting through `node-inspect-extracted`, Errors in console calls, the cap and its notice in the pad and in DevTools, pass-through to DevTools | Log a nested object, a Map and a seven-item array; each prints as Node prints it |
+| 5 | Mapped stack frames for errors, timer callbacks, rejections and a logged Error | Throw in a timer and see `solution.ts:12:5` |
+
+- **Temporary in 2a and 2b.** Until the tests panel lands in 2c, the pad prints each test event as one plain console line. In 2a the text box runs against the fixture's hidden test; 2b swaps in JSU-1 and the fixture stays as a test fixture.
+- **Slice 1b's breakpoint check.** With DevTools open, the human pauses on a breakpoint in user code for longer than the cutoff, then resumes. The ticket records what happened in "Known gaps" below, in place of the line that is there now: whether the stop fired while paused, what the status read, and whether the pad stayed usable.
 
 **Stop-and-tell conditions.**
 
@@ -481,24 +524,37 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 
 **Docs that change with this feature.**
 
-- `GLOSSARY.md` gained Draft, Manifest, Starter, Reference solution and Wrong solution with this spec.
-- In slice 2 the bank's JSU-1 entry is cut down to its ID and title, a pointer to the manifest, and its design notes. The text the manifest carries is removed from the bank.
+- `GLOSSARY.md` gained Draft, Manifest, Starter, Reference solution and Wrong solution with this spec, and Cutoff with the red-team changes.
+- In slice 2b the bank's JSU-1 entry is cut down to its ID and title, a pointer to the manifest, its Tags and Shape, and its design notes. The text the manifest carries is removed from the bank.
 - The human updates the stack line in `CLAUDE.md` for Tailwind.
-- `docs/product.md` already records the out-of-scope notes from the grill (O2, O9, O12, O13, the Two modes table, the stack table).
+- `docs/product.md` already records the out-of-scope notes from the grill (O2, O9, O12, O13, the Two modes table, the stack table). Its test-environment line now points to the once-per-Run deviation recorded here.
 
 **Choices made while writing this spec that the grill did not ask.** Each is small; the human can strike any of them.
 
-- The "sandbox live / stopped" status line is how the time-limit stop is made visible on an ordinary Run. A console notice on every Run would be noise.
+- The "sandbox live / stopped" status line is how the cutoff is made visible on an ordinary Run. A console notice on every Run would be noise.
 - `console.dir`, `table` and `trace` are shown as plain log entries; other console methods reach DevTools only.
-- An Error passed directly to a console method shows its name and message, not its raw stack text.
 - A single console entry is cut at 10,000 characters.
 - The column widths and minimums that make the layout hold at 1,000 px, the editor's minimap being off, and the 1,000 px check in the smoke test.
 - Only the eleven token values are used from `docs/design-tokens.md`; its frame-shape note (14 px radius, 1.5 px border) is not applied.
 - Problem text renders backtick code spans with a small helper, with no markdown library.
 - If draft storage fails, the pad keeps working and says so.
 - A failed assertion shows no stack frames.
-- The time limit counts from sandbox start, not from the press of Run.
-- A message naming the case where the time limit is reached before any test starts.
+- The cutoff counts from sandbox start, not from the press of Run.
+- A message naming the case where the cutoff comes while the file is still loading.
+
+**Choices made while applying the red-team verdicts (Dec 21).** The verdicts set the direction; these are the details filled in to make them buildable. The human can strike any of them.
+
+- The name "cutoff" for the sandbox's 5-second stop.
+- "File finished loading" is an event, "loaded", and it stays in the finished runner. A stop while the file is still loading gets its own status text.
+- After a load error the status reads "Sandbox live", the same as after "tests done".
+- A missing-export compile error carries no line or column, and its text is the runner's own.
+- Hidden tests give each message as `expect`'s second argument, and the test API notes it. chai's error doesn't carry the message separately, so this is how it is stripped.
+- A nested Error prints in Node's bracketed form for an error with no stack frames.
+- An ungrouped entry that arrives while a test is in progress closes that test's group in the console.
+- DevTools shares the pad console's cap of 1,000 calls. The cap notice no longer says DevTools has the rest.
+- The draft tests drive the mounted pad (seam 2), not the draft store alone.
+- Which slice each event first appears in, the one-test fixture, and 2a and 2b printing test events as plain console lines.
+- Tailwind's default font families are left in place.
 
 **Known gaps carried forward.**
 
@@ -506,3 +562,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 - Only Chromium is checked; an infinite loop is only known to be survivable there.
 - The sandbox runtime is re-parsed on every Run.
 - No top-level `await` in user code, because the compiled script is not a module.
+- The policy doesn't stop the sandbox navigating itself (for example by assigning to `location`), which sends one request to the address given. The frame is still removed at the cutoff or the next Run.
+- The hidden test's source is visible in DevTools: the compiled script that holds it is one click from any log line there. The pad itself never shows it.
+- Pausing on a breakpoint in user code for longer than the cutoff is unchecked. Slice 1b checks it and records the result here.
+- A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.

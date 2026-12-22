@@ -145,7 +145,7 @@ The **runner** is the part that compiles the user's code, executes it in a sandb
 - **Run** executes JS/TS in the sandbox.
 - **Console that just works:** `console.log` prints objects and arrays expanded and readable; errors show the line number; one-click clear.
 - **Tests panel:** per-test pass/fail with the failing assertion shown. Tests are hidden: the panel shows each test's name, its result and the failing assertion, never the test source.
-- **Test environment** (bank §0.5): tests run in the real-browser iframe; StrictMode is on for React problems; each test gets a fresh module instance; dates use a pinned formatter; time and ids come from the shared clock and an injected id generator.
+- **Test environment** (bank §0.5): tests run in the real-browser iframe; StrictMode is on for React problems; the user's file is evaluated once per Run for now, a recorded deviation from the bank's fresh module instance per test (see "Inside a Run" in `.scratch/pad-run-ts/spec.md`; revisit when the first problem with module-level state is implemented); dates use a pinned formatter; time and ids come from the shared clock and an injected id generator.
 
 ### Runner capabilities
 

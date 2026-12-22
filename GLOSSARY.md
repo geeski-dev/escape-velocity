@@ -26,7 +26,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Set** | An ordered group of problems, easiest first. | collection, playlist |
 | **Seed** | One of the six problems v0 ships with. | |
 | **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |
-| **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, and the design notes the pad never shows. | config, metadata |
+| **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, its tags and shape, and the design notes the pad never shows. | config, metadata |
 | **Starter** | The code a problem opens with. It pins the contract and nothing more. | template, boilerplate |
 | **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
 | **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
@@ -49,6 +49,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
 | **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and tests panel. | executor, engine |
 | **Sandbox** | The isolated iframe the runner executes code in. | container, VM |
+| **Cutoff** | The point at which the runner removes a Run's sandbox: 5 seconds after the sandbox starts, so an infinite loop can't run forever. Not the Window. | time limit, timeout, countdown (that's Ascension's) |
 | **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
 | **Hidden test** | A test the user can't read. The tests panel shows its name, its result and the failing assertion, never its source. | secret test |
 | **Preview** | The pane that renders a React problem live. | output |
