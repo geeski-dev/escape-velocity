@@ -2,7 +2,7 @@
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
 import { isPackageImport, missingExportName, packageName } from './importsAndExports'
-import type { CompileError } from './runner'
+import type { CompileError, RunInput } from './runner'
 import { TEST_API_PARAMETER } from './sandbox/protocol'
 
 let started: Promise<void> | undefined
@@ -31,13 +31,8 @@ const TEST_API_MODULE = 'pad:test'
 /** The esbuild namespace the build's files live in. */
 const NAMESPACE = 'pad'
 
-export interface CompileInput {
-  /** The user's code. */
-  code: string
-  hiddenTestSource: string
-  /** The packages the problem lets either file import. */
-  allowedImports: string[]
-}
+/** The part of a Run's input that the compiler needs. */
+export type CompileInput = Pick<RunInput, 'code' | 'hiddenTestSource' | 'allowedImports'>
 
 export type Compiled = { script: string } | { errors: CompileError[] }
 
