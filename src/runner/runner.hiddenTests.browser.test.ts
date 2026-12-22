@@ -4,9 +4,9 @@ import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { log, runStarter, TESTS_DONE, wait } from './testHelpers'
+import { log, runStarter, wait } from './testHelpers'
 
-const { start, discardRuns } = runStarter(createRunner())
+const { start, runToTestsDone, discardRuns } = runStarter(createRunner())
 
 const plan = (...tests: string[]): RunEvent => ({ type: 'plan', tests })
 
@@ -23,8 +23,8 @@ const testEvents = (events: RunEvent[]) => events.filter((event) => event.type =
 
 /** Runs the user's code against the one-test problem and returns what its test reported. */
 async function reminderResult(code: string, problem = oneTestProblem): Promise<TestEvent> {
-  const { events } = start(code, problem)
-  await expect.poll(() => events).toContainEqual(TESTS_DONE)
+  const events = await runToTestsDone(code, problem)
+
   const reported = testEvents(events)
   expect(reported).toHaveLength(1)
   return reported[0]
@@ -34,9 +34,8 @@ afterEach(discardRuns)
 
 describe('a Run of a problem', () => {
   it('emits "plan", a "test" for each test and "tests done", after "loaded"', async () => {
-    const { events } = start(oneTestSolution, oneTestProblem)
+    const events = await runToTestsDone(oneTestSolution, oneTestProblem)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -62,9 +61,8 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
     }
-    const { events } = start('', threeTests)
+    const events = await runToTestsDone('', threeTests)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -87,9 +85,8 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
     }
-    const { events } = start(`console.log('evaluated')`, twoTests)
+    const events = await runToTestsDone(`console.log('evaluated')`, twoTests)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       log('evaluated'),
@@ -113,9 +110,8 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
     }
-    const { events } = start('', registersLate)
+    const events = await runToTestsDone('', registersLate)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -131,9 +127,8 @@ describe('a test that returns a promise', () => {
   const GREETS = 'greets by name'
 
   it('passes once the promise has resolved', async () => {
-    const { events } = start(awaitingSolution, awaitingProblem)
+    const events = await runToTestsDone(awaitingSolution, awaitingProblem)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -145,7 +140,7 @@ describe('a test that returns a promise', () => {
 
   it('is waited for: an assertion that fails after the wait fails the test', async () => {
     // The awaiting problem requires no clock, so this is a real 20 ms.
-    const { events } = start(
+    const events = await runToTestsDone(
       `
         export function greet() {
           return new Promise((resolve) => setTimeout(() => resolve('Hello'), 20))
@@ -154,7 +149,6 @@ describe('a test that returns a promise', () => {
       awaitingProblem,
     )
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     // The detail is chai 6.3.0's own text, as this test first saw it.
     expect(testEvents(events)).toEqual([
       {
@@ -169,7 +163,7 @@ describe('a test that returns a promise', () => {
   })
 
   it('fails with the error when the promise rejects', async () => {
-    const { events } = start(
+    const events = await runToTestsDone(
       `
         export async function greet() {
           throw new TypeError('no such person')
@@ -178,7 +172,6 @@ describe('a test that returns a promise', () => {
       awaitingProblem,
     )
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(testEvents(events)).toEqual([
       {
         type: 'test',
@@ -252,9 +245,8 @@ describe("a failed assertion whose text does not start with the latest expect ca
   }
 
   it("gives the whole of chai's text as the message, and no detail", async () => {
-    const { events } = start('', problem)
+    const events = await runToTestsDone('', problem)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     // Both texts are chai 6.3.0's own, as this test first saw them.
     expect(testEvents(events)).toEqual([
       {
@@ -343,9 +335,8 @@ describe('the clock', () => {
       `,
       requires: ['clock'],
     }
-    const { events } = start('', twoTests)
+    const events = await runToTestsDone('', twoTests)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     const [inOne, inTwo, ...others] = consoleTexts(events)
     expect(inOne).toMatch(/^the clock reads \d+$/)
     expect(inTwo).toBe(inOne)
@@ -383,7 +374,7 @@ describe('the clock', () => {
   it('fails the test with the error when it cannot be installed, and the Run goes on', async () => {
     // fake-timers refuses to install over a `Date` marked as already fake. The error text is
     // its own, from `install` in @sinonjs/fake-timers 15.5.0.
-    const { events } = start(
+    const events = await runToTestsDone(
       `
         Object.assign(Date, { isFake: true })
 
@@ -392,7 +383,6 @@ describe('the clock', () => {
       oneTestProblem,
     )
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     const message = "Can't install fake timers twice on the same global object."
     expect(events).toEqual([
       { type: 'started' },

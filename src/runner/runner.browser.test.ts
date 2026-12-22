@@ -6,7 +6,7 @@ import { log, NO_TESTS, runStarter, TESTS_DONE, wait } from './testHelpers'
 const runner = createRunner()
 
 // Every Run here is of the problem with no tests, unless a test says otherwise.
-const { start, keep, discardRuns } = runStarter(runner)
+const { start, runToTestsDone, keep, discardRuns } = runStarter(runner)
 
 const LOADED: RunEvent = { type: 'loaded' }
 
@@ -69,9 +69,8 @@ describe('prepare', () => {
 
 describe('a Run', () => {
   it('emits "started", each console call, "loaded", then an empty "plan" and "tests done"', async () => {
-    const { events } = start(`console.log('hello')`)
+    const events = await runToTestsDone(`console.log('hello')`)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'console', level: 'log', text: 'hello' },
@@ -81,7 +80,7 @@ describe('a Run', () => {
   })
 
   it('reports each console level', async () => {
-    const { events } = start(`
+    const events = await runToTestsDone(`
       console.log('a log')
       console.info('some info')
       console.warn('a warning')
@@ -89,7 +88,6 @@ describe('a Run', () => {
       console.debug('a debug line')
     `)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
     expect(events).toEqual([
       { type: 'started' },
       { type: 'console', level: 'log', text: 'a log' },
@@ -230,7 +228,7 @@ describe('the sandbox', () => {
 
   // Expected values are the spike's findings (docs/runner-spike-notes.md, "What was checked").
   it("keeps user code away from the page's document and storage", async () => {
-    const { events } = start(`
+    const events = await runToTestsDone(`
       const attempts: Record<string, () => unknown> = {
         'parent.document': () => parent.document,
         'localStorage': () => localStorage,
@@ -246,7 +244,6 @@ describe('the sandbox', () => {
       }
       console.log('origin is ' + self.origin)
     `)
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
 
     expect(events).toEqual([
       { type: 'started' },
@@ -490,8 +487,8 @@ describe('discarding a Run', () => {
 describe('messages to the page', () => {
   it("are ignored unless they come from the Run's sandbox, even with its identifier", async () => {
     const recording = recordSandboxMessages()
-    const { events } = start(`console.log('once')`)
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    const events = await runToTestsDone(`console.log('once')`)
+
     recording.stop()
     expect(recording.payloads).not.toHaveLength(0)
 
