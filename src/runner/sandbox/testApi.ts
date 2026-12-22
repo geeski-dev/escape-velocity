@@ -6,6 +6,7 @@ import { install, type Clock } from '@sinonjs/fake-timers'
 import { AssertionError, config, expect as chaiExpect } from 'chai'
 import { errorLine, runError } from '../runError'
 import type { Capability, TestEvent, TestOutcome } from '../runner'
+import { failedAssertion } from './failedAssertion'
 
 // chai cuts a value at 40 characters by default. 0 turns that off, so a detail shows whole values.
 config.truncateThreshold = 0
@@ -103,7 +104,9 @@ async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<
     if (withClock) installedClock = install()
     await fn()
   } catch (thrown) {
-    if (thrown instanceof AssertionError) return failedAssertion(thrown.message)
+    if (thrown instanceof AssertionError) {
+      return { result: 'failed', ...failedAssertion(thrown.message, notedMessage), error: null }
+    }
     const error = runError(thrown)
     return { result: 'failed', message: errorLine(error), detail: null, error }
   } finally {
@@ -111,17 +114,4 @@ async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<
     installedClock = undefined
   }
   return { result: 'passed' }
-}
-
-/**
- * chai throws one string: the assertion's own message, then `: `, then its
- * account of what was expected and found. The noted message says where to cut.
- */
-function failedAssertion(text: string): TestOutcome {
-  const ownMessage = `${notedMessage}: `
-  if (notedMessage && text.startsWith(ownMessage)) {
-    const detail = text.slice(ownMessage.length)
-    return { result: 'failed', message: notedMessage, detail, error: null }
-  }
-  return { result: 'failed', message: text, detail: null, error: null }
 }
