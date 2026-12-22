@@ -38,6 +38,14 @@ export const expect: typeof chaiExpect = Object.assign(
   { fail: chaiExpect.fail },
 )
 
+/**
+ * What the fake clock reads when a test starts. fake-timers would start it at 0,
+ * and code that keeps `let last = 0` and asks whether enough time has passed
+ * would then work on a real clock and fail here. A fixed date, not today's, so
+ * that a test gives the same result in every Run.
+ */
+const CLOCK_START = Date.UTC(2026, 0, 1)
+
 /** The fake clock of the test in progress. */
 let installedClock: Clock | undefined
 
@@ -101,7 +109,7 @@ export async function runTests(
 async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<TestOutcome> {
   notedMessage = undefined
   try {
-    if (withClock) installedClock = install()
+    if (withClock) installedClock = install({ now: CLOCK_START })
     await fn()
   } catch (thrown) {
     if (isInstance(thrown, AssertionError)) {

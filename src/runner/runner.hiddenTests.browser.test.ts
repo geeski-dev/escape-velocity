@@ -373,6 +373,31 @@ describe('the clock', () => {
     expect(others).toEqual([])
   })
 
+  it('starts at a present-day time, so code that counts from 0 sees that time has passed', async () => {
+    const readsTheClock: RunProblem = {
+      hiddenTestSource: `
+        import { test } from 'pad:test'
+        import { isDue } from './solution'
+
+        test('reads the clock', () => {
+          console.log('due: ' + isDue(60_000))
+          console.log(new Date().toISOString())
+        })
+      `,
+      requires: ['clock'],
+    }
+    const events = await runToTestsDone(
+      `
+        let last = 0
+        export const isDue = (wait: number) => Date.now() - last >= wait
+      `,
+      readsTheClock,
+    )
+
+    // The same date in every Run, so a test that prints one always prints the same.
+    expect(consoleTexts(events)).toEqual(['due: true', '2026-01-01T00:00:00.000Z'])
+  })
+
   // What `remind` does once it has logged: the one-test problem's test then passes, fails or throws.
   it.each([
     ['passed', `setTimeout(() => callback(text), 3_600_000)`],
