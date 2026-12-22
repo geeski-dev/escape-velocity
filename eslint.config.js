@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Starters are text, not app code (DECISIONS.md D3).
+  globalIgnores(['dist', 'src/problems/*/starter.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -18,5 +19,10 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    // Contracts are written as an interviewer would give them, `any` included (DECISIONS.md D3).
+    files: ['src/problems/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 ])

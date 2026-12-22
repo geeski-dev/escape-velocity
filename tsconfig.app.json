@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* Starters are text, not app code (DECISIONS.md D3). */
+  "exclude": ["src/problems/*/starter.ts"]
 }
