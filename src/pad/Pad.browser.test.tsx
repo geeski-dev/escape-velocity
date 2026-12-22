@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../theme.css'
+import referenceSolution from '../runner/fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type Runner } from '../runner/runner'
 import { Pad } from './Pad'
 
@@ -16,6 +17,14 @@ const quickRunner: Runner = {
   prepare: () => runner.prepare(),
   run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
 }
+
+// Until ticket 07 the pad runs its text box against the one-test fixture problem. Most tests
+// here start from `referenceSolution`, the fixture's own solution, so that problem's test passes.
+
+/** The line the pad prints for the fixture problem's test when it passes. */
+const TEST_PASSED = 'passed: reminds once, an hour later'
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 let root: Root | undefined
 let container: HTMLElement | undefined
@@ -90,11 +99,12 @@ describe('the Run control', () => {
 })
 
 describe('a Run', () => {
-  it('prints what the code logs and says when the file has loaded', async () => {
+  it('prints what the code logs and says when the tests are done', async () => {
     mountPad()
     await userEvent.fill(
       codeBox(),
-      `console.log('hello from the pad'); setTimeout(() => console.log('and later'), 30)`,
+      `${referenceSolution}
+       console.log('hello from the pad'); setTimeout(() => console.log('and later'), 30)`,
     )
     await expect.element(runButton()).toBeEnabled()
 
@@ -102,11 +112,25 @@ describe('a Run', () => {
     expect(status().element()).toHaveTextContent('Running…')
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    await expect.poll(consoleLines).toEqual(['hello from the pad', 'and later'])
+    await expect.poll(consoleLines).toEqual(['hello from the pad', TEST_PASSED, 'and later'])
+  })
+
+  it('reads "Running…" while a test runs, after the file has loaded', async () => {
+    // The test never finishes, so the Run stays in this state until the cutoff, 500 ms in.
+    await padWithCode(`export function remind() { while (true) {} }`, quickRunner)
+
+    press('Run')
+    await wait(250)
+
+    expect(status().element().textContent).toBe('Running…')
+    await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
+    // Not "your file did not finish loading": it had.
+    expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
   })
 
   it('shows each console level in its own colour', async () => {
     await padWithCode(`
+      ${referenceSolution}
       console.log('a log')
       console.info('some info')
       console.warn('a warning')
@@ -115,9 +139,10 @@ describe('a Run', () => {
     `)
 
     press('Run')
+    // The test's line is a log entry, so it adds no sixth colour.
     await expect
       .poll(consoleLines)
-      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line'])
+      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line', TEST_PASSED])
 
     const colours = Array.from(
       padConsole().element().children,
@@ -127,26 +152,70 @@ describe('a Run', () => {
   })
 
   it('clears the console at once when Run is pressed, and discards the earlier Run', async () => {
-    await padWithCode(`setInterval(() => console.log('tick'), 5)`)
+    await padWithCode(`${referenceSolution}\nsetInterval(() => console.log('tick'), 5)`)
     press('Run')
     await expect.poll(consoleLines).toContain('tick')
 
-    await userEvent.fill(codeBox(), `setTimeout(() => console.log('second Run'), 40)`)
+    await userEvent.fill(
+      codeBox(),
+      `${referenceSolution}\nsetTimeout(() => console.log('second Run'), 40)`,
+    )
     press('Run')
     expect(consoleLines()).toEqual([])
 
-    await expect.poll(consoleLines).toEqual(['second Run'])
+    await expect.poll(consoleLines).toEqual([TEST_PASSED, 'second Run'])
   })
 
   it('removes its sandbox when the pad goes away', async () => {
-    await padWithCode(`console.log('here')`)
+    await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['here'])
+    await expect.poll(consoleLines).toEqual(['here', TEST_PASSED])
     expect(document.querySelectorAll('iframe')).toHaveLength(1)
 
     unmountPad()
 
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  })
+})
+
+describe("the fixture problem's hidden test", () => {
+  it('prints one passed line for the reference solution, with no real wait for its hour', async () => {
+    await padWithCode(referenceSolution)
+
+    press('Run')
+
+    await expect.poll(consoleLines).toEqual([TEST_PASSED])
+  })
+
+  it('prints one failed line, with the message and the detail, for a wrong solution', async () => {
+    await padWithCode(`
+      export function remind(text: string, callback: (text: string) => void) {
+        callback(text)
+      }
+    `)
+
+    press('Run')
+
+    // The detail in brackets is chai's own text; see runner.hiddenTests.browser.test.ts.
+    await expect
+      .poll(consoleLines)
+      .toEqual([
+        'failed: reminds once, an hour later — reminded before the hour was up (expected 1 to equal +0)',
+      ])
+  })
+
+  it('prints a failed line with no brackets when there is no detail', async () => {
+    await padWithCode(`
+      export function remind() {
+        throw new TypeError('x is broken')
+      }
+    `)
+
+    press('Run')
+
+    await expect
+      .poll(consoleLines)
+      .toEqual(['failed: reminds once, an hour later — TypeError: x is broken'])
   })
 })
 
@@ -191,13 +260,13 @@ describe('a file that throws while loading', () => {
 
 describe('the cutoff', () => {
   it('ends a normal Run with "Sandbox stopped after 5 s"', async () => {
-    await padWithCode(`console.log('done')`, quickRunner)
+    await padWithCode(`${referenceSolution}\nconsole.log('done')`, quickRunner)
 
     press('Run')
 
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
     expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
-    expect(consoleLines()).toEqual(['done'])
+    expect(consoleLines()).toEqual(['done', TEST_PASSED])
   })
 
   it('ends a Run whose file threw while loading the same way', async () => {
@@ -222,9 +291,9 @@ describe('the cutoff', () => {
 
 describe('the Clear button', () => {
   it('empties the console', async () => {
-    await padWithCode(`console.log('one'); console.log('two')`)
+    await padWithCode(`${referenceSolution}\nconsole.log('one'); console.log('two')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['one', 'two'])
+    await expect.poll(consoleLines).toEqual(['one', 'two', TEST_PASSED])
 
     press('Clear')
 

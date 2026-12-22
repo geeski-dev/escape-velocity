@@ -17,7 +17,10 @@ it('reports failed, with the error text, when the compiler cannot load', async (
 
 it('ends a Run with a compile error that says the compiler failed', async () => {
   const events: RunEvent[] = []
-  runner.run({ code: `console.log('never runs')` }, (event) => events.push(event))
+  runner.run(
+    { code: `console.log('never runs')`, hiddenTest: `import './solution'`, requires: [] },
+    (event) => events.push(event),
+  )
 
   await expect.poll(() => events).not.toHaveLength(0)
 

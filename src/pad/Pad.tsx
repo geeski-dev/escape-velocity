@@ -8,13 +8,17 @@ import {
   type RunEvent,
   type RunHandle,
   type Runner,
+  type TestEvent,
 } from '../runner/runner'
+import { oneTestProblem } from '../runner/fixtures/oneTestProblem/problem'
+import { errorLine } from '../runner/runError'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
 type RunStatus =
   | 'idle'
-  | 'running'
+  | 'loading'
+  | 'testing'
   | 'didNotCompile'
   | 'live'
   | 'stopped'
@@ -22,9 +26,13 @@ type RunStatus =
 
 const CUTOFF_SECONDS = CUTOFF_MS / 1000
 
+/** Temporary: the text box runs against this fixture until the pad is wired to JSU-1 (ticket 07). */
+const TEMPORARY_PROBLEM = oneTestProblem
+
 const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   idle: '',
-  running: 'Running…',
+  loading: 'Running…',
+  testing: 'Running…',
   didNotCompile: 'Did not compile',
   live: 'Sandbox live: listening for late output',
   stopped: `Sandbox stopped after ${CUTOFF_SECONDS} s`,
@@ -37,12 +45,14 @@ function statusAfter(status: RunStatus, event: RunEvent): RunStatus {
     case 'compile error':
       return 'didNotCompile'
     case 'loaded':
+      return 'testing'
+    case 'tests done':
     case 'load error':
       // After a throw too: the sandbox outlives it, so timers the file had already set still report.
       return 'live'
     case 'stopped':
-      // Still "running" means neither "loaded" nor "load error" came: the file was stuck.
-      return status === 'running' ? 'stoppedWhileLoading' : 'stopped'
+      // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
+      return status === 'loading' ? 'stoppedWhileLoading' : 'stopped'
     default:
       return status
   }
@@ -62,9 +72,16 @@ function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry
   return { level: 'error', text: place ? `${place}: ${text}` : text }
 }
 
-/** An error as the console shows it, joined the way JavaScript prints an error. */
-function errorEntry({ name, message }: RunError): ConsoleEntry {
-  return { level: 'error', text: name && message ? `${name}: ${message}` : name || message }
+/** An error as the console shows it. */
+function errorEntry(error: RunError): ConsoleEntry {
+  return { level: 'error', text: errorLine(error) }
+}
+
+/** Temporary, until the tests panel lands (ticket 09): one test's result as one plain line. */
+function testEntry(event: TestEvent): ConsoleEntry {
+  if (event.result === 'passed') return { level: 'log', text: `passed: ${event.name}` }
+  const detail = event.detail ? ` (${event.detail})` : ''
+  return { level: 'log', text: `failed: ${event.name} — ${event.message}${detail}` }
 }
 
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
@@ -95,9 +112,9 @@ export function Pad({ runner }: { runner: Runner }) {
 
   function startRun() {
     setEntries([])
-    setRunStatus('running')
+    setRunStatus('loading')
     // Starting a Run discards the one before it, so no stale event reaches this listener.
-    currentRun.current = runner.run({ code }, (event) => {
+    currentRun.current = runner.run({ code, ...TEMPORARY_PROBLEM }, (event) => {
       setRunStatus((status) => statusAfter(status, event))
       if (event.type === 'console') {
         setEntries((shown) => [...shown, { level: event.level, text: event.text }])
@@ -105,6 +122,8 @@ export function Pad({ runner }: { runner: Runner }) {
         setEntries((shown) => [...shown, ...event.errors.map(compileErrorEntry)])
       } else if (event.type === 'load error') {
         setEntries((shown) => [...shown, errorEntry(event.error)])
+      } else if (event.type === 'test') {
+        setEntries((shown) => [...shown, testEntry(event)])
       }
     })
   }

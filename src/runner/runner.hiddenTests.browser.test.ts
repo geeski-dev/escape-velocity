@@ -1,0 +1,517 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { awaitingProblem } from './fixtures/awaitingProblem/problem'
+import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
+import { oneTestProblem } from './fixtures/oneTestProblem/problem'
+import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
+import {
+  createRunner,
+  type RunEvent,
+  type RunHandle,
+  type RunProblem,
+  type TestEvent,
+} from './runner'
+
+const runner = createRunner()
+
+let handles: RunHandle[] = []
+
+/** Starts a Run of the user's code against a problem and collects what it emits. */
+function start(code: string, problem: RunProblem, cutoffMs?: number) {
+  const events: RunEvent[] = []
+  const handle = runner.run({ code, ...problem, cutoffMs }, (event) => events.push(event))
+  handles.push(handle)
+  return { events, handle }
+}
+
+const TESTS_DONE: RunEvent = { type: 'tests done' }
+
+const plan = (...tests: string[]): RunEvent => ({ type: 'plan', tests })
+
+const passed = (name: string): RunEvent => ({ type: 'test', name, result: 'passed' })
+
+const log = (text: string): RunEvent => ({ type: 'console', level: 'log', text })
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** The text of each console call, in order. */
+const consoleTexts = (events: RunEvent[]) =>
+  events.filter((event) => event.type === 'console').map((event) => event.text)
+
+/** The name of the one-test problem's test. */
+const REMINDS = 'reminds once, an hour later'
+
+const testEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'test')
+
+/** Runs the user's code against the one-test problem and returns what its test reported. */
+async function reminderResult(code: string, problem = oneTestProblem): Promise<TestEvent> {
+  const { events } = start(code, problem)
+  await expect.poll(() => events).toContainEqual(TESTS_DONE)
+  const reported = testEvents(events)
+  expect(reported).toHaveLength(1)
+  return reported[0]
+}
+
+afterEach(() => {
+  for (const handle of handles) handle.discard()
+  handles = []
+})
+
+describe('a Run of a problem', () => {
+  it('emits "plan", a "test" for each test and "tests done", after "loaded"', async () => {
+    const { events } = start(oneTestSolution, oneTestProblem)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan(REMINDS),
+      passed(REMINDS),
+      { type: 'tests done' },
+    ])
+  })
+
+  it('runs every test, in the order registered, even after one fails', async () => {
+    const threeTests: RunProblem = {
+      hiddenTest: `
+        import { expect, test } from 'pad:test'
+        import './solution'
+
+        test('an assertion fails', () => {
+          expect(1, 'one was not two').to.equal(2)
+        })
+        test('code throws', () => {
+          throw new RangeError('out of range')
+        })
+        test('nothing goes wrong', () => {})
+      `,
+      requires: [],
+    }
+    const { events } = start('', threeTests)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan('an assertion fails', 'code throws', 'nothing goes wrong'),
+      expect.objectContaining({ name: 'an assertion fails', result: 'failed' }),
+      expect.objectContaining({ name: 'code throws', result: 'failed' }),
+      passed('nothing goes wrong'),
+      { type: 'tests done' },
+    ])
+  })
+
+  it("evaluates the user's file once, however many tests there are", async () => {
+    const twoTests: RunProblem = {
+      hiddenTest: `
+        import { test } from 'pad:test'
+        import './solution'
+
+        test('one', () => {})
+        test('two', () => {})
+      `,
+      requires: [],
+    }
+    const { events } = start(`console.log('evaluated')`, twoTests)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(events).toEqual([
+      { type: 'started' },
+      log('evaluated'),
+      { type: 'loaded' },
+      plan('one', 'two'),
+      passed('one'),
+      passed('two'),
+      { type: 'tests done' },
+    ])
+  })
+
+  it('runs the tests in the plan and no others: one registered while they run is left out', async () => {
+    const registersLate: RunProblem = {
+      hiddenTest: `
+        import { test } from 'pad:test'
+        import './solution'
+
+        test('registered while the file loads', () => {
+          test('registered while the tests run', () => {})
+        })
+      `,
+      requires: [],
+    }
+    const { events } = start('', registersLate)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan('registered while the file loads'),
+      passed('registered while the file loads'),
+      { type: 'tests done' },
+    ])
+  })
+})
+
+describe('a test that returns a promise', () => {
+  /** The name of the awaiting problem's test. */
+  const GREETS = 'greets by name'
+
+  it('passes once the promise has resolved', async () => {
+    const { events } = start(awaitingSolution, awaitingProblem)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan(GREETS),
+      passed(GREETS),
+      { type: 'tests done' },
+    ])
+  })
+
+  it('is waited for: an assertion that fails after the wait fails the test', async () => {
+    // The awaiting problem requires no clock, so this is a real 20 ms.
+    const { events } = start(
+      `
+        export function greet() {
+          return new Promise((resolve) => setTimeout(() => resolve('Hello'), 20))
+        }
+      `,
+      awaitingProblem,
+    )
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    // The detail is chai 6.3.0's own text, as this test first saw it.
+    expect(testEvents(events)).toEqual([
+      {
+        type: 'test',
+        name: GREETS,
+        result: 'failed',
+        message: 'did not greet Ada by name',
+        detail: "expected 'Hello' to equal 'Hello, Ada'",
+        error: null,
+      },
+    ])
+  })
+
+  it('fails with the error when the promise rejects', async () => {
+    const { events } = start(
+      `
+        export async function greet() {
+          throw new TypeError('no such person')
+        }
+      `,
+      awaitingProblem,
+    )
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    expect(testEvents(events)).toEqual([
+      {
+        type: 'test',
+        name: GREETS,
+        result: 'failed',
+        message: 'TypeError: no such person',
+        detail: null,
+        error: { name: 'TypeError', message: 'no such person', frames: [] },
+      },
+    ])
+  })
+})
+
+describe('a failed assertion', () => {
+  it("gives the assertion's own message, and the rest of chai's text as the detail", async () => {
+    const result = await reminderResult(`
+      export function remind(text: string, callback: (text: string) => void) {
+        callback(text)
+      }
+    `)
+
+    // chai 6.3.0 throws "reminded before the hour was up: expected 1 to equal +0". The spec
+    // records that form ("Inside a Run"), checked on that version.
+    expect(result).toEqual({
+      type: 'test',
+      name: REMINDS,
+      result: 'failed',
+      message: 'reminded before the hour was up',
+      detail: 'expected 1 to equal +0',
+      error: null,
+    })
+  })
+
+  it('shows whole values in the detail, however long', async () => {
+    const tail = ', then sit down again and carry on with the afternoon'
+    const result = await reminderResult(`
+      export function remind(text: string, callback: (text: string) => void) {
+        setTimeout(() => callback(text + ${JSON.stringify(tail)}), 3_600_000)
+      }
+    `)
+
+    // chai 6.3.0's own text, as this test first saw it. With chai's default shortening the
+    // same failure read "expected [ Array(1) ] to deeply equal [ 'stand up' ]".
+    expect(result).toEqual({
+      type: 'test',
+      name: REMINDS,
+      result: 'failed',
+      message: 'did not remind once, with its text, when the hour was up',
+      detail: `expected [ 'stand up${tail}' ] to deeply equal [ 'stand up' ]`,
+      error: null,
+    })
+  })
+})
+
+describe("a failed assertion whose text does not start with the latest expect call's message", () => {
+  const problem: RunProblem = {
+    hiddenTest: `
+      import { expect, test } from 'pad:test'
+      import './solution'
+
+      test('no message was given', () => {
+        expect(1).to.equal(2)
+      })
+      test('another expect call came in between', () => {
+        const earlier = expect(1, 'first')
+        expect(2, 'second').to.equal(2)
+        earlier.to.equal(2)
+      })
+    `,
+    requires: [],
+  }
+
+  it("gives the whole of chai's text as the message, and no detail", async () => {
+    const { events } = start('', problem)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    // Both texts are chai 6.3.0's own, as this test first saw them.
+    expect(testEvents(events)).toEqual([
+      {
+        type: 'test',
+        name: 'no message was given',
+        result: 'failed',
+        message: 'expected 1 to equal 2',
+        detail: null,
+        error: null,
+      },
+      {
+        type: 'test',
+        name: 'another expect call came in between',
+        result: 'failed',
+        message: 'first: expected 1 to equal 2',
+        detail: null,
+        error: null,
+      },
+    ])
+  })
+})
+
+describe('a test that fails because code threw', () => {
+  it("gives the error's name and message, no detail, and the error", async () => {
+    const result = await reminderResult(`
+      export function remind() {
+        throw new TypeError('x is broken')
+      }
+    `)
+
+    expect(result).toEqual({
+      type: 'test',
+      name: REMINDS,
+      result: 'failed',
+      message: 'TypeError: x is broken',
+      detail: null,
+      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+    })
+  })
+
+  it('reports a thrown value that is not an error by its text', async () => {
+    const result = await reminderResult(`
+      export function remind() {
+        throw { code: 7 }
+      }
+    `)
+
+    // The temporary formatting prints an object as JSON.
+    expect(result).toEqual({
+      type: 'test',
+      name: REMINDS,
+      result: 'failed',
+      message: '{"code":7}',
+      detail: null,
+      error: { name: '', message: '{"code":7}', frames: [] },
+    })
+  })
+})
+
+describe('the clock', () => {
+  it('is not available unless the problem requires it', async () => {
+    const result = await reminderResult(oneTestSolution, { ...oneTestProblem, requires: [] })
+
+    expect(result).toMatchObject({
+      result: 'failed',
+      message:
+        'Error: The fake clock is not installed. It is there only while a test runs, and only when the problem requires `clock`.',
+    })
+  })
+
+  it('is fresh for each test: neither its time nor its timers carry over', async () => {
+    const twoTests: RunProblem = {
+      hiddenTest: `
+        import { clock, test } from 'pad:test'
+        import './solution'
+
+        test('one', () => {
+          console.log('the clock reads ' + Date.now())
+          setTimeout(() => console.log('left over from the first test'), 1_000)
+          clock.tick(500)
+        })
+        test('two', () => {
+          console.log('the clock reads ' + Date.now())
+          clock.tick(5_000)
+        })
+      `,
+      requires: ['clock'],
+    }
+    const { events } = start('', twoTests)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    const [inOne, inTwo, ...others] = consoleTexts(events)
+    expect(inOne).toMatch(/^the clock reads \d+$/)
+    expect(inTwo).toBe(inOne)
+    expect(others).toEqual([])
+  })
+
+  // What `remind` does once it has logged: the one-test problem's test then passes, fails or throws.
+  it.each([
+    ['passed', `setTimeout(() => callback(text), 3_600_000)`],
+    ['failed', `callback(text)`],
+    ['threw', `throw new Error('broken')`],
+  ])('is installed for a test and removed after it, when the test %s', async (_, ending) => {
+    const { events } = start(
+      `
+        const realSetTimeout = setTimeout
+
+        export function remind(text: string, callback: (text: string) => void) {
+          console.log('in the test, real timers: ' + (setTimeout === realSetTimeout))
+          ${ending}
+        }
+
+        // Set while the file loads, so it is a real timer: it fires after the test.
+        setTimeout(() => {
+          console.log('after the test, real timers: ' + (setTimeout === realSetTimeout))
+        }, 30)
+      `,
+      oneTestProblem,
+    )
+
+    await expect
+      .poll(() => consoleTexts(events))
+      .toEqual(['in the test, real timers: false', 'after the test, real timers: true'])
+  })
+
+  it('fails the test with the error when it cannot be installed, and the Run goes on', async () => {
+    // fake-timers refuses to install over a `Date` marked as already fake. The error text is
+    // its own, from `install` in @sinonjs/fake-timers 15.5.0.
+    const { events } = start(
+      `
+        Object.assign(Date, { isFake: true })
+
+        export function remind() {}
+      `,
+      oneTestProblem,
+    )
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    const message = "Can't install fake timers twice on the same global object."
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan(REMINDS),
+      {
+        type: 'test',
+        name: REMINDS,
+        result: 'failed',
+        message: `TypeError: ${message}`,
+        detail: null,
+        error: { name: 'TypeError', message, frames: [] },
+      },
+      { type: 'tests done' },
+    ])
+  })
+})
+
+describe('a file that throws while loading', () => {
+  it('gives a "load error" and no "plan"', async () => {
+    const { events } = start(`throw new TypeError('x is broken')`, oneTestProblem)
+    const loadError: RunEvent = {
+      type: 'load error',
+      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+    }
+
+    await expect.poll(() => events).toContainEqual(loadError)
+    await wait(40)
+
+    expect(events).toEqual([{ type: 'started' }, loadError])
+  })
+})
+
+describe('an infinite loop inside a test', () => {
+  it('gives the "plan", then "stopped" at the cutoff, and the test never reports', async () => {
+    const { events } = start(
+      `
+        export function remind() {
+          while (true) {}
+        }
+      `,
+      oneTestProblem,
+      300,
+    )
+
+    await expect.poll(() => events).toContainEqual({ type: 'stopped' })
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan(REMINDS),
+      { type: 'stopped' },
+    ])
+  })
+
+  it('still reports the tests that finished before it', async () => {
+    const twoTests: RunProblem = {
+      hiddenTest: `
+        import { test } from 'pad:test'
+        import './solution'
+
+        test('finishes', () => {})
+        test('never finishes', () => {
+          while (true) {}
+        })
+      `,
+      requires: [],
+    }
+    const { events } = start('', twoTests, 300)
+
+    await expect.poll(() => events).toContainEqual({ type: 'stopped' })
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan('finishes', 'never finishes'),
+      passed('finishes'),
+      { type: 'stopped' },
+    ])
+  })
+})
+
+describe('after "tests done"', () => {
+  it('the sandbox stays alive: a log from a real timer still arrives', async () => {
+    const { events } = start(
+      `${oneTestSolution}\nsetTimeout(() => console.log('late'), 30)`,
+      oneTestProblem,
+    )
+
+    await expect.poll(() => events).toContainEqual(log('late'))
+    expect(events).toEqual([
+      { type: 'started' },
+      { type: 'loaded' },
+      plan(REMINDS),
+      passed(REMINDS),
+      { type: 'tests done' },
+      log('late'),
+    ])
+  })
+})

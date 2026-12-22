@@ -36,8 +36,11 @@ function sandboxRuntime(): Plugin {
         .flatMap((result) => ('output' in result ? result.output : []))
         .find((file) => file.type === 'chunk')
       if (!chunk) throw new Error('The sandbox runtime build produced no script')
-      // Rebuild when any file that went into the runtime changes.
-      for (const moduleId of chunk.moduleIds) this.addWatchFile(moduleId)
+      // Rebuild when any file that went into the runtime changes. An id that starts with
+      // `\0` is a module the bundler made up (its CommonJS helpers), not a file to watch.
+      for (const moduleId of chunk.moduleIds) {
+        if (!moduleId.startsWith('\0')) this.addWatchFile(moduleId)
+      }
       return `export default ${JSON.stringify(chunk.code)}`
     },
   }
