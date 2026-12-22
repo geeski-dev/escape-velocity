@@ -189,6 +189,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 - `clock`: the fake clock, from `@sinonjs/fake-timers`. Available only when the manifest's `requires` lists `clock`.
 - Hidden tests import the test API by a fixed module name. It is a real typed module in the app's source, so hidden tests type-check; the compiler maps that name to the sandbox runtime.
 - The hidden test imports the user's code as a sibling file. In the repo that sibling is the reference solution, which is what makes the hidden test type-check.
+- That import is written `./solution`, with no extension. The compiler resolves no other path to the user's file, so `./solution.ts` does not compile.
 
 ### Runner interface
 
@@ -223,7 +224,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - A missing `debounce` export is a compile error whose text names the export. It has two forms inside esbuild, and the runner reports both the same way:
   - The file exports other names but not `debounce`: esbuild reports an error itself.
   - The file exports nothing, or is empty: esbuild builds it and only warns that the import will always be undefined (per esbuild's changelog; not run here, so the two fixtures in the runner tests are the check). The runner turns that warning, for any name the hidden test imports from the user's file, into the compile error.
-- That compile error is reported against `solution.ts` with no line or column, and its text is the runner's own (for example "`solution.ts` has no export named `debounce`"). esbuild's own position and text point into the hidden test, so they are not shown.
+- That compile error is reported against `solution.ts` with no line or column, and its text is the runner's own (for example "No export named `debounce`."). The text leaves the file name out because the console puts it in front, so the pad shows "solution.ts: No export named `debounce`.". esbuild's own position and text point into the hidden test, so they are not shown.
 - The compiler also produces a source map for the line-numbers slice.
 
 ### Sandbox
@@ -584,4 +585,9 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Ticket 15 is expected to get the lost logs to the console. Ticket 16 adds a debug Run with no cutoff and corrects the status text.
 - A log made just before an infinite loop never reaches the pad: `console.log('here'); while (true) {}` shows nothing. Chromium hands a sandbox's window messages to the page only once the running script yields, and this one never does. Probed on Dec 21 2026 in Playwright 1.66.1's Chromium 161: a `parent.postMessage` made just before the loop never arrived, and a message sent at the same point on a transferred `MessagePort` did. Ticket 15 moves the sandbox's messages to a `MessagePort`.
   - The same gap can lose "loaded" or "load error", when the file queues a microtask that never ends. `Promise.resolve().then(() => { while (true) {} })` finishes loading, but the status reads "Stopped after 5 s: your file did not finish loading". With `throw new Error('x')` on the next line, the error never shows either. Checked through the runner on Dec 22 2026: both gave only "started" and "stopped". A loop in a `setTimeout` callback 50 ms later did not lose "loaded".
+- The missing-export rule has three holes. In each, a broken contract compiles and fails at run time instead. Ticket 17 closes them.
+  - A default import: the hidden test imports the default export and the user's file has none.
+  - A namespace import: the hidden test imports the whole file under one name and reads an export the file doesn't have.
+  - A user's file with no exports that mentions `module` or `exports`.
+  - Found by ticket 06's code review, which probed esbuild-wasm 0.28.2 in Node. None was run in the browser.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
