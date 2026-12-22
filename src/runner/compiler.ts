@@ -106,9 +106,10 @@ function columnInCharacters({ lineText, column }: esbuild.Location): number {
 }
 
 /**
- * Serves the build's files from memory: the page has no file system. The hidden
- * test can import the user's file and the test API. The user's file can import
- * neither, nor the hidden test.
+ * Serves the build's files from memory: the page has no file system. It finds
+ * the user's file and the test API for the hidden test alone. It finds nothing
+ * for the user's file, and leaves the rejecting to what comes next: `importRule`
+ * rejects the test API, and esbuild a path to a file.
  */
 function inMemoryFiles({ code, hiddenTestSource }: CompileInput): esbuild.Plugin {
   const files: Record<string, string> = {
