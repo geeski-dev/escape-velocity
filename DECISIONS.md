@@ -44,3 +44,12 @@ repo's `DECISIONS.md`.
 - **Cost:** a 14 MB wasm download on first load; the runtime is re-parsed every Run; user code shares a realm with the test runner, so a pass can be forged (open decision O11).
 - **Rejected alternative:** running code on a local server (no server exists in v0); `sucrase` (no bundling); an iframe served by Vite (needs an open CORS setting).
 - **Revisit when:** a pass must be trustworthy, or a problem needs real Node APIs.
+
+## D8 — Browser tests run in full Chromium, not Playwright's headless shell
+- **Date / status:** 2026-12-22 / accepted
+- **Decision:** the Chromium test project launches Playwright's full Chromium build in its new headless mode (`channel: 'chromium'` in `vitest.config.ts`), not the default headless shell. This narrows D5; the rest of D5 stands.
+- **Why:** the headless shell runs a sandboxed iframe in the page's own process. A sandbox stuck in `while (true) {}` froze the test page there, the cutoff never fired and `pnpm test` hung. Full Chromium gives the sandbox its own process, as desktop Chrome does, and D1's claim that an infinite loop can't harm the page rests on that.
+  - Probed on Dec 21 2026 with Playwright 1.66.1 (Chromium 161): the headless shell froze; the shell with `--site-per-process` stayed responsive; full Chromium stayed responsive.
+- **Cost:** tests depend on the full Chromium build being installed (it was already in Playwright's download on this machine). Its start-up cost was not measured on its own; the whole suite ran in about 5 seconds on Dec 22. If the option is ever removed, the infinite-loop tests hang the run and do not fail.
+- **Rejected alternative:** the headless shell with `--site-per-process` (the smallest change, but the shell stays a different build from the browser the user runs); dropping the infinite-loop tests and checking by hand.
+- **Revisit when:** Vitest or Playwright changes its default headless browser, or the suite's start-up time starts to matter.

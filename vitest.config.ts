@@ -22,7 +22,11 @@ export default mergeConfig(
             include: ['src/**/*.browser.test.{ts,tsx}'],
             browser: {
               enabled: true,
-              provider: playwright(),
+              // Full Chromium, not Playwright's default headless shell. The shell runs a
+              // sandboxed iframe in the page's own process, so a looping sandbox freezes
+              // the test page and the run hangs. Full Chromium gives the sandbox its own
+              // process, as desktop Chrome does.
+              provider: playwright({ launchOptions: { channel: 'chromium' } }),
               headless: true,
               instances: [{ browser: 'chromium' }],
             },
