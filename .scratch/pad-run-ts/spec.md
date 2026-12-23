@@ -337,7 +337,7 @@ Console:
 - The app opens directly into the pad with JSU-1. No router and no problem picker. The Vite starter page, its styles and its assets are removed.
 - Three fixed columns: problem panel, editor, and a right column with the tests panel above the console. No draggable splitters.
 - **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad. At 1,000 px: all three columns are visible, the page has no horizontal scrollbar, and the editor is still the widest column.
-- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 480 px at 1,000 px wide). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
+- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 440 px at 1,000 px wide, measured in ticket 11). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
 - Below about 1,000 px the layout is not designed. No other responsive work.
 - The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
