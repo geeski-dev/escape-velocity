@@ -10,6 +10,7 @@ import {
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
 import { Panel } from './Panel'
+import { runShortcut } from './runShortcut'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
 import { TestsPanel } from './TestsPanel'
 
@@ -66,16 +67,12 @@ export function Pad({ runner }: { runner: Runner }) {
   }
 
   const runOnShortcut = useEffectEvent((event: KeyboardEvent) => {
-    const isShortcut =
-      event.key === 'Enter' &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.shiftKey &&
-      !event.altKey
-    if (!isShortcut) return
+    const shortcut = runShortcut(event)
+    if (shortcut === null) return
     // Even when no Run starts, so the key never inserts a line or presses a focused button.
     event.preventDefault()
     event.stopPropagation()
-    if (canRun && !event.repeat) startRun()
+    if (canRun && shortcut === 'run') startRun()
   })
 
   useEffect(() => {
