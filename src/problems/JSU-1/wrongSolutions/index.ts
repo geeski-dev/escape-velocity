@@ -4,6 +4,7 @@
  */
 import flushFiresWithNothingPending from './flushFiresWithNothingPending.ts?raw'
 import keepsFirstArguments from './keepsFirstArguments.ts?raw'
+import leadingDropsArguments from './leadingDropsArguments.ts?raw'
 import losesThis from './losesThis.ts?raw'
 import noDebouncing from './noDebouncing.ts?raw'
 import singleCallFiresTwice from './singleCallFiresTwice.ts?raw'
@@ -33,6 +34,7 @@ export const wrongSolutions: WrongSolution[] = [
     source: losesThis,
     fails: [
       'Trailing: keeps `this`',
+      'Leading: fires on the first call of each burst, and not again inside it',
       "`flush()` runs the pending call now, and it doesn't fire again later",
     ],
   },
@@ -55,5 +57,10 @@ export const wrongSolutions: WrongSolution[] = [
     name: 'with both edges on, a single call fires twice',
     source: singleCallFiresTwice,
     fails: ['Leading and trailing: a single call fires once'],
+  },
+  {
+    name: 'the leading call drops its arguments',
+    source: leadingDropsArguments,
+    fails: ['Leading: fires on the first call of each burst, and not again inside it'],
   },
 ]
