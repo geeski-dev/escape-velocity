@@ -18,7 +18,7 @@ export const TEST_API_PARAMETER = '__padTestApi'
 /** The events that start inside the sandbox. */
 export type SandboxEvent = Extract<
   RunEvent,
-  { type: 'console' | 'load error' | 'loaded' | 'plan' | 'test' | 'tests done' }
+  { type: 'console' | 'load error' | 'loaded' | 'plan' | 'test' | 'uncaught' | 'tests done' }
 >
 
 /** Sandbox to page. */

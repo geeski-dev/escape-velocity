@@ -12,7 +12,7 @@ import {
   type SandboxEvent,
   type SandboxMessage,
 } from './protocol'
-import { clock, expect, registeredTests, runTests, test } from './testApi'
+import { clock, expect, nameOfTestInProgress, registeredTests, runTests, test } from './testApi'
 
 const CONSOLE_LEVELS: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug']
 
@@ -32,9 +32,18 @@ function onRequest(request: MessageEvent<RunRequest>) {
 
   for (const level of CONSOLE_LEVELS) {
     console[level] = (...values: unknown[]) => {
-      send({ type: 'console', level, text: values.map(temporaryConsoleText).join(' ') })
+      const text = values.map(temporaryConsoleText).join(' ')
+      send({ type: 'console', level, text, testName: nameOfTestInProgress() })
     }
   }
+
+  // Added before any user code runs, so its own listeners can't come first and stop these.
+  window.addEventListener('error', ({ error }) => {
+    send({ type: 'uncaught', error: runError(error) })
+  })
+  window.addEventListener('unhandledrejection', ({ reason }) => {
+    send({ type: 'uncaught', error: runError(reason) })
+  })
 
   try {
     new Function(TEST_API_PARAMETER, script)({ test, expect, clock })

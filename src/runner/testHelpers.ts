@@ -1,4 +1,4 @@
-/** What the browser tests share. Nothing in the app imports this. */
+/** What the runner's and the pad's tests share. Nothing in the app imports this. */
 import { expect } from 'vitest'
 import type { RunEvent, RunHandle, Runner, RunProblem } from './runner'
 
@@ -11,7 +11,13 @@ export const NO_TESTS: RunProblem = {
 
 export const TESTS_DONE: RunEvent = { type: 'tests done' }
 
-export const log = (text: string): RunEvent => ({ type: 'console', level: 'log', text })
+/** A `console.log` call. It carries the name of a test only if one was in progress. */
+export const log = (text: string, testName: string | null = null): RunEvent => ({
+  type: 'console',
+  level: 'log',
+  text,
+  testName,
+})
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

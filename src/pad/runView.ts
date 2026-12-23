@@ -41,6 +41,8 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
       }
     case 'console':
       return { status, entries: [...entries, { level: event.level, text: event.text }] }
+    case 'uncaught':
+      return { status, entries: [...entries, { level: 'error', text: errorLine(event.error) }] }
     case 'load error':
       // Live after a throw too: the sandbox outlives it, so timers the file had already set still report.
       return {

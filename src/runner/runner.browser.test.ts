@@ -73,7 +73,7 @@ describe('a Run', () => {
 
     expect(events).toEqual([
       { type: 'started' },
-      { type: 'console', level: 'log', text: 'hello' },
+      log('hello'),
       { type: 'loaded' },
       ...NO_TESTS_RAN,
     ])
@@ -90,11 +90,11 @@ describe('a Run', () => {
 
     expect(events).toEqual([
       { type: 'started' },
-      { type: 'console', level: 'log', text: 'a log' },
-      { type: 'console', level: 'info', text: 'some info' },
-      { type: 'console', level: 'warn', text: 'a warning' },
-      { type: 'console', level: 'error', text: 'an error' },
-      { type: 'console', level: 'debug', text: 'a debug line' },
+      log('a log'),
+      { type: 'console', level: 'info', text: 'some info', testName: null },
+      { type: 'console', level: 'warn', text: 'a warning', testName: null },
+      { type: 'console', level: 'error', text: 'an error', testName: null },
+      { type: 'console', level: 'debug', text: 'a debug line', testName: null },
       { type: 'loaded' },
       ...NO_TESTS_RAN,
     ])
@@ -107,24 +107,20 @@ describe('a Run', () => {
     `)
 
     await expect.poll(() => events).toContainEqual(LOADED)
-    expect(events).toContainEqual({ type: 'console', level: 'log', text: '42' })
+    expect(events).toContainEqual(log('42'))
   })
 
   it('prints the values of one console call on one line, in the temporary formatting', async () => {
     const { events } = start(`console.log('point', 3, { x: 1, y: [2, null] }, undefined)`)
 
     await expect.poll(() => events).toContainEqual(LOADED)
-    expect(events).toContainEqual({
-      type: 'console',
-      level: 'log',
-      text: 'point 3 {"x":1,"y":[2,null]} undefined',
-    })
+    expect(events).toContainEqual(log('point 3 {"x":1,"y":[2,null]} undefined'))
   })
 
   it('still reports a log from a real timer that fires after "loaded"', async () => {
     const { events } = start(`setTimeout(() => console.log('late'), 30)`)
 
-    const late: RunEvent = { type: 'console', level: 'log', text: 'late' }
+    const late = log('late')
     await expect.poll(() => events).toContainEqual(late)
     expect(events).toEqual([{ type: 'started' }, { type: 'loaded' }, ...NO_TESTS_RAN, late])
   })

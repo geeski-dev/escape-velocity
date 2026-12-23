@@ -50,9 +50,9 @@ describe('the console entries', () => {
     expect(
       entriesAfter(
         STARTED,
-        { type: 'console', level: 'log', text: 'one' },
+        { type: 'console', level: 'log', text: 'one', testName: null },
         LOADED,
-        { type: 'console', level: 'warn', text: 'two' },
+        { type: 'console', level: 'warn', text: 'two', testName: null },
       ),
     ).toEqual([
       { level: 'log', text: 'one' },
@@ -85,6 +85,13 @@ describe('the console entries', () => {
   it('show a load error on one line', () => {
     expect(entriesAfter(STARTED, LOAD_ERROR)).toEqual([
       { level: 'error', text: 'TypeError: x is broken' },
+    ])
+  })
+
+  it('show an uncaught error on one line', () => {
+    const error = { name: 'Error', message: 'from a timer', frames: [] }
+    expect(entriesAfter(STARTED, LOADED, { type: 'uncaught', error })).toEqual([
+      { level: 'error', text: 'Error: from a timer' },
     ])
   })
 
