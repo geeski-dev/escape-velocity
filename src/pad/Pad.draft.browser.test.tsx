@@ -13,6 +13,9 @@ import {
   padWithEditor,
   press,
   setUpPadTests,
+  SHOWN_NAMES,
+  status,
+  testOutputLine,
   testRows,
   unmountPad,
 } from './testHelpers'
@@ -26,6 +29,31 @@ setUpPadTests()
 const DRAFT_KEY = 'escape-velocity:draft:JSU-1'
 
 const savedDraft = () => localStorage.getItem(DRAFT_KEY)
+
+describe('the smoke test', () => {
+  it('fails all eight tests on the starter, then passes all eight on a draft of the reference solution', async () => {
+    await padReadyToRun()
+    press('Run')
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(testRows().map(([name, label]) => [name, label])).toEqual(
+      SHOWN_NAMES.map((name) => [name, 'failed']),
+    )
+    expect(testOutputLine('0 of 8 passed').element()).toBeVisible()
+
+    unmountPad()
+    localStorage.setItem(DRAFT_KEY, `${referenceSolution}\nconsole.log('from the draft')`)
+    await padReadyToRun()
+
+    // Nothing of the last Run is kept.
+    expect(testOutputLine('Run to see results').element()).toBeVisible()
+    expect(testRows()).toEqual([])
+    expect(consoleLines()).toEqual([])
+    press('Run')
+    await expect.poll(testRows).toEqual(ALL_PASSED)
+    expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
+    expect(consoleLines()).toEqual(['from the draft'])
+  })
+})
 
 describe('the draft', () => {
   it('is saved with every key typed into the editor', async () => {
