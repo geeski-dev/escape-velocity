@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { jsu1 } from '../problems/JSU-1/problem'
 import { toRunProblem } from '../problems/problem'
 import {
@@ -8,6 +8,7 @@ import {
   type RunHandle,
   type Runner,
 } from '../runner/runner'
+import { CodeEditor } from './CodeEditor'
 import { Panel } from './Panel'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
 import { TestsPanel } from './TestsPanel'
@@ -39,9 +40,11 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
 
 export function Pad({ runner }: { runner: Runner }) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
-  const [code, setCode] = useState(PROBLEM.starter)
+  /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
+  const code = useRef(PROBLEM.starter)
   const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
+  const canRun = compiler.status === 'ready'
 
   useEffect(() => {
     let mounted = true
@@ -57,17 +60,38 @@ export function Pad({ runner }: { runner: Runner }) {
   function startRun() {
     setView(RUN_PRESSED)
     // Starting a Run discards the one before it, so no stale event reaches this listener.
-    currentRun.current = runner.run({ code, ...toRunProblem(PROBLEM) }, (event) => {
+    currentRun.current = runner.run({ code: code.current, ...toRunProblem(PROBLEM) }, (event) => {
       setView((shown) => afterEvent(shown, event))
     })
   }
+
+  const runOnShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const isShortcut =
+      event.key === 'Enter' &&
+      (event.metaKey || event.ctrlKey) &&
+      !event.shiftKey &&
+      !event.altKey
+    if (!isShortcut) return
+    // Even when no Run starts, so the key never inserts a line or presses a focused button.
+    event.preventDefault()
+    event.stopPropagation()
+    if (canRun && !event.repeat) startRun()
+  })
+
+  useEffect(() => {
+    // On the window, so it works with nothing focused. Capturing, so it comes before Monaco,
+    // which has its own Cmd+Enter: insert a line.
+    const listener = (event: KeyboardEvent) => runOnShortcut(event)
+    window.addEventListener('keydown', listener, { capture: true })
+    return () => window.removeEventListener('keydown', listener, { capture: true })
+  }, [])
 
   return (
     <main className="flex h-screen flex-col gap-3 bg-surface p-3 font-ui text-text">
       <div className="flex items-center gap-3">
         <button
           type="button"
-          disabled={compiler.status !== 'ready'}
+          disabled={!canRun}
           onClick={startRun}
           className="rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border"
         >
@@ -85,12 +109,11 @@ export function Pad({ runner }: { runner: Runner }) {
         </p>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(280px,30%)] gap-3">
-        <textarea
-          aria-label="Code"
-          spellCheck={false}
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          className="resize-none rounded border border-border bg-panel p-3 font-code text-sm outline-none focus:border-accent"
+        <CodeEditor
+          initialCode={PROBLEM.starter}
+          onChange={(edited) => {
+            code.current = edited
+          }}
         />
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
           <TestsPanel view={view.tests} />
