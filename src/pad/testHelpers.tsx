@@ -35,7 +35,7 @@ let mountedRunner = runner
 
 /**
  * Call at the top of a file of mounted-pad tests. Each test then starts in a window wide
- * enough for the pad's three columns, and its pad is taken away afterwards. Vitest's own
+ * enough for the pad's wide layout, and its pad is taken away afterwards. Vitest's own
  * default is a phone's 414 px, where the layout isn't designed and the editor has no width
  * at all.
  */

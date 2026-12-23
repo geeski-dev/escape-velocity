@@ -46,7 +46,7 @@ async function expectEveryPanelInView() {
   }
 }
 
-/** Two columns: the problem panel, then the editor, the console and the test output panel in one stack. */
+/** The narrow layout: the problem panel, then the editor, the console and the test output panel in one stack. */
 function expectTwoColumns() {
   const [editor, console, testOutput] = [editorPanel(), consolePanel(), testOutputPanel()].map(box)
   expect(box(problemPanel()).right).toBeLessThan(editor.left)
@@ -58,7 +58,7 @@ function expectTwoColumns() {
   }
 }
 
-/** Three columns: the problem panel, then the editor, then the console above the test output panel. */
+/** The wide layout: the problem panel, then the editor, then the console above the test output panel. */
 function expectThreeColumns() {
   expect(box(problemPanel()).right).toBeLessThan(box(editorPanel()).left)
   expect(box(editorPanel()).right).toBeLessThan(box(consolePanel()).left)
@@ -151,8 +151,8 @@ describe('the narrow layout', () => {
   })
 })
 
-describe('the three columns', () => {
-  it('are what the pad has at 1,280 px wide, with every panel in view', async () => {
+describe('the wide layout', () => {
+  it('has three columns with every panel in view at 1,280 px wide', async () => {
     await padWithEditor()
 
     expect(window.innerWidth).toBe(1280)
@@ -160,7 +160,7 @@ describe('the three columns', () => {
     expectThreeColumns()
   })
 
-  it('keep the editor the widest', async () => {
+  it('keeps the editor the widest', async () => {
     await padWithEditor()
 
     const [problem, editor, right] = [problemPanel(), editorPanel(), consolePanel()].map(
@@ -190,7 +190,7 @@ describe('a pad narrower than its window', () => {
   it('has the narrow layout in a box 1,000 px wide, though the window is 1,600 px wide', async () => {
     await page.viewport(1600, 800)
     await padWithEditor()
-    // Filling the window, it has its three columns.
+    // Filling the window, it has the wide layout.
     expectThreeColumns()
 
     // As if something sat beside the pad.
