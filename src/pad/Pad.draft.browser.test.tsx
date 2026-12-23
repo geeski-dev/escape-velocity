@@ -142,6 +142,17 @@ describe('Reset to starter', () => {
     expect(savedDraft()).toBe('const mine = 12')
   })
 
+  it('keeps the Run shortcut from doing anything while it asks', async () => {
+    await padAskingToReset()
+    await expect.element(dialog()).toBeVisible()
+
+    await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
+
+    expect(status().element().textContent).toBe('')
+    expect(testOutputLine('Run to see results').element()).toBeInTheDocument()
+    expect(dialog().element()).toBeVisible()
+  })
+
   it('changes nothing when cancelled', async () => {
     await padAskingToReset()
 

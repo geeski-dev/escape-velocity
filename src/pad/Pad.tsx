@@ -86,7 +86,9 @@ export function Pad({ runner }: { runner: Runner }) {
     // Even when no Run starts, so the key never inserts a line or presses a focused button.
     event.preventDefault()
     event.stopPropagation()
-    if (canRun && shortcut === 'run') startRun()
+    // A modal dialog puts the Run button out of reach, so the shortcut waits for its answer too.
+    const isAsking = document.querySelector('dialog:modal') !== null
+    if (canRun && !isAsking && shortcut === 'run') startRun()
   })
 
   useEffect(() => {

@@ -353,7 +353,7 @@ Console:
 - Editor settings: one file labelled `solution.ts`, TypeScript with strict checking, Monaco's built-in `vs-dark` theme, suggestions and hover on, minimap off.
 - Cmd+Enter and Ctrl+Enter start a Run from the editor and from anywhere else in the pad.
 - The draft is written to `localStorage` on every edit, under one key per problem ID. On load the pad shows the saved draft if one exists, including an empty one, and the starter otherwise.
-- "Reset to starter" asks for confirmation inside the page (no browser dialog). On confirm it puts the starter in the editor and removes the saved draft. The reset is one step in the editor's undo history: Cmd+Z brings the code back and saves it as the draft again.
+- "Reset to starter" asks for confirmation inside the page (no browser dialog). On confirm it puts the starter in the editor and removes the saved draft. The reset is one step in the editor's undo history: Cmd+Z brings the code back and saves it as the draft again. The Run shortcut does nothing while the confirmation is open.
 - If storage is unavailable or full, the pad keeps working and shows a small notice that the draft isn't being saved.
 - Test results and console output are not kept across a reload.
 
@@ -484,7 +484,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 - Layout: its own tests, so they don't wait on the draft. With the viewport 1,000 px and 1,182 px wide the pad has the narrow layout, and at 1,280 px the wide layout. A pad in a 1,000 px box inside a 1,600 px window has the narrow layout too. Each time the page has no horizontal scroll and the problem panel, editor, console and test output panel are all visible. At 1,000 px the editor is at least 700 px wide. Code typed at 1,280 px is still in the editor at 1,182 px and back at 1,280 px, and Run uses it.
 - Collapse: in the narrow layout each of the three panels collapses and comes back at its size, and the editor grows by what was freed, as Monaco itself measures it. The collapsed headers show the summary, "Did not run" and the count of errors. The typed code survives every collapse and expand. In the wide layout there are no collapse buttons, and a panel collapsed before shows in full.
 - Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
-- Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; undoing it brings back the code and the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
+- Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; undoing it brings back the code and the key; the Run shortcut does nothing while Reset asks; when storage throws on read and on write, the pad shows its notice and a Run still works.
 - No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
 
 The draft tests drive the pad and not the draft store alone, because a pad that never calls the store is one of the failures they have to catch.
