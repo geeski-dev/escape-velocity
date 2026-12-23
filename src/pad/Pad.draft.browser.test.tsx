@@ -169,7 +169,10 @@ describe('storage that fails', () => {
   const notice = () => page.getByRole('main').getByRole('alert')
   const NOTICE = 'Your draft isn’t being saved: the browser’s storage is unavailable or full.'
 
-  /** As Chromium does when the user blocks a site's data: reaching storage at all throws. */
+  /**
+   * Stands in for blocked storage, where reaching `localStorage` at all throws. The error is
+   * made up for the test, not copied from a browser.
+   */
   function blockStorage() {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('Access is denied for this document.', 'SecurityError')
