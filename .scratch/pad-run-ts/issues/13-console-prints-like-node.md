@@ -32,4 +32,4 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 
 - **Stop-and-tell.** If the package can't be bundled into the sandbox runtime, or it disagrees with the local Node on a listed case, stop and tell the human. Don't edit the expected value or drop the case.
 - Frames for a logged Error arrive in ticket 14.
-- A failed test's detail in the tests panel prints zero as `+0` ("expected 3 to equal +0"), where Node prints `0`. The detail is chai's text and doesn't go through the console's formatting, so this ticket's criteria don't change it (spec, "Known gaps").
+- A failed test's detail in the test output panel prints zero as `+0` ("expected 3 to equal +0"), where Node prints `0`. The detail is chai's text and doesn't go through the console's formatting, so this ticket's criteria don't change it (spec, "Known gaps").

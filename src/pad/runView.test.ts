@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { CompileError, RunEvent } from '../runner/runner'
 import { log } from '../runner/testHelpers'
-import { afterEvent, hasNotedMessage, NO_RUN, RUN_PRESSED, type TestsView } from './runView'
+import {
+  afterEvent,
+  consoleErrorSummary,
+  hasNotedMessage,
+  NO_RUN,
+  RUN_PRESSED,
+  type TestOutputView,
+} from './runView'
 
 const STARTED: RunEvent = { type: 'started' }
 const LOADED: RunEvent = { type: 'loaded' }
@@ -59,11 +66,11 @@ describe('the status', () => {
   })
 })
 
-// Every text and label is the spec's ("What the panels show", "Tests panel").
-describe('the tests panel', () => {
-  const testsAfter = (...events: RunEvent[]) => viewAfter(...events).tests
+// Every text and label is the spec's ("What the panels show", "Test output panel").
+describe('the test output panel', () => {
+  const testOutputAfter = (...events: RunEvent[]) => viewAfter(...events).testOutput
 
-  const message = (text: string) => ({ type: 'message', text })
+  const message = (text: string, summary = '') => ({ type: 'message', text, summary })
 
   const THREE_TESTS: RunEvent[] = [
     STARTED,
@@ -104,14 +111,14 @@ describe('the tests panel', () => {
   }
 
   it('says "Run to see results" before the first Run', () => {
-    expect(NO_RUN.tests).toEqual(message('Run to see results'))
+    expect(NO_RUN.testOutput).toEqual(message('Run to see results'))
   })
 
   it.each<[string, RunEvent[]]>([
     ['Run is pressed', []],
     ['the file has loaded', [STARTED, LOADED]],
   ])('is empty once %s, until the plan arrives', (_, events) => {
-    expect(testsAfter(...events)).toEqual(message(''))
+    expect(testOutputAfter(...events)).toEqual(message(''))
   })
 
   it.each<[string, string, RunEvent[]]>([
@@ -135,12 +142,12 @@ describe('the tests panel', () => {
       'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       [STARTED, STOPPED],
     ],
-  ])('says why the tests did not run when %s', (_, text, events) => {
-    expect(testsAfter(...events)).toEqual(message(text))
+  ])('says why the tests did not run when %s, with the summary "Did not run"', (_, text, events) => {
+    expect(testOutputAfter(...events)).toEqual(message(text, 'Did not run'))
   })
 
   it('lists the tests in plan order once the plan arrives, with no labels yet', () => {
-    expect(testsAfter(...THREE_TESTS)).toEqual({
+    expect(testOutputAfter(...THREE_TESTS)).toEqual({
       type: 'results',
       summary: '0 of 3 passed',
       rows: [row('adds', null), row('subtracts', null), row('divides', null)],
@@ -148,7 +155,7 @@ describe('the tests panel', () => {
   })
 
   it('fills in each row as its test reports, and counts the ones that passed', () => {
-    expect(testsAfter(...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED)).toEqual({
+    expect(testOutputAfter(...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED)).toEqual({
       type: 'results',
       summary: '1 of 3 passed',
       rows: [row('adds', 'passed'), SUBTRACTS_ROW, row('divides', null)],
@@ -156,7 +163,7 @@ describe('the tests panel', () => {
   })
 
   it('shows no detail for a test that failed because code threw, and keeps what it threw', () => {
-    expect(testsAfter(...THREE_TESTS, DIVIDES_THREW)).toMatchObject({
+    expect(testOutputAfter(...THREE_TESTS, DIVIDES_THREW)).toMatchObject({
       rows: [
         {},
         {},
@@ -173,8 +180,8 @@ describe('the tests panel', () => {
 
   describe("a row's message", () => {
     /** Whether each row's message is one the hidden test noted, in plan order. */
-    const noted = (tests: TestsView) =>
-      tests.type === 'results' ? tests.rows.map(hasNotedMessage) : []
+    const noted = (testOutput: TestOutputView) =>
+      testOutput.type === 'results' ? testOutput.rows.map(hasNotedMessage) : []
 
     // chai's whole text, as the runner gives it when the assertion had no message of its own.
     const DIVIDES_FAILED_UNNOTED: RunEvent = {
@@ -187,15 +194,15 @@ describe('the tests panel', () => {
     }
 
     it('is the noted message when an assertion failed and left a detail', () => {
-      expect(noted(testsAfter(...THREE_TESTS, SUBTRACTS_FAILED))).toEqual([false, true, false])
+      expect(noted(testOutputAfter(...THREE_TESTS, SUBTRACTS_FAILED))).toEqual([false, true, false])
     })
 
     it('is not a noted message when the test threw', () => {
-      expect(noted(testsAfter(...THREE_TESTS, DIVIDES_THREW))).toEqual([false, false, false])
+      expect(noted(testOutputAfter(...THREE_TESTS, DIVIDES_THREW))).toEqual([false, false, false])
     })
 
     it('is not a noted message when an assertion failed with no detail', () => {
-      expect(noted(testsAfter(...THREE_TESTS, DIVIDES_FAILED_UNNOTED))).toEqual([
+      expect(noted(testOutputAfter(...THREE_TESTS, DIVIDES_FAILED_UNNOTED))).toEqual([
         false,
         false,
         false,
@@ -204,7 +211,7 @@ describe('the tests panel', () => {
   })
 
   it('labels the first test without a result "timed out" at the cutoff, and later ones "not run"', () => {
-    expect(testsAfter(...THREE_TESTS, ADDS_PASSED, STOPPED)).toEqual({
+    expect(testOutputAfter(...THREE_TESTS, ADDS_PASSED, STOPPED)).toEqual({
       type: 'results',
       summary: '1 of 3 passed',
       rows: [row('adds', 'passed'), row('subtracts', 'timed out'), row('divides', 'not run')],
@@ -214,17 +221,17 @@ describe('the tests panel', () => {
   it('keeps every result when the cutoff comes after the tests', () => {
     const done = [...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED, DIVIDES_THREW, TESTS_DONE]
 
-    expect(testsAfter(...done)).toMatchObject({
+    expect(testOutputAfter(...done)).toMatchObject({
       rows: [{ label: 'passed' }, { label: 'failed' }, { label: 'failed' }],
     })
-    expect(testsAfter(...done, STOPPED)).toEqual(testsAfter(...done))
+    expect(testOutputAfter(...done, STOPPED)).toEqual(testOutputAfter(...done))
   })
 
   it('is not changed by an uncaught error, whenever it arrives', () => {
     const midTest = [...THREE_TESTS, ADDS_PASSED, log('a', 'subtracts')]
 
-    expect(testsAfter(...midTest)).toMatchObject({ rows: [{ label: 'passed' }, {}, {}] })
-    expect(testsAfter(...midTest, UNCAUGHT)).toEqual(testsAfter(...midTest))
+    expect(testOutputAfter(...midTest)).toMatchObject({ rows: [{ label: 'passed' }, {}, {}] })
+    expect(testOutputAfter(...midTest, UNCAUGHT)).toEqual(testOutputAfter(...midTest))
   })
 })
 
@@ -308,5 +315,33 @@ describe('the console', () => {
 
   it('shows nothing for a test that reports', () => {
     expect(consoleAfter(PLAN, { type: 'test', name: 'adds', result: 'passed' })).toEqual([])
+  })
+})
+
+describe("the summary of the console's errors", () => {
+  const summaryAfter = (...events: RunEvent[]) => consoleErrorSummary(consoleAfter(...events))
+
+  const logged = (level: 'warn' | 'error', text: string, testName: string | null = null) =>
+    ({ type: 'console', level, text, testName }) satisfies RunEvent
+
+  const compileError = (text: string): CompileError => ({ file: 'solution.ts', position: null, text })
+
+  it.each<[string, string, RunEvent[]]>([
+    ['', 'the console is empty', []],
+    ['', 'no entry is an error', [STARTED, log('one'), logged('warn', 'two')]],
+    ['1 error', 'the code did not compile', [{ type: 'compile error', errors: [compileError('a')] }]],
+    [
+      '2 errors',
+      'the code did not compile, for two reasons',
+      [{ type: 'compile error', errors: [compileError('a'), compileError('b')] }],
+    ],
+    ['1 error', 'the file threw while loading', [STARTED, log('before'), LOAD_ERROR]],
+    [
+      '3 errors',
+      'errors are in more than one group',
+      [PLAN, logged('error', 'a', 'adds'), log('b', 'adds'), UNCAUGHT, logged('error', 'c', 'adds')],
+    ],
+  ])('is "%s" when %s', (summary, _, events) => {
+    expect(summaryAfter(...events)).toBe(summary)
   })
 })

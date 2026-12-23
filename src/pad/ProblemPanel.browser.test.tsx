@@ -7,7 +7,7 @@ import { manifest as jsu1 } from '../problems/JSU-1/manifest'
 import type { Manifest } from '../problems/problem'
 import { ProblemPanel } from './ProblemPanel'
 
-/** The problem panel's minimum width in the pad's grid. */
+/** The problem panel's minimum width, which it has in the pad's narrow layout. */
 const NARROWEST = 220
 
 let root: Root | undefined

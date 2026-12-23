@@ -19,7 +19,7 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 - [ ] This applies to: load errors, errors thrown inside a test, uncaught errors from timer callbacks, unhandled promise rejections, and an Error logged as a console call's only argument.
 - [ ] A failed assertion shows no frames.
 - [ ] The raw stack text never reaches a listener and is never shown.
-- [ ] The tests panel shows a failed test's frames after its message and detail. The console shows frames under its error entries.
+- [ ] The test output panel shows a failed test's frames after its message and detail. The console shows frames under its error entries.
 - [ ] Through the runner: an error thrown at a known line in user code, in a test, in a timer callback and in a rejected promise, and an Error logged on its own, each report that line in `solution.ts` and no other file.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
 

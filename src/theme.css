@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
- * The eleven theme tokens. Values are copied from docs/design-tokens.md, which
- * is the source of truth; change a value there and here together.
+ * The eleven theme tokens, then one layout size that is not a token. The
+ * tokens' values are copied from docs/design-tokens.md, which is the source of
+ * truth; change a value there and here together.
  * `--color-*: initial` clears Tailwind's default palette, so the nine colours
  * below are the only named colours a utility can use.
  */
@@ -19,4 +20,12 @@
   --color-warn: #F1CF7A;
   --font-ui: Inter, system-ui, sans-serif;
   --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /*
+   * Not a token, and not in docs/design-tokens.md: the width of the pad from
+   * which it has its wide layout. This is the only place the number is written.
+   * It makes two variants that measure the pad's root, the `@container`:
+   * `@wide:` applies in the wide layout and `@max-wide:` in the narrow one.
+   */
+  --container-wide: 1200px;
 }

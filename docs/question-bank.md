@@ -108,7 +108,7 @@ Tests use scripts, not luck. Example for APP-1: `delay('GET /api/exercises?q=sq'
 **Stage 1 (needs `rtl`, `user-event`, `clock`, `rng`, `typecheck`):** JSU-1, STATE-1, SCHEMA-1.
 **Stage 2 (adds `mock`, `req-log`, `multi-file`):** APP-1, API-1, DBG-1.
 
-Together they exercise the editor, preview pane, tests panel and mock API. For two of them (SCHEMA-1 and STATE-1), the contracts are pinned so the tests themselves push toward the right model (SCHEMA-1's field keys; STATE-1's flat `onChange(cards)`), not just the design-bar review.
+Together they exercise the editor, preview pane, test output panel and mock API. For two of them (SCHEMA-1 and STATE-1), the contracts are pinned so the tests themselves push toward the right model (SCHEMA-1's field keys; STATE-1's flat `onChange(cards)`), not just the design-bar review.
 
 ### 0.5 Test environment policy
 
@@ -1031,7 +1031,7 @@ Implemented. Everything the pad shows is in its manifest: `src/problems/JSU-1/ma
 
 # Part B — Warmups
 
-Short (3–10 min), each building **one fundamental a main problem depends on**. Mostly pure functions with tests, so they run in the tests panel. Do 1–3 before the problem they feed, or a handful as a floor-day session.
+Short (3–10 min), each building **one fundamental a main problem depends on**. Mostly pure functions with tests, so they run in the test output panel. Do 1–3 before the problem they feed, or a handful as a floor-day session.
 
 Warmups are Orbit-only by default. **Check** says how a warmup is verified: `test` (hidden tests) · `type` (typecheck) · `predict` (you write the expected output as an array, then it's compared).
 

@@ -13,8 +13,14 @@ import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
-import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
-import { TestsPanel } from './TestsPanel'
+import {
+  afterEvent,
+  consoleErrorSummary,
+  NO_RUN,
+  RUN_PRESSED,
+  type RunStatus,
+} from './runView'
+import { TestOutputPanel } from './TestOutputPanel'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
@@ -48,6 +54,7 @@ export function Pad({ runner }: { runner: Runner }) {
   const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
   const canRun = compiler.status === 'ready'
+  const consoleErrors = consoleErrorSummary(view.consoleGroups)
 
   useEffect(() => {
     let mounted = true
@@ -86,74 +93,98 @@ export function Pad({ runner }: { runner: Runner }) {
   }, [])
 
   return (
-    <main className="flex h-screen flex-col gap-3 bg-surface p-3 font-ui text-text">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled={!canRun}
-          onClick={startRun}
-          className="rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border"
-        >
-          {compiler.status === 'preparing' ? 'Preparing…' : 'Run'}
-        </button>
-        <p role="status" className="text-sm text-muted">
-          {compiler.status === 'failed' ? (
-            <>
-              <span className="text-fail">Compiler failed to load: {compiler.error}</span> Reload
-              the page to try again.
-            </>
-          ) : (
-            RUN_STATUS_TEXT[view.status]
-          )}
-        </p>
-      </div>
-      {/* Three fixed columns. The editor takes what the other two leave, which is the most. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(220px,22%)_minmax(0,1fr)_minmax(280px,30%)] gap-3">
-        <ProblemPanel manifest={PROBLEM.manifest} />
-        <CodeEditor
-          initialCode={PROBLEM.starter}
-          onChange={(edited) => {
-            code.current = edited
-          }}
-        />
-        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          <TestsPanel view={view.tests} />
-          <Panel
-            title="Console"
-            aside={
-              <button
-                type="button"
-                onClick={() => setView((shown) => ({ ...shown, consoleGroups: [] }))}
-                className="text-xs text-muted hover:text-accent"
-              >
-                Clear
-              </button>
-            }
+    // The container the layout's queries measure. It has no padding, so they see the pad's whole width.
+    <main className="@container h-screen bg-surface font-ui text-text">
+      <div className="flex h-full flex-col gap-3 p-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={!canRun}
+            onClick={startRun}
+            className="rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border"
           >
-            <div
-              role="log"
-              aria-label="Console"
-              className="p-3 font-code text-sm wrap-anywhere whitespace-pre-wrap"
-            >
-              {view.consoleGroups.map(({ testName, entries }, index) => (
-                <div
-                  key={index}
-                  className={testName === null ? '' : 'my-2 border-l border-border pl-3'}
+            {compiler.status === 'preparing' ? 'Preparing…' : 'Run'}
+          </button>
+          <p role="status" className="text-sm text-muted">
+            {compiler.status === 'failed' ? (
+              <>
+                <span className="text-fail">Compiler failed to load: {compiler.error}</span> Reload
+                the page to try again.
+              </>
+            ) : (
+              RUN_STATUS_TEXT[view.status]
+            )}
+          </p>
+        </div>
+        {/*
+          Two layouts, by the pad's own width. The width where one becomes the other is
+          `--container-wide` in theme.css. The narrow layout (`@max-wide:`) has two columns:
+          the problem panel beside a stack of the editor, the console and the test output
+          panel. The wide layout (`@wide:`) has three, with the editor in the middle taking
+          what the other two leave. The stack's box then drops out (`contents`) and its three
+          panels sit in the grid themselves.
+
+          CSS alone moves the panels. They are one React tree in both layouts, so a change of
+          layout never remounts the editor, which would lose the user's code.
+        */}
+        <div className="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+          <ProblemPanel
+            manifest={PROBLEM.manifest}
+            className="@max-wide:shrink-0 @max-wide:not-data-collapsed:w-[22%] @max-wide:not-data-collapsed:min-w-[220px] @wide:col-start-1 @wide:row-span-full"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-3 @wide:contents">
+            <CodeEditor
+              initialCode={PROBLEM.starter}
+              onChange={(edited) => {
+                code.current = edited
+              }}
+              className="flex-1 @wide:col-start-2 @wide:row-span-full"
+            />
+            <Panel
+              title="Console"
+              collapses="down"
+              // Compile and load errors show nowhere else, so a collapsed console says it has some.
+              whenCollapsed={consoleErrors && <p className="text-xs text-fail">{consoleErrors}</p>}
+              aside={
+                <button
+                  type="button"
+                  onClick={() => setView((shown) => ({ ...shown, consoleGroups: [] }))}
+                  className="text-xs text-muted hover:text-accent"
                 >
-                  {testName !== null && (
-                    <h3 className="font-ui text-xs text-muted">
-                      <InlineText text={testName} />
-                    </h3>
-                  )}
-                  {entries.map((entry, entryIndex) => (
-                    <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>
-                      {entry.text}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </Panel>
+                  Clear
+                </button>
+              }
+              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-1"
+            >
+              <div
+                role="log"
+                aria-label="Console"
+                className="p-3 font-code text-sm wrap-anywhere whitespace-pre-wrap"
+              >
+                {view.consoleGroups.map(({ testName, entries }, index) => (
+                  <div
+                    key={index}
+                    className={testName === null ? '' : 'my-2 border-l border-border pl-3'}
+                  >
+                    {testName !== null && (
+                      <h3 className="font-ui text-xs text-muted">
+                        <InlineText text={testName} />
+                      </h3>
+                    )}
+                    {entries.map((entry, entryIndex) => (
+                      <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>
+                        {entry.text}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <TestOutputPanel
+              view={view.testOutput}
+              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-2"
+            />
+          </div>
         </div>
       </div>
     </main>

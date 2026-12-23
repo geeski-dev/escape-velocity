@@ -190,11 +190,11 @@ Problem content is written and reviewed by agents, so Grant never reads a hidden
 
 ## Run, tests and console
 
-The **runner** is the part that compiles the user's code, executes it in a sandboxed iframe, and reports back to the console, the preview and the tests panel.
+The **runner** is the part that compiles the user's code, executes it in a sandboxed iframe, and reports back to the console, the preview and the test output panel.
 
 - **Run** executes JS/TS in the sandbox.
 - **Console that just works:** `console.log` prints objects and arrays expanded and readable; errors show the line number; one-click clear.
-- **Tests panel:** per-test pass/fail with the failing assertion shown. Tests are hidden: the panel shows each test's name, its result and the failing assertion, never the test source.
+- **Test output panel:** per-test pass/fail with the failing assertion shown. Tests are hidden: the panel shows each test's name, its result and the failing assertion, never the test source.
 - **Test environment** (bank §0.5): tests run in the real-browser iframe; StrictMode is on for React problems; the user's file is evaluated once per Run for now, a recorded deviation from the bank's fresh module instance per test (see "Inside a Run" in `.scratch/pad-run-ts/spec.md`; revisit when the first problem with module-level state is implemented); dates use a pinned formatter; time and ids come from the shared clock and an injected id generator.
 
 ### Runner capabilities
@@ -318,7 +318,7 @@ Grant confirmed these, and the sections above already reflect them. The first fo
 |---|---|
 | O1 | This file replaces SPEC.md. SPEC.md v0.2 is archived at `docs/archive/` during setup. In the harness, "spec" means `.scratch/<feature>/spec.md`. |
 | O3 | A throwaway runner spike comes before feature 1: outside the repo, it runs one JSU-1 test and one STATE-1 test in a sandboxed iframe. **Done Dec 18:** see `docs/runner-spike-notes.md`. |
-| O6 | The tests panel shows each hidden test's name, pass/fail and failing assertion. Never the test source. |
+| O6 | The test output panel shows each hidden test's name, pass/fail and failing assertion. Never the test source. |
 | O7 | v0 is frontend only. The server and SQLite arrive in v1 with `attempt-log`. |
 | O13 | **Dec 22.** Problem content is agent-written and agent-reviewed, so Grant isn't spoiled by hidden tests or reference solutions. Machine checks gate it, fresh reviewer sessions judge the rest, and Grant merges content PRs without opening the files. JSU-1 is the accepted exception. See "How content is written". |
 | O17 | **Dec 22.** A problem belongs to the Orbit pool or the Ascension pool, never both. Orbit is mostly short building blocks; Ascension is full problems, attempted cold. The same family can cross over, as different problems. See "Two pools". |

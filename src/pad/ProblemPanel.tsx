@@ -3,12 +3,18 @@ import type { Manifest } from '../problems/problem'
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 
+interface ProblemPanelProps {
+  manifest: Manifest
+  /** Where the pad's layout puts the panel, and how big. */
+  className?: string
+}
+
 /** The problem as the user reads it. Everything shown comes from the manifest. */
-export function ProblemPanel({ manifest }: { manifest: Manifest }) {
+export function ProblemPanel({ manifest, className }: ProblemPanelProps) {
   const { id, title, difficulty, target, window: windowMinutes } = manifest
   const { prompt, contract, contractNotes, core } = manifest
   return (
-    <Panel title="Problem">
+    <Panel title="Problem" collapses="left" className={className}>
       <div className="flex flex-col gap-4 p-3 text-sm wrap-anywhere">
         <div>
           <p className="font-code text-xs text-muted">{id}</p>
