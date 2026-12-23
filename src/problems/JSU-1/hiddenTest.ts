@@ -91,8 +91,9 @@ test('Leading and trailing: a single call fires once', () => {
   const debounced = debounce(() => fired++, WAIT, { leading: true, trailing: true })
 
   debounced()
-  clock.tick(LONG_AFTER)
+  expect(fired, 'had not fired exactly once right after the call').to.equal(1)
 
+  clock.tick(LONG_AFTER)
   expect(fired, 'a single call did not fire exactly once').to.equal(1)
 })
 
