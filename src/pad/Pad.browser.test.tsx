@@ -226,6 +226,25 @@ describe('a Run', () => {
   })
 })
 
+describe('code typed into the editor', () => {
+  it('is what the next Run runs', async () => {
+    // Real clicks and key presses only, with no call to Monaco's API: the pad has to hear the
+    // edit the way it hears the user's.
+    mountPad()
+    await expect.element(runButton()).toBeEnabled()
+    // Puts the cursor in the starter's first line. The keys then open an empty line above it.
+    await editorPanel().getByText('debounce').click()
+    await expect.element(editorInput()).toHaveFocus()
+    await userEvent.keyboard('{Home}{Enter}{ArrowUp}')
+
+    await userEvent.keyboard(`console.log('typed by hand')`)
+    await runButton().click()
+
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(consoleLines()).toEqual(['typed by hand'])
+  })
+})
+
 describe('the Run shortcut', () => {
   const SHORTCUTS = [
     ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
