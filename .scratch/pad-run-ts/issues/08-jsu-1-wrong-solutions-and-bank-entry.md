@@ -20,6 +20,14 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 - [ ] Before the cut, every piece of text being removed from the bank is checked to be present in the manifest.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
 
+**Open questions for the human:**
+
+All three come from ticket 07's code review. The first two are about Core's wording, the third about a contract note. In each case a wrong solution passes all eight tests today, checked through the runner in Chromium on Dec 22 2026.
+
+- **The leading call's arguments and `this`.** A leading call that drops its arguments passes all eight tests. Core promises "the latest args and `this`" for the trailing call only. Should Core say the leading call gets its own arguments and `this`?
+- **A burst of several calls with both edges on.** With `leading` and `trailing` both on, a burst of several calls should fire twice, at its start and its end, but only a single call is tested. A solution that never fires the trailing call when both are on passes all eight tests. The spec leaves this case untested on purpose ("JSU-1's hidden tests"). Should Core say so?
+- **The `trailing: true` default next to `leading: true`.** A solution that drops the trailing call when given only `{ leading: true }` passes all eight tests. The default is a contract note, not Core. Should a test check it?
+
 **Notes:**
 
 - Read the bank's traps before cutting the entry. They stay in the bank either way.

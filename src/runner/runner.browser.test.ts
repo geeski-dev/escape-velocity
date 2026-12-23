@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type RunEvent } from './runner'
-import { log, NO_TESTS, runStarter, TESTS_DONE, wait } from './testHelpers'
+import { log, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
 
 const runner = createRunner()
 
 // Every Run here is of the problem with no tests, unless a test says otherwise.
-const { start, runToTestsDone, keep, discardRuns } = runStarter(runner)
+const { start, runToTestsDone, keep, discardRuns } = trackRuns(runner)
 
 const LOADED: RunEvent = { type: 'loaded' }
 

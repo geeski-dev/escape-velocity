@@ -4,9 +4,9 @@ import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { log, runStarter, wait } from './testHelpers'
+import { log, trackRuns, wait } from './testHelpers'
 
-const { start, runToTestsDone, discardRuns } = runStarter(createRunner())
+const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
 const plan = (...tests: string[]): RunEvent => ({ type: 'plan', tests })
 

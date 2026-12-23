@@ -61,3 +61,27 @@ repo's `DECISIONS.md`.
 - **Cost:** resource requests from user code (`fetch`, XHR, images, scripts, styles) are blocked, so a later feature that needs one has to change the policy on purpose. The policy doesn't stop the sandbox navigating itself, which still sends one request (the spec's "Known gaps"). Only Chromium was checked.
 - **Rejected alternative:** deferring the policy to feature 3, which the spec's stop-and-defer rule kept ready in case the policy broke the runner. It didn't.
 - **Revisit when:** feature 3 settles where the mock API runs (open decision O2): the real-server route means allowing that one origin.
+
+## D2 — Problems are folders with a TypeScript manifest, and the bank becomes their table of contents
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** each problem is a folder of real files with a typed manifest. When a problem is implemented, the text its manifest carries is cut from the question bank. The bank entry keeps the ID and title, a pointer to the manifest, and the design notes the pad never shows. Problems not yet implemented keep their draft text in the bank until they are built.
+- **Why:** real files get editor support and type-checking. With each piece of text in one place, the pad and the bank can't disagree.
+- **Cost:** until every problem is built, the bank is a mix of pointers and full draft entries. A problem's title appears in both places.
+- **Rejected alternative:** parsing the bank's markdown at build time. Keeping the text in both places with the manifest winning (this entry's first draft, dropped on Dec 21 because it left room for drift).
+- **Revisit when:** the bank browser (v2) needs to load problems the app hasn't implemented. A possible follow-up once this feature has proven the manifest's shape: a one-off chore that converts every remaining bank entry into a draft manifest by script, so the bank is only a table of contents.
+
+## D3 — `no-explicit-any` is off for problem files only
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** one lint rule is exempted for the problems area. Starters are also outside ESLint and `tsc`, because an unfinished starter can't pass unused-parameter checks.
+- **Why:** contracts are written as an interviewer would give them, `any` included, with no lint-disable comments in starter code.
+- **Cost:** problem files can use `any` unnoticed; starters are checked only by tests.
+- **Rejected alternative:** rewriting contracts to avoid `any`; lint-disable comments in the files.
+- **Revisit when:** a problem file other than a contract starts leaning on `any`.
+
+## D4 — No Zod until data arrives at run time
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** v0 validates problem data with the TypeScript compiler only. Zod arrives with the first data read at run time (v1's attempt log).
+- **Why:** every problem in v0 is compiled into the app, so the compiler already checks it.
+- **Cost:** nothing validates the data at run time.
+- **Rejected alternative:** Zod schemas for manifests now.
+- **Revisit when:** problems or attempts are loaded from a file, a database or a network call.

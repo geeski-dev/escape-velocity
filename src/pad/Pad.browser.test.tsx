@@ -3,7 +3,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../theme.css'
-import referenceSolution from '../runner/fixtures/oneTestProblem/solution.ts?raw'
+import { jsu1 } from '../problems/JSU-1/problem'
+import referenceSolution from '../problems/JSU-1/solution.ts?raw'
+import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
 import { wait } from '../runner/testHelpers'
 import { Pad } from './Pad'
@@ -19,11 +21,11 @@ const quickRunner: Runner = {
   run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
 }
 
-// Until ticket 07 the pad runs its text box against the one-test fixture problem. Most tests
-// here start from `referenceSolution`, the fixture's own solution, so that problem's test passes.
+// The pad runs its text box against JSU-1. Most tests here start from `referenceSolution`,
+// so that all its hidden tests pass.
 
-/** The line the pad prints for the fixture problem's test when it passes. */
-const TEST_PASSED = 'passed: reminds once, an hour later'
+/** The lines the pad prints for JSU-1's hidden tests when they all pass. */
+const ALL_PASSED = TEST_NAMES.map((name) => `passed: ${name}`)
 
 let root: Root | undefined
 let container: HTMLElement | undefined
@@ -111,12 +113,12 @@ describe('a Run', () => {
     expect(status().element()).toHaveTextContent('Running…')
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    await expect.poll(consoleLines).toEqual(['hello from the pad', TEST_PASSED, 'and later'])
+    await expect.poll(consoleLines).toEqual(['hello from the pad', ...ALL_PASSED, 'and later'])
   })
 
   it('reads "Running…" while a test runs, after the file has loaded', async () => {
     // The test never finishes, so the Run stays in this state until the cutoff, 500 ms in.
-    await padWithCode(`export function remind() { while (true) {} }`, quickRunner)
+    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
 
     press('Run')
     await wait(250)
@@ -138,10 +140,10 @@ describe('a Run', () => {
     `)
 
     press('Run')
-    // The test's line is a log entry, so it adds no sixth colour.
+    // The tests' lines are log entries, so they add no sixth colour.
     await expect
       .poll(consoleLines)
-      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line', TEST_PASSED])
+      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line', ...ALL_PASSED])
 
     const colours = Array.from(
       padConsole().element().children,
@@ -162,13 +164,13 @@ describe('a Run', () => {
     press('Run')
     expect(consoleLines()).toEqual([])
 
-    await expect.poll(consoleLines).toEqual([TEST_PASSED, 'second Run'])
+    await expect.poll(consoleLines).toEqual([...ALL_PASSED, 'second Run'])
   })
 
   it('removes its sandbox when the pad goes away', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['here', TEST_PASSED])
+    await expect.poll(consoleLines).toEqual(['here', ...ALL_PASSED])
     expect(document.querySelectorAll('iframe')).toHaveLength(1)
 
     unmountPad()
@@ -177,19 +179,38 @@ describe('a Run', () => {
   })
 })
 
-describe("the fixture problem's hidden test", () => {
-  it('prints one passed line for the reference solution, with no real wait for its hour', async () => {
+describe('JSU-1 in the pad', () => {
+  it('opens with the starter in the text box', () => {
+    mountPad()
+
+    expect(codeBox().element()).toHaveValue(jsu1.starter)
+  })
+
+  it('prints one failed line for each hidden test when the starter is run', async () => {
+    mountPad()
+    await expect.element(runButton()).toBeEnabled()
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(consoleLines().map((line) => line.split(' — ')[0])).toEqual(
+      TEST_NAMES.map((name) => `failed: ${name}`),
+    )
+  })
+
+  it('prints one passed line for each hidden test for the reference solution', async () => {
     await padWithCode(referenceSolution)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual([TEST_PASSED])
+    await expect.poll(consoleLines).toEqual(ALL_PASSED)
   })
 
-  it('prints one failed line, with the message and the detail, for a wrong solution', async () => {
+  it('prints the message and the detail of a failed assertion', async () => {
+    // No debouncing at all.
     await padWithCode(`
-      export function remind(text: string, callback: (text: string) => void) {
-        callback(text)
+      export function debounce(fn: () => void) {
+        return fn
       }
     `)
 
@@ -198,14 +219,14 @@ describe("the fixture problem's hidden test", () => {
     // The detail in brackets is chai's own text; see runner.hiddenTests.browser.test.ts.
     await expect
       .poll(consoleLines)
-      .toEqual([
-        'failed: reminds once, an hour later — reminded before the hour was up (expected 1 to equal +0)',
-      ])
+      .toContain(
+        `failed: ${TEST_NAMES[0]} — fired before \`wait\` ms had passed since the last call (expected 3 to equal +0)`,
+      )
   })
 
   it('prints a failed line with no brackets when there is no detail', async () => {
     await padWithCode(`
-      export function remind() {
+      export function debounce() {
         throw new TypeError('x is broken')
       }
     `)
@@ -214,7 +235,7 @@ describe("the fixture problem's hidden test", () => {
 
     await expect
       .poll(consoleLines)
-      .toEqual(['failed: reminds once, an hour later — TypeError: x is broken'])
+      .toEqual(TEST_NAMES.map((name) => `failed: ${name} — TypeError: x is broken`))
   })
 })
 
@@ -234,11 +255,11 @@ describe('a syntax error', () => {
 
 describe('a file without the export the hidden test imports', () => {
   it('shows in the console as an error entry against the file, with no line or column', async () => {
-    await padWithCode(`function remind() {}`)
+    await padWithCode(`function debounce() {}`)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['solution.ts: No export named `remind`.'])
+    await expect.poll(consoleLines).toEqual(['solution.ts: No export named `debounce`.'])
     expect(status().element().textContent).toBe('Did not compile')
   })
 })
@@ -278,7 +299,7 @@ describe('the cutoff', () => {
 
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
     expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
-    expect(consoleLines()).toEqual(['done', TEST_PASSED])
+    expect(consoleLines()).toEqual(['done', ...ALL_PASSED])
   })
 
   it('ends a Run whose file threw while loading the same way', async () => {
@@ -305,7 +326,7 @@ describe('the Clear button', () => {
   it('empties the console', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('one'); console.log('two')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['one', 'two', TEST_PASSED])
+    await expect.poll(consoleLines).toEqual(['one', 'two', ...ALL_PASSED])
 
     press('Clear')
 
