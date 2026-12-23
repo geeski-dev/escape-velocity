@@ -217,7 +217,8 @@ describe('JSU-1 in the pad', () => {
 
     await expect.element(testsPanelLine('0 of 8 passed')).toBeVisible()
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    // Every row has a message too. Its text is the hidden test's own.
+    // Every row has a message too: the name and message of the error the starter makes each test
+    // throw. A thrown error has no detail, so a row is its name, its label and that message.
     expect(testRows()).toEqual(
       TEST_NAMES.map((name) => expect.arrayContaining([name, 'failed', expect.any(String)])),
     )
