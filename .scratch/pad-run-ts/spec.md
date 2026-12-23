@@ -592,3 +592,4 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise ("Inside a Run").
 - The tests panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
+- In the tests panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
