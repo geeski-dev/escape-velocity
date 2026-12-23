@@ -37,11 +37,14 @@ let mountedRunner = runner
  * Call at the top of a file of mounted-pad tests. Each test then starts in a window wide
  * enough for the pad's wide layout, and its pad is taken away afterwards. Vitest's own
  * default is a phone's 414 px, where the layout isn't designed and the editor has no width
- * at all.
+ * at all. The draft a test leaves goes too, so that the next pad opens with the starter.
  */
 export function setUpPadTests() {
   beforeEach(() => page.viewport(1280, 800))
-  afterEach(unmountPad)
+  afterEach(() => {
+    unmountPad()
+    localStorage.clear()
+  })
 }
 
 /** Mounts the pad and returns once its first render is in the document. */
@@ -157,13 +160,13 @@ export async function fillEditor(code: string) {
   mountedEditor().setValue(code)
 }
 
-/** Mounts a pad and waits until its editor is there, with the starter in it. */
+/** Mounts a pad and waits until its editor is there, with the starter in it or a saved draft. */
 export async function padWithEditor() {
   mountPad()
   await expect.element(editorInput()).toBeInTheDocument()
 }
 
-/** Mounts a pad and waits until it can run. Its editor holds the starter. */
+/** Mounts a pad and waits until it can run. Its editor holds the starter, or a saved draft. */
 export async function padReadyToRun() {
   mountPad()
   await expect.element(runButton()).toBeEnabled()

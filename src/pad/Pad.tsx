@@ -9,6 +9,7 @@ import {
   type Runner,
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
+import { readDraft, removeDraft, saveDraft } from './draftStore'
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
@@ -49,8 +50,12 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
 
 export function Pad({ runner }: { runner: Runner }) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
+  const [draftAtOpen] = useState(() => readDraft(PROBLEM.manifest.id))
+  const initialCode = draftAtOpen.code ?? PROBLEM.starter
+  /** Whether the browser's storage worked when last used. */
+  const [storageWorks, setStorageWorks] = useState(draftAtOpen.worked)
   /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
-  const code = useRef(PROBLEM.starter)
+  const code = useRef(initialCode)
   const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
   const canRun = compiler.status === 'ready'
@@ -81,7 +86,9 @@ export function Pad({ runner }: { runner: Runner }) {
     // Even when no Run starts, so the key never inserts a line or presses a focused button.
     event.preventDefault()
     event.stopPropagation()
-    if (canRun && shortcut === 'run') startRun()
+    // A modal dialog puts the Run button out of reach, so the shortcut waits for its answer too.
+    const isAsking = document.querySelector('dialog:modal') !== null
+    if (canRun && !isAsking && shortcut === 'run') startRun()
   })
 
   useEffect(() => {
@@ -115,6 +122,12 @@ export function Pad({ runner }: { runner: Runner }) {
               RUN_STATUS_TEXT[view.status]
             )}
           </p>
+          {!storageWorks && (
+            <p role="alert" className="ml-auto text-xs text-warn">
+              Your draft isn&rsquo;t being saved: the browser&rsquo;s storage is unavailable or
+              full.
+            </p>
+          )}
         </div>
         {/*
           Two layouts, by the pad's own width. The width where one becomes the other is
@@ -134,10 +147,13 @@ export function Pad({ runner }: { runner: Runner }) {
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3 @wide:contents">
             <CodeEditor
-              initialCode={PROBLEM.starter}
+              initialCode={initialCode}
               onChange={(edited) => {
                 code.current = edited
+                setStorageWorks(saveDraft(PROBLEM.manifest.id, edited))
               }}
+              starter={PROBLEM.starter}
+              onReset={() => setStorageWorks(removeDraft(PROBLEM.manifest.id))}
               className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />
             <Panel

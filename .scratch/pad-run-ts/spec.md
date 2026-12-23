@@ -344,7 +344,7 @@ Console:
 - **Collapse buttons, in the narrow layout only.** The problem panel collapses to a thin strip at the left, with a button that brings it back, and the editor's column takes the width. The console and the test output panel each collapse to their header, and the editor takes the height. The editor has no button. Each button is a real `button` with `aria-expanded` and a name that says what it does, such as "Collapse Problem".
 - A collapsed test output panel still shows its summary ("5 of 8 passed") in its header. When the tests did not run it shows "Did not run". A collapsed console shows how many error entries it holds, for example "1 error", and nothing when it holds none: compile and load errors show only in the console, so a collapsed one must not hide that they exist.
 - Every panel starts expanded. What is collapsed is kept in memory only, so a reload expands everything. A Run never expands a panel and never collapses one. The wide layout has no collapse buttons and shows every panel in full. A panel collapsed in the narrow layout is collapsed again when the pad narrows back.
-- **The editor is never remounted by a change of layout, or by a collapse.** The panels are one React tree in both layouts and CSS alone moves and hides them. A remount would show the starter again and lose the user's code, because there is no draft until ticket 12.
+- **The editor is never remounted by a change of layout, or by a collapse.** The panels are one React tree in both layouts and CSS alone moves and hides them. A remount would show the code the pad opened with again, not the user's latest.
 - **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad, and at 1,182 px, the user's split screen with the browser's tab sidebar open. Both get the narrow layout. At 1,000 px the page has no horizontal scrollbar, all four panels are visible and the editor is at least 700 px wide.
 - Text in the problem panel, test output panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
 - Below about 1,000 px the layout is not designed.
@@ -353,7 +353,7 @@ Console:
 - Editor settings: one file labelled `solution.ts`, TypeScript with strict checking, Monaco's built-in `vs-dark` theme, suggestions and hover on, minimap off.
 - Cmd+Enter and Ctrl+Enter start a Run from the editor and from anywhere else in the pad.
 - The draft is written to `localStorage` on every edit, under one key per problem ID. On load the pad shows the saved draft if one exists, including an empty one, and the starter otherwise.
-- "Reset to starter" asks for confirmation inside the page (no browser dialog). On confirm it puts the starter in the editor and removes the saved draft.
+- "Reset to starter" asks for confirmation inside the page (no browser dialog). On confirm it puts the starter in the editor and removes the saved draft. The reset is one step in the editor's undo history: Cmd+Z brings the code back and saves it as the draft again. The Run shortcut does nothing while the confirmation is open.
 - If storage is unavailable or full, the pad keeps working and shows a small notice that the draft isn't being saved.
 - Test results and console output are not kept across a reload.
 
@@ -484,7 +484,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 - Layout: its own tests, so they don't wait on the draft. With the viewport 1,000 px and 1,182 px wide the pad has the narrow layout, and at 1,280 px the wide layout. A pad in a 1,000 px box inside a 1,600 px window has the narrow layout too. Each time the page has no horizontal scroll and the problem panel, editor, console and test output panel are all visible. At 1,000 px the editor is at least 700 px wide. Code typed at 1,280 px is still in the editor at 1,182 px and back at 1,280 px, and Run uses it.
 - Collapse: in the narrow layout each of the three panels collapses and comes back at its size, and the editor grows by what was freed, as Monaco itself measures it. The collapsed headers show the summary, "Did not run" and the count of errors. The typed code survives every collapse and expand. In the wide layout there are no collapse buttons, and a panel collapsed before shows in full.
 - Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
-- Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
+- Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; undoing it brings back the code and the key; the Run shortcut does nothing while Reset asks; when storage throws on read and on write, the pad shows its notice and a Run still works.
 - No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
 
 The draft tests drive the pad and not the draft store alone, because a pad that never calls the store is one of the failures they have to catch.
