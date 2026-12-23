@@ -155,7 +155,7 @@ Pure logic lives in modules with no I/O. I/O stays at the edges: the compiler, t
 | prompt | string | moved from the bank entry |
 | contract | string | the bank entry's signature, moved verbatim |
 | contract notes | list of strings, shown under the signature | one note: the bank's ``Defaults: `leading: false`, `trailing: true`.`` line, moved without the bold markers around it |
-| core | list of strings | the bank entry's three Core lines, moved |
+| core | list of strings | the bank entry's three Core lines, moved. Ticket 08 then added "with its own args and `this`" to the second |
 | requires | list of capability codes | `clock` |
 | allowed imports | list of package names | empty |
 
@@ -167,12 +167,12 @@ Pure logic lives in modules with no I/O. I/O stays at the edges: the compiler, t
 
 ### JSU-1's hidden tests
 
-Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values, `wait: 0` and a multi-call burst with both edges on are untested.
+Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values, `wait: 0`, a multi-call burst with both edges on, and the `trailing: true` default next to `leading: true` are untested.
 
 1. Trailing: fires once, `wait` ms after the last call of a burst.
 2. Trailing: uses the latest arguments.
 3. Trailing: keeps `this`.
-4. Leading: fires on the first call of each burst, and not again inside it. Sets `trailing: false` explicitly.
+4. Leading: fires only on the first call of each burst, with its arguments and `this`. Sets `trailing: false` explicitly. The arguments and `this` were added in ticket 08.
 5. Leading and trailing: a single call fires once.
 6. `cancel()` drops the pending call.
 7. `flush()` runs the pending call now, and it doesn't fire again later.

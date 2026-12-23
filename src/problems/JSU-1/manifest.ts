@@ -16,7 +16,7 @@ export const manifest: Manifest = {
   contractNotes: ['Defaults: `leading: false`, `trailing: true`.'],
   core: [
     'The trailing call fires `wait` ms after the **last** call, with the latest args and `this`.',
-    '`leading: true` fires on the first call of a burst; with both edges on, a single call fires once.',
+    '`leading: true` fires on the first call of a burst, with its own args and `this`; with both edges on, a single call fires once.',
     '`cancel()` drops the pending call; `flush()` runs it immediately, and does nothing if nothing is pending.',
   ],
   requires: ['clock'],

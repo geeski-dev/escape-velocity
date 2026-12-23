@@ -66,24 +66,55 @@ test('Trailing: keeps `this`', () => {
   )
 })
 
-test('Leading: fires on the first call of each burst, and not again inside it', () => {
-  let fired = 0
-  const debounced = debounce(() => fired++, WAIT, { leading: true, trailing: false })
+test('Leading: fires only on the first call of each burst, with its arguments and `this`', () => {
+  const received: { place: unknown; text: string }[] = []
+  const report = debounce(
+    function (this: Place | undefined, text: string) {
+      received.push({ place: this?.place, text })
+    },
+    WAIT,
+    { leading: true, trailing: false },
+  )
+  const bridge = { place: 'bridge', report }
+  const engineRoom = { place: 'engine room', report }
 
-  debounced()
-  expect(fired, 'had not fired exactly once right after the first call of a burst').to.equal(1)
+  bridge.report('all clear')
+  expect(
+    received.length,
+    'had not fired exactly once right after the first call of a burst',
+  ).to.equal(1)
+  expect(received[0].text, 'the arguments received were not those of the first call').to.equal(
+    'all clear',
+  )
+  expect(received[0].place, '`this` was not the object the first call was made on').to.equal(
+    'bridge',
+  )
 
   clock.tick(60)
-  debounced()
+  engineRoom.report('low on fuel')
   clock.tick(60)
-  debounced()
-  expect(fired, 'fired again inside the burst').to.equal(1)
+  engineRoom.report('out of fuel')
+  expect(received.length, 'fired again inside the burst').to.equal(1)
 
   clock.tick(LONG_AFTER)
-  expect(fired, 'fired again after the last call of the burst, with `trailing: false`').to.equal(1)
+  expect(
+    received.length,
+    'fired again after the last call of the burst, with `trailing: false`',
+  ).to.equal(1)
 
-  debounced()
-  expect(fired, 'had not fired once more right after the first call of the next burst').to.equal(2)
+  engineRoom.report('refuelled')
+  expect(
+    received.length,
+    'had not fired once more right after the first call of the next burst',
+  ).to.equal(2)
+  expect(
+    received[1].text,
+    "the arguments received were not those of the next burst's first call",
+  ).to.equal('refuelled')
+  expect(
+    received[1].place,
+    "`this` was not the object the next burst's first call was made on",
+  ).to.equal('engine room')
 })
 
 test('Leading and trailing: a single call fires once', () => {
