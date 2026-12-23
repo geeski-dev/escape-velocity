@@ -32,6 +32,9 @@ const tooWide = (part: Locator) =>
     (element) => element.scrollWidth > element.clientWidth,
   )
 
+/** The pad's own width, which is what its layout follows. */
+const padWidth = () => box(page.getByRole('main')).width
+
 /** The page has no horizontal scroll, and all four panels are visible and inside the window. */
 async function expectEveryPanelInView() {
   const { scrollWidth, clientWidth } = document.documentElement
@@ -194,9 +197,28 @@ describe('a pad narrower than its window', () => {
     padContainer().style.width = '1000px'
 
     expect(window.innerWidth).toBe(1600)
-    expect(box(page.getByRole('main')).width).toBe(1000)
+    expect(padWidth()).toBe(1000)
+    await expectEveryPanelInView()
     expectTwoColumns()
     expect(box(editorPanel()).width).toBeGreaterThanOrEqual(700)
+  })
+})
+
+describe('the width where one layout becomes the other', () => {
+  it('has the narrow layout when the pad is 1,199 px wide', async () => {
+    await page.viewport(1199, 800)
+    await padWithEditor()
+
+    expect(padWidth()).toBe(1199)
+    expectTwoColumns()
+  })
+
+  it('has the wide layout when the pad is 1,200 px wide', async () => {
+    await page.viewport(1200, 800)
+    await padWithEditor()
+
+    expect(padWidth()).toBe(1200)
+    expectThreeColumns()
   })
 })
 
