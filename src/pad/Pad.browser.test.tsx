@@ -51,7 +51,8 @@ function unmountPad() {
 
 afterEach(unmountPad)
 
-const codeBox = () => page.getByRole('textbox', { name: 'Code' })
+/** The element Monaco takes typing from. It has focus when the editor does. */
+const editorInput = () => page.getByRole('textbox', { name: 'Code' })
 const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
 const runButton = () => page.getByRole('button', { name: 'Run' })
 const status = () => page.getByRole('status')
@@ -103,7 +104,7 @@ const editorText = () => mountedEditor().getValue()
  */
 async function fillEditor(code: string) {
   // Not `toBeVisible`: the element Monaco takes its input from can have no width.
-  await expect.element(codeBox()).toBeInTheDocument()
+  await expect.element(editorInput()).toBeInTheDocument()
   // The editor's React wrapper starts listening for edits in an effect that runs just after
   // the editor appears. Rendering again runs any effect still waiting, so this edit is heard.
   renderPad()
@@ -235,7 +236,7 @@ describe('the Run shortcut', () => {
     mountPad()
     await expect.element(runButton()).toBeEnabled()
     await editorPanel().getByText('debounce').click()
-    await expect.element(codeBox()).toHaveFocus()
+    await expect.element(editorInput()).toHaveFocus()
 
     await userEvent.keyboard(keys)
 
@@ -278,7 +279,7 @@ describe('the Run shortcut', () => {
   it('does nothing until the compiler is ready, not even in the editor', async () => {
     mountPad({ ...runner, prepare: () => new Promise(() => {}) })
     await editorPanel().getByText('debounce').click()
-    await expect.element(codeBox()).toHaveFocus()
+    await expect.element(editorInput()).toHaveFocus()
 
     await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
 
@@ -309,7 +310,7 @@ describe('JSU-1 in the pad', () => {
   it('opens with the starter in the editor', async () => {
     mountPad()
 
-    await expect.element(codeBox()).toBeInTheDocument()
+    await expect.element(editorInput()).toBeInTheDocument()
     expect(editorText()).toBe(jsu1.starter)
   })
 
