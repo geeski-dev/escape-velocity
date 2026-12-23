@@ -1,0 +1,174 @@
+/** What the mounted-pad tests share. Nothing in the app imports this. */
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect } from 'vitest'
+import { page, type Locator } from 'vitest/browser'
+import '../theme.css'
+import { TEST_NAMES } from '../problems/JSU-1/testNames'
+import { createRunner, type Runner } from '../runner/runner'
+import { monaco } from './monaco'
+import { Pad } from './Pad'
+
+export const runner = createRunner()
+
+/**
+ * The same runner with a short cutoff, so a test sees a Run through to its stop
+ * without waiting 5 seconds. The pad's status still says "5 s": it never sets the cutoff.
+ */
+export const quickRunner: Runner = {
+  prepare: () => runner.prepare(),
+  run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
+}
+
+/** Text as the pad shows it: its code and bold spans without their marks. */
+export const asShown = (text: string) => text.replaceAll('`', '').replaceAll('**', '')
+
+/** The names of JSU-1's hidden tests as the pad shows them, in order. */
+export const SHOWN_NAMES = TEST_NAMES.map(asShown)
+
+/** JSU-1's rows in the test output panel when every hidden test passes. */
+export const ALL_PASSED = SHOWN_NAMES.map((name) => [name, 'passed'])
+
+let root: Root | undefined
+let container: HTMLElement | undefined
+let mountedRunner = runner
+
+/**
+ * Call at the top of a file of mounted-pad tests. Each test then starts in a window wide
+ * enough for the pad's three columns, and its pad is taken away afterwards. Vitest's own
+ * default is a phone's 414 px, where the layout isn't designed and the editor has no width
+ * at all.
+ */
+export function setUpPadTests() {
+  beforeEach(() => page.viewport(1280, 800))
+  afterEach(unmountPad)
+}
+
+/** Mounts the pad and returns once its first render is in the document. */
+export function mountPad(padRunner = runner) {
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  mountedRunner = padRunner
+  renderPad()
+}
+
+/** Renders the mounted pad again as it is. */
+export function renderPad() {
+  flushSync(() => root?.render(<Pad runner={mountedRunner} />))
+}
+
+export function unmountPad() {
+  root?.unmount()
+  container?.remove()
+  root = undefined
+  container = undefined
+}
+
+/** The element the mounted pad is rendered into. */
+export function padContainer() {
+  if (!container) throw new Error('No pad is mounted')
+  return container
+}
+
+/** The element Monaco takes typing from. It has focus when the editor does. */
+export const editorInput = () => page.getByRole('textbox', { name: 'Code' })
+export const runButton = () => page.getByRole('button', { name: 'Run' })
+export const status = () => page.getByRole('status')
+
+// The four panels, each a titled box.
+export const problemPanel = () => page.getByRole('region', { name: 'Problem' })
+export const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
+export const consolePanel = () => page.getByRole('region', { name: 'Console' })
+export const testOutputPanel = () => page.getByRole('region', { name: 'Test output' })
+
+/** The list of entries inside the console panel, without the panel's title and Clear button. */
+export const consoleLog = () => page.getByRole('log', { name: 'Console' })
+
+/** The line of the test output panel that says exactly this. */
+export const testOutputLine = (text: string) => testOutputPanel().getByText(text, { exact: true })
+
+/** What each row of the test output panel says, piece by piece: name, label, message, detail. */
+export const testRows = () =>
+  testOutputPanel()
+    .getByRole('listitem')
+    .elements()
+    .map((row) =>
+      page
+        .elementLocator(row)
+        .getByRole('paragraph')
+        .elements()
+        .map((piece) => piece.textContent),
+    )
+
+/** The console's groups in the order shown: each one's heading, if it has one, and its entries. */
+export const consoleGroups = () =>
+  Array.from(consoleLog().element().children, (group) => ({
+    heading: group.querySelector('h3')?.textContent ?? null,
+    entries: Array.from(group.querySelectorAll('div')),
+  }))
+
+export const consoleEntries = () => consoleGroups().flatMap(({ entries }) => entries)
+
+/** The text of each console entry, in the order shown. */
+export const consoleLines = () => consoleEntries().map((entry) => entry.textContent)
+
+/** What a part of the pad shows as inline code, in the order shown. */
+export const codeIn = (part: Locator) =>
+  part
+    .getByRole('code')
+    .elements()
+    .map((code) => code.textContent)
+
+/** The colour the theme gives a text utility such as `text-fail`. */
+export function themeColour(className: string) {
+  const probe = document.createElement('span')
+  probe.className = className
+  document.body.append(probe)
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+}
+
+/** The mounted pad's editor, through Monaco's own API. */
+export const mountedEditor = () => monaco.editor.getEditors()[0]
+
+export const editorText = () => mountedEditor().getValue()
+
+/**
+ * Replaces what is in a mounted pad's editor, in one edit. It goes through Monaco's API
+ * because typed code would set off the editor's own help, such as closing brackets.
+ */
+export async function fillEditor(code: string) {
+  // Not `toBeVisible`: the element Monaco takes its input from can have no width.
+  await expect.element(editorInput()).toBeInTheDocument()
+  // The editor's React wrapper starts listening for edits in an effect that runs just after
+  // the editor appears. Rendering again runs any effect still waiting, so this edit is heard.
+  renderPad()
+  mountedEditor().setValue(code)
+}
+
+/** Mounts a pad and waits until its editor is there, with the starter in it. */
+export async function padWithEditor() {
+  mountPad()
+  await expect.element(editorInput()).toBeInTheDocument()
+}
+
+/** Mounts a pad and waits until it can run. Its editor holds the starter. */
+export async function padReadyToRun() {
+  mountPad()
+  await expect.element(runButton()).toBeEnabled()
+}
+
+/** Mounts a pad with code in its editor and waits until it can run. */
+export async function padWithCode(code: string, padRunner = runner) {
+  mountPad(padRunner)
+  await fillEditor(code)
+  await expect.element(runButton()).toBeEnabled()
+}
+
+/** Clicks and returns once React has rendered the result, before any Run event can arrive. */
+export function press(name: string) {
+  const button = page.getByRole('button', { name }).element() as HTMLButtonElement
+  flushSync(() => button.click())
+}
