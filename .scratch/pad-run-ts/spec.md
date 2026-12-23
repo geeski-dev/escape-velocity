@@ -338,10 +338,13 @@ Console:
 ### Pad
 
 - The app opens directly into the pad with JSU-1. No router and no problem picker. The Vite starter page, its styles and its assets are removed.
-- Three fixed columns: problem panel, editor, and a right column with the console above the test output panel. No draggable splitters.
-- **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad. At 1,000 px: all three columns are visible, the page has no horizontal scrollbar, and the editor is still the widest column.
-- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 440 px at 1,000 px wide, measured in ticket 11). Text in the problem panel, test output panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
-- Below about 1,000 px the layout is not designed. No other responsive work.
+- Two layouts, chosen by the pad's own width and not the window's, so the choice still works when something sits beside the pad later. It is a container query on the pad's root, which has no padding, so "the pad's width" is its whole width. No draggable splitters.
+- **Wide, when the pad is 1,200 px wide or more:** three columns. Problem panel, editor, and a right column with the console above the test output panel, each half its height. The problem panel is about 22% wide, the right column about 30%, and the editor takes the rest, which is the most. Ticket 11's minimums (220 px and 280 px) are gone from this layout: at 1,200 px both columns are already wider than them, so no test could pin them.
+- **Narrow, when the pad is under 1,200 px:** two columns. The problem panel is on the left, about 22% wide with a 220 px minimum. The right column stacks the editor, the console and the test output panel, top to bottom. The console and the test output panel each have 20% of the column's height. The editor takes the rest: about 60%, less the two gaps.
+- **The editor is never remounted by a change of layout.** The panels are one React tree in both layouts and CSS alone moves them. A remount would show the starter again and lose the user's code, because there is no draft until ticket 12.
+- **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad, and at 1,182 px, the user's split screen with the browser's tab sidebar open. Both get the narrow layout. At 1,000 px the page has no horizontal scrollbar, all four panels are visible and the editor is at least 700 px wide.
+- Text in the problem panel, test output panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
+- Below about 1,000 px the layout is not designed.
 - The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
 - Editor settings: one file labelled `solution.ts`, TypeScript with strict checking, Monaco's built-in `vs-dark` theme, suggestions and hover on, minimap off.
@@ -475,7 +478,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 **Seam 2: the mounted pad (Chromium project).** A small set of tests that mount the real pad.
 
 - Smoke: press Run on the starter and see eight failed rows. Mount again with the reference solution saved as the draft, press Run and see eight passed rows.
-- Width: its own test, so it doesn't wait on the draft. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, test output panel and console are all visible.
+- Layout: its own tests, so they don't wait on the draft. With the viewport 1,000 px and 1,182 px wide the pad has two columns, and at 1,280 px three. Each time the page has no horizontal scroll and the problem panel, editor, console and test output panel are all visible. At 1,000 px the editor is at least 700 px wide. Code typed at 1,280 px is still in the editor at 1,182 px and back at 1,280 px, and Run uses it.
 - Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
 - Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
 - No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
@@ -507,7 +510,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - Interview mode switches, Orbit, Ascension, timers, Submit, saving attempts, snapshots.
 - The cosmic theme, backgrounds, 3D, and matching Monaco's theme to the tokens.
 - AI of any kind.
-- A router, a problem picker, settings, draggable panels, responsive layout.
+- A router, a problem picker, settings, draggable panels, any layout beyond the two in "Pad".
 - Type errors as a test result (the `typecheck` capability, feature 2).
 - A fresh module instance per test.
 - Making a pass tamper-proof (open decision O11).

@@ -6,15 +6,17 @@ interface PanelProps {
   isFileName?: boolean
   /** Shown at the right of the title. */
   aside?: ReactNode
+  /** Where the pad's layout puts the panel, and how big. */
+  className?: string
   children: ReactNode
 }
 
 /** A titled box in the pad. Its content scrolls inside it. */
-export function Panel({ title, isFileName = false, aside, children }: PanelProps) {
+export function Panel({ title, isFileName = false, aside, className = '', children }: PanelProps) {
   return (
     <section
       aria-label={title}
-      className="flex min-h-0 flex-col rounded border border-border bg-panel"
+      className={`flex min-h-0 flex-col rounded border border-border bg-panel ${className}`}
     >
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <h2

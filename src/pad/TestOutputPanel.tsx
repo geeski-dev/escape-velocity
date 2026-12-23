@@ -9,17 +9,27 @@ const LABEL_COLOUR: Record<TestLabel, string> = {
   'not run': 'text-muted',
 }
 
+interface TestOutputPanelProps {
+  view: TestOutputView
+  /** Where the pad's layout puts the panel, and how big. */
+  className?: string
+}
+
 /** Each hidden test's name and result, or why there are none. */
-export function TestOutputPanel({ view }: { view: TestOutputView }) {
+export function TestOutputPanel({ view, className }: TestOutputPanelProps) {
   if (view.type === 'message') {
     return (
-      <Panel title="Test output">
+      <Panel title="Test output" className={className}>
         <p className="p-3 text-sm text-muted">{view.text}</p>
       </Panel>
     )
   }
   return (
-    <Panel title="Test output" aside={<p className="text-xs text-muted">{view.summary}</p>}>
+    <Panel
+      title="Test output"
+      aside={<p className="text-xs text-muted">{view.summary}</p>}
+      className={className}
+    >
       <ul className="divide-y divide-border text-sm wrap-anywhere">
         {view.rows.map((row) => (
           <Row key={row.name} row={row} />
