@@ -11,4 +11,6 @@ export const TEST_NAMES = [
   '`cancel()` drops the pending call',
   "`flush()` runs the pending call now, and it doesn't fire again later",
   '`flush()` does nothing when nothing is pending',
-]
+] as const
+
+export type TestName = (typeof TEST_NAMES)[number]

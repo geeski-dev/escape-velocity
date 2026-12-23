@@ -5,12 +5,14 @@ import { toRunProblem } from '../problem'
 import { jsu1 } from './problem'
 import referenceSolution from './solution.ts?raw'
 import { TEST_NAMES } from './testNames'
+import keepsFirstArguments from './wrongSolutions/keepsFirstArguments.ts?raw'
+import { wrongSolutions } from './wrongSolutions'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
 const problem = toRunProblem(jsu1)
 
-const plan: RunEvent = { type: 'plan', tests: TEST_NAMES }
+const plan: RunEvent = { type: 'plan', tests: [...TEST_NAMES] }
 
 afterEach(discardRuns)
 
@@ -37,6 +39,35 @@ describe("JSU-1's hidden tests, through the runner", () => {
       ...TEST_NAMES.map((name) => expect.objectContaining({ type: 'test', name, result: 'failed' })),
       { type: 'tests done' },
     ])
+  })
+
+  it.each(wrongSolutions)(
+    'fail exactly where the wrong solution says: $name',
+    async ({ source, fails }) => {
+      const events = await runToTestsDone(source, problem)
+
+      const namesWith = (result: 'passed' | 'failed') =>
+        events.flatMap((event) =>
+          event.type === 'test' && event.result === result ? [event.name] : [],
+        )
+      expect(namesWith('failed')).toEqual(fails)
+      expect(namesWith('passed')).toEqual(TEST_NAMES.filter((name) => !fails.includes(name)))
+    },
+  )
+
+  it('show the argument values whole when the latest arguments are not used', async () => {
+    const events = await runToTestsDone(keepsFirstArguments, problem)
+
+    // chai shortens values over 40 characters by default, as both of these are.
+    expect(events).toContainEqual({
+      type: 'test',
+      name: 'Trailing: uses the latest arguments',
+      result: 'failed',
+      message: 'the arguments received were not those of the last call',
+      detail:
+        "expected [ 'the first draft of a note to the crew', 1 ] to deeply equal [ 'the final draft of a note to the crew', 3 ]",
+      error: null,
+    })
   })
 
   it.each([
