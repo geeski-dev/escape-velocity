@@ -9,7 +9,9 @@ import {
   type Runner,
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
+import { InlineText } from './InlineText'
 import { Panel } from './Panel'
+import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
 import { TestsPanel } from './TestsPanel'
@@ -105,7 +107,9 @@ export function Pad({ runner }: { runner: Runner }) {
           )}
         </p>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(280px,30%)] gap-3">
+      {/* Three fixed columns. The editor takes what the other two leave, which is the most. */}
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(220px,22%)_minmax(0,1fr)_minmax(280px,30%)] gap-3">
+        <ProblemPanel manifest={PROBLEM.manifest} />
         <CodeEditor
           initialCode={PROBLEM.starter}
           onChange={(edited) => {
@@ -137,7 +141,9 @@ export function Pad({ runner }: { runner: Runner }) {
                   className={testName === null ? '' : 'my-2 border-l border-border pl-3'}
                 >
                   {testName !== null && (
-                    <h3 className="font-ui text-xs text-muted">{testName}</h3>
+                    <h3 className="font-ui text-xs text-muted">
+                      <InlineText text={testName} />
+                    </h3>
                   )}
                   {entries.map((entry, entryIndex) => (
                     <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>

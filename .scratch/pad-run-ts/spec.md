@@ -184,7 +184,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 ### The test API given to hidden tests
 
 - `test(name, fn)`: registers a test. `fn` may be synchronous or return a promise. No `describe`, no hooks.
-- `expect`: chai's `expect`. The test API passes each call straight through and notes the message given as the second argument, which is how a failure's message and detail are told apart (see "Inside a Run").
+- `expect`: chai's `expect`. The test API passes each call straight through and notes the message given as the second argument, which is how a failure's message and detail are told apart (see "Inside a Run"). The noted message is also the only failure message the tests panel styles. A message given any other way, such as to `expect.fail`, is not noted.
 - chai's shortening of long values is turned off (its `truncateThreshold` set to 0), so a detail shows whole values. Checked on chai 6.3.0: by default it cuts values at 40 characters.
 - `clock`: the fake clock, from `@sinonjs/fake-timers`. Available only when the manifest's `requires` lists `clock`.
 - Hidden tests import the test API by a fixed module name. It is a real typed module in the app's source, so hidden tests type-check; the compiler maps that name to the sandbox runtime.
@@ -258,6 +258,8 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
   - The detail is chai's text with that message and the `: ` stripped from the front (`expected 1 to equal +0`). The test API knows what to strip because it noted the message when `expect` was called; chai's error doesn't carry it separately.
   - If chai's text doesn't start with the noted message, the whole text is the message and there is no detail.
 - A test that fails because code threw produces: message (the error's name and message), no detail, and the error.
+- The tests panel styles a failure message only when it is the hidden test's noted message. Its code spans then show as inline code, through the problem text helper. A failure has a noted message exactly when it has a detail, and that is how the pad tells.
+  - A thrown error's line and chai's whole text are shown as written, backticks and asterisks included. They hold text from the user's code: the error's own message, or the values chai printed.
 - A value thrown that is not an error object is reported by its formatted text, with no frames.
 - After "tests done" the sandbox stays alive until the next Run or the cutoff, so late output still arrives.
 - A test is **in progress** from the moment its function is called until it settles: the function returns or throws, or the promise it returned resolves or rejects. A console call is given a test's name only while that test is in progress. Every other console call carries none.
@@ -297,6 +299,7 @@ Tests panel:
 
 - Test labels are exactly: passed, failed, timed out, not run.
 - A failed test shows its message, then the detail as a secondary line when there is one, then frames when there are any.
+- A failed test's message is styled only when it is the hidden test's noted message. A thrown error's line and chai's whole text are shown as written (see "Inside a Run").
 - Pressing Run clears the previous results and the console at once.
 
 Console:
@@ -337,7 +340,7 @@ Console:
 - The app opens directly into the pad with JSU-1. No router and no problem picker. The Vite starter page, its styles and its assets are removed.
 - Three fixed columns: problem panel, editor, and a right column with the tests panel above the console. No draggable splitters.
 - **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad. At 1,000 px: all three columns are visible, the page has no horizontal scrollbar, and the editor is still the widest column.
-- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 480 px at 1,000 px wide). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
+- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 440 px at 1,000 px wide, measured in ticket 11). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
 - Below about 1,000 px the layout is not designed. No other responsive work.
 - The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
