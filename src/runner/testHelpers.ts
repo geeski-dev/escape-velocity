@@ -19,7 +19,7 @@ export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve,
  * Starts Runs for one test file and keeps their handles, so the file's
  * `afterEach` can discard every Run a test made.
  */
-export function runStarter(runner: Runner) {
+export function trackRuns(runner: Runner) {
   let handles: RunHandle[] = []
 
   /**

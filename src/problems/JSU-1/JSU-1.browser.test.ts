@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createRunner, type RunEvent } from '../../runner/runner'
-import { runStarter } from '../../runner/testHelpers'
+import { trackRuns } from '../../runner/testHelpers'
 import { toRunProblem } from '../problem'
 import { jsu1 } from './problem'
 import referenceSolution from './solution.ts?raw'
 import { TEST_NAMES } from './testNames'
 
-const { start, runToTestsDone, discardRuns } = runStarter(createRunner())
+const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
 const problem = toRunProblem(jsu1)
 

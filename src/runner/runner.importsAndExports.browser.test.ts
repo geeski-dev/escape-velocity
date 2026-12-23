@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import { createRunner, type CompileError, type RunProblem } from './runner'
-import { NO_TESTS, runStarter } from './testHelpers'
+import { NO_TESTS, trackRuns } from './testHelpers'
 
-const { start, discardRuns } = runStarter(createRunner())
+const { start, discardRuns } = trackRuns(createRunner())
 
 /**
  * Runs the user's code against a problem that must not compile. Returns the
