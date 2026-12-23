@@ -245,15 +245,15 @@ describe('the three columns', () => {
       }
     })
 
-    it('has the problem panel, then the editor, then the test output panel above the console', async () => {
+    it('has the problem panel, then the editor, then the console above the test output panel', async () => {
       mountPad()
       await expect.element(editorInput()).toBeInTheDocument()
 
       expect(box(problemPanel()).right).toBeLessThan(box(editorPanel()).left)
-      expect(box(editorPanel()).right).toBeLessThan(box(testOutputPanel()).left)
-      expect(box(testOutputPanel()).bottom).toBeLessThan(box(consolePanel()).top)
-      expect(box(testOutputPanel()).left).toBe(box(consolePanel()).left)
-      expect(box(testOutputPanel()).width).toBe(box(consolePanel()).width)
+      expect(box(editorPanel()).right).toBeLessThan(box(consolePanel()).left)
+      expect(box(consolePanel()).bottom).toBeLessThan(box(testOutputPanel()).top)
+      expect(box(consolePanel()).left).toBe(box(testOutputPanel()).left)
+      expect(box(consolePanel()).width).toBe(box(testOutputPanel()).width)
     })
 
     it('keeps the editor the widest, with the other two columns at their minimums or more', async () => {

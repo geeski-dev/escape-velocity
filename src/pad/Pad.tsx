@@ -117,7 +117,6 @@ export function Pad({ runner }: { runner: Runner }) {
           }}
         />
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          <TestOutputPanel view={view.testOutput} />
           <Panel
             title="Console"
             aside={
@@ -154,6 +153,7 @@ export function Pad({ runner }: { runner: Runner }) {
               ))}
             </div>
           </Panel>
+          <TestOutputPanel view={view.testOutput} />
         </div>
       </div>
     </main>
