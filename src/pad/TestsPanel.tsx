@@ -1,5 +1,6 @@
+import { InlineText } from './InlineText'
 import { Panel } from './Panel'
-import type { TestLabel, TestRow, TestsView } from './runView'
+import { hasNotedMessage, type TestLabel, type TestRow, type TestsView } from './runView'
 
 const LABEL_COLOUR: Record<TestLabel, string> = {
   passed: 'text-pass',
@@ -28,14 +29,22 @@ export function TestsPanel({ view }: { view: TestsView }) {
   )
 }
 
-function Row({ row: { name, label, message, detail } }: { row: TestRow }) {
+function Row({ row }: { row: TestRow }) {
+  const { name, label, message, detail } = row
   return (
     <li className="px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
-        <p>{name}</p>
+        <p>
+          <InlineText text={name} />
+        </p>
         {label && <p className={`shrink-0 text-xs ${LABEL_COLOUR[label]}`}>{label}</p>}
       </div>
-      {message && <p className="mt-1 text-text">{message}</p>}
+      {message && (
+        <p className="mt-1 text-text">
+          {/* Any other message holds text from the user's code, which is shown as it is. */}
+          {hasNotedMessage(row) ? <InlineText text={message} /> : message}
+        </p>
+      )}
       {detail && <p className="mt-1 font-code text-xs text-muted">{detail}</p>}
     </li>
   )

@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { page, userEvent, type Locator } from 'vitest/browser'
 import '../theme.css'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
@@ -25,8 +25,14 @@ const quickRunner: Runner = {
 // The pad runs its editor against JSU-1. Most tests here start from `referenceSolution`,
 // so that all its hidden tests pass.
 
+/** Text as the pad shows it: its code and bold spans without their marks. */
+const asShown = (text: string) => text.replaceAll('`', '').replaceAll('**', '')
+
+/** The names of JSU-1's hidden tests as the pad shows them, in order. */
+const SHOWN_NAMES = TEST_NAMES.map(asShown)
+
 /** JSU-1's rows in the tests panel when every hidden test passes. */
-const ALL_PASSED = TEST_NAMES.map((name) => [name, 'passed'])
+const ALL_PASSED = SHOWN_NAMES.map((name) => [name, 'passed'])
 
 let root: Root | undefined
 let container: HTMLElement | undefined
@@ -49,6 +55,10 @@ function unmountPad() {
   container = undefined
 }
 
+// Wide enough for the pad's three columns. Vitest's own default is a phone's 414 px, where
+// the layout isn't designed and the editor has no width at all.
+beforeEach(() => page.viewport(1280, 800))
+
 afterEach(unmountPad)
 
 /** The element Monaco takes typing from. It has focus when the editor does. */
@@ -58,18 +68,25 @@ const runButton = () => page.getByRole('button', { name: 'Run' })
 const status = () => page.getByRole('status')
 const padConsole = () => page.getByRole('log', { name: 'Console' })
 
+const problemPanel = () => page.getByRole('region', { name: 'Problem' })
 const testsPanel = () => page.getByRole('region', { name: 'Tests' })
+const consolePanel = () => page.getByRole('region', { name: 'Console' })
 
 /** The line of the tests panel that says exactly this. */
 const testsPanelLine = (text: string) => testsPanel().getByText(text, { exact: true })
 
 /** What each row of the tests panel says, piece by piece: name, label, message, detail. */
 const testRows = () =>
-  Array.from(testsPanel().element().querySelectorAll('li'), (row) =>
-    Array.from(row.querySelectorAll('*'))
-      .filter((element) => element.childElementCount === 0)
-      .map((element) => element.textContent),
-  )
+  testsPanel()
+    .getByRole('listitem')
+    .elements()
+    .map((row) =>
+      page
+        .elementLocator(row)
+        .getByRole('paragraph')
+        .elements()
+        .map((piece) => piece.textContent),
+    )
 
 /** The console's groups in the order shown: each one's heading, if it has one, and its entries. */
 const consoleGroups = () =>
@@ -82,6 +99,13 @@ const consoleEntries = () => consoleGroups().flatMap(({ entries }) => entries)
 
 /** The text of each console entry, in the order shown. */
 const consoleLines = () => consoleEntries().map((entry) => entry.textContent)
+
+/** What a part of the pad shows as inline code, in the order shown. */
+const codeIn = (part: Locator) =>
+  part
+    .getByRole('code')
+    .elements()
+    .map((code) => code.textContent)
 
 /** The colour the theme gives a text utility such as `text-fail`. */
 function themeColour(className: string) {
@@ -134,6 +158,231 @@ describe('the pad shell', () => {
     await expect.element(runButton()).toBeVisible()
     await expect.element(testsPanel()).toBeVisible()
     await expect.element(padConsole()).toBeVisible()
+  })
+})
+
+describe('the problem panel', () => {
+  it("shows JSU-1's ID, title, difficulty, Target and Window", async () => {
+    mountPad()
+
+    await expect.element(problemPanel().getByText('JSU-1', { exact: true })).toBeVisible()
+    await expect
+      .element(problemPanel().getByRole('heading', { name: 'Debounce with cancel and flush' }))
+      .toBeVisible()
+    const terms = problemPanel().getByRole('term').elements()
+    const definitions = problemPanel().getByRole('definition').elements()
+    expect(terms.map((term, index) => [term.textContent, definitions[index].textContent])).toEqual([
+      ['Difficulty', '2 of 5'],
+      ['Target', '20 min'],
+      ['Window', '30 min'],
+    ])
+  })
+
+  it('shows the prompt, the contract with its notes under it, then Core, and nothing else', () => {
+    mountPad()
+    const { prompt, contract, contractNotes, core } = jsu1.manifest
+
+    expect(problemPanel().element().textContent).toBe(
+      [
+        'Problem',
+        'JSU-1',
+        'Debounce with cancel and flush',
+        ...['Difficulty', '2 of 5', 'Target', '20 min', 'Window', '30 min'],
+        asShown(prompt),
+        'Contract',
+        contract,
+        ...contractNotes.map(asShown),
+        'Core',
+        ...core.map(asShown),
+      ].join(''),
+    )
+    const shownCore = problemPanel().getByRole('listitem').elements()
+    expect(shownCore.map((requirement) => requirement.textContent)).toEqual(core.map(asShown))
+    // Written out by hand, so that one line with a code span and bold doesn't rest on `asShown`.
+    expect(shownCore[0].textContent).toBe(
+      'The trailing call fires wait ms after the last call, with the latest args and this.',
+    )
+  })
+
+  it('shows code spans as inline code and bold as bold', () => {
+    mountPad()
+
+    // One from each of the prompt, the contract note and Core.
+    expect(codeIn(problemPanel())).toEqual(
+      expect.arrayContaining(['debounce(fn, wait, options)', 'trailing: true', 'cancel()']),
+    )
+    const bold = problemPanel().getByRole('strong').elements()
+    expect(bold.map((span) => span.textContent)).toEqual(['last'])
+  })
+})
+
+describe('the three columns', () => {
+  const box = (part: Locator) => part.element().getBoundingClientRect()
+
+  /** Everything in a part of the pad that is wider than the room it has. */
+  const tooWide = (part: Locator) =>
+    Array.from(part.element().querySelectorAll('*')).filter(
+      (element) => element.scrollWidth > element.clientWidth,
+    )
+
+  describe('at 1,000 px wide, with DevTools open beside the pad', () => {
+    beforeEach(() => page.viewport(1000, 800))
+
+    it('has no horizontal scroll and shows the problem panel, editor, tests panel and console', async () => {
+      mountPad()
+      await expect.element(editorInput()).toBeInTheDocument()
+
+      expect(window.innerWidth).toBe(1000)
+      const { scrollWidth, clientWidth } = document.documentElement
+      expect(scrollWidth).toBe(clientWidth)
+      for (const part of [problemPanel(), editorPanel(), testsPanel(), consolePanel()]) {
+        await expect.element(part).toBeVisible()
+        const { left, right, top, bottom } = box(part)
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(window.innerWidth)
+        expect(top).toBeGreaterThanOrEqual(0)
+        expect(bottom).toBeLessThanOrEqual(window.innerHeight)
+      }
+    })
+
+    it('has the problem panel, then the editor, then the tests panel above the console', async () => {
+      mountPad()
+      await expect.element(editorInput()).toBeInTheDocument()
+
+      expect(box(problemPanel()).right).toBeLessThan(box(editorPanel()).left)
+      expect(box(editorPanel()).right).toBeLessThan(box(testsPanel()).left)
+      expect(box(testsPanel()).bottom).toBeLessThan(box(consolePanel()).top)
+      expect(box(testsPanel()).left).toBe(box(consolePanel()).left)
+      expect(box(testsPanel()).width).toBe(box(consolePanel()).width)
+    })
+
+    it('keeps the editor the widest, with the other two columns at their minimums or more', async () => {
+      mountPad()
+      await expect.element(editorInput()).toBeInTheDocument()
+
+      const [problem, editor, right] = [problemPanel(), editorPanel(), testsPanel()].map(
+        (part) => box(part).width,
+      )
+      expect(problem).toBeGreaterThanOrEqual(220)
+      expect(right).toBeGreaterThanOrEqual(280)
+      expect(editor).toBeGreaterThan(problem)
+      expect(editor).toBeGreaterThan(right)
+    })
+
+    it('wraps long text in the problem panel, the tests panel and the console', async () => {
+      const unbroken = 'x'.repeat(400)
+      await padWithCode(`
+        console.log('${unbroken}')
+        export function debounce() {
+          console.log('${unbroken}')
+          throw new Error('${unbroken}')
+        }
+      `)
+
+      press('Run')
+
+      await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+      expect(consoleLines()).toContain(unbroken)
+      expect(testRows()[0]).toContain(`Error: ${unbroken}`)
+      // A panel that grew to fit its text would have nothing too wide in it, and would
+      // push the page wider than the window.
+      expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+      for (const part of [problemPanel(), testsPanel(), consolePanel()]) {
+        expect(tooWide(part)).toEqual([])
+      }
+    })
+  })
+
+  it('gives the problem panel about 22% of the width in a wide window and the right column about 30%', async () => {
+    await page.viewport(1600, 800)
+    mountPad()
+    await expect.element(editorInput()).toBeInTheDocument()
+
+    // The widths are shares of the columns' own row, from the first one's left edge to the
+    // last one's right edge. That is narrower than the window by the pad's padding.
+    const columnsWidth = box(testsPanel()).right - box(problemPanel()).left
+    const share = (part: Locator) => box(part).width / columnsWidth
+    expect(share(problemPanel())).toBeGreaterThan(0.21)
+    expect(share(problemPanel())).toBeLessThan(0.23)
+    expect(share(testsPanel())).toBeGreaterThan(0.29)
+    expect(share(testsPanel())).toBeLessThan(0.31)
+    expect(share(editorPanel())).toBeGreaterThan(share(testsPanel()))
+  })
+})
+
+describe('text from the hidden tests', () => {
+  it('has its code spans shown as inline code in test names, failure messages and console headings', async () => {
+    // No debouncing at all, so the first test fails on an assertion whose message has a code span.
+    await padWithCode(`
+      export function debounce(fn: () => void) {
+        console.log('debounce called')
+        return fn
+      }
+    `)
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    const firstRow = testsPanel().getByRole('listitem').first()
+    expect(firstRow.element().textContent).toContain(
+      'fired before wait ms had passed since the last call',
+    )
+    // Once in the test's name and once in its message.
+    expect(codeIn(firstRow)).toEqual(['wait', 'wait'])
+    expect(codeIn(testsPanel())).toEqual(expect.arrayContaining(['this', 'cancel()', 'flush()']))
+    const firstHeading = padConsole().getByRole('heading').first()
+    expect(firstHeading.element().textContent).toBe(SHOWN_NAMES[0])
+    expect(codeIn(firstHeading)).toEqual(['wait'])
+  })
+})
+
+describe("a failure message that holds text from the user's code", () => {
+  it.each(['2 ** 3 ** 4', 'call `flush()` before `cancel()`'])(
+    'shows a thrown "%s" exactly as written',
+    async (text) => {
+      await padWithCode(`
+        export function debounce() {
+          throw new Error(${JSON.stringify(text)})
+        }
+      `)
+
+      press('Run')
+
+      await expect
+        .poll(testRows)
+        .toEqual(SHOWN_NAMES.map((name) => [name, 'failed', `Error: ${text}`]))
+    },
+  )
+
+  it('shows a failed assertion that has no message of its own exactly as written', async () => {
+    // Every assertion in JSU-1's hidden test has a message, so this Run gets a hidden test
+    // with one that has none. Its failure message is then chai's whole text, value included.
+    const hiddenTestSource = `
+      import { expect, test } from 'pad:test'
+      import { label } from './solution'
+
+      test('labels the power', () => {
+        expect(label()).to.equal('eight')
+      })
+    `
+    const value = '2 ** 3 ** `4`'
+    const reported: string[] = []
+    await padWithCode(`export const label = () => ${JSON.stringify(value)}`, {
+      prepare: () => runner.prepare(),
+      run: (input, listener) =>
+        runner.run({ ...input, hiddenTestSource, requires: [] }, (event) => {
+          if (event.type === 'test' && event.result === 'failed') reported.push(event.message)
+          listener(event)
+        }),
+    })
+
+    press('Run')
+
+    await expect
+      .poll(testRows)
+      .toEqual([['labels the power', 'failed', expect.stringContaining(value)]])
+    // The whole line is the runner's own text for the failure, which is chai's.
+    expect(testRows()[0][2]).toBe(reported[0])
   })
 })
 
@@ -263,7 +512,7 @@ describe('the Run shortcut', () => {
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     expect(testsPanelLine('0 of 8 passed').element()).toBeVisible()
     expect(testRows().map(([name, label]) => [name, label])).toEqual(
-      TEST_NAMES.map((name) => [name, 'failed']),
+      SHOWN_NAMES.map((name) => [name, 'failed']),
     )
     expect(editorText()).toBe(jsu1.starter)
   })
@@ -344,7 +593,7 @@ describe('JSU-1 in the pad', () => {
     // Every row has a message too: the name and message of the error the starter makes each test
     // throw. A thrown error has no detail, so a row is its name, its label and that message.
     expect(testRows()).toEqual(
-      TEST_NAMES.map((name) => expect.arrayContaining([name, 'failed', expect.any(String)])),
+      SHOWN_NAMES.map((name) => expect.arrayContaining([name, 'failed', expect.any(String)])),
     )
     for (const row of testRows()) expect(row.length).toBeGreaterThanOrEqual(3)
   })
@@ -371,7 +620,7 @@ describe('the tests panel', () => {
 
     press('Run')
 
-    await expect.poll(testRows).toEqual(TEST_NAMES.map((name) => [name]))
+    await expect.poll(testRows).toEqual(SHOWN_NAMES.map((name) => [name]))
   })
 
   it('labels the test the cutoff stopped "timed out" and the later ones "not run"', async () => {
@@ -379,7 +628,7 @@ describe('the tests panel', () => {
 
     press('Run')
 
-    const [first, ...rest] = TEST_NAMES
+    const [first, ...rest] = SHOWN_NAMES
     await expect
       .poll(testRows)
       .toEqual([[first, 'timed out'], ...rest.map((name) => [name, 'not run'])])
@@ -396,9 +645,9 @@ describe('the tests panel', () => {
     press('Run')
 
     // The detail is chai's own text; see runner.hiddenTests.browser.test.ts.
-    const message = 'fired before `wait` ms had passed since the last call'
+    const message = 'fired before wait ms had passed since the last call'
     const detail = 'expected 3 to equal +0'
-    await expect.poll(testRows).toContainEqual([TEST_NAMES[0], 'failed', message, detail])
+    await expect.poll(testRows).toContainEqual([SHOWN_NAMES[0], 'failed', message, detail])
     const colourOf = (text: string) =>
       getComputedStyle(testsPanelLine(text).first().element()).color
     expect(colourOf(message)).toBe(themeColour('text-text'))
@@ -416,7 +665,7 @@ describe('the tests panel', () => {
 
     await expect
       .poll(testRows)
-      .toEqual(TEST_NAMES.map((name) => [name, 'failed', 'TypeError: x is broken']))
+      .toEqual(SHOWN_NAMES.map((name) => [name, 'failed', 'TypeError: x is broken']))
   })
 
   it('never shows a line of the hidden test', async () => {
@@ -448,7 +697,7 @@ describe('logs made during a test', () => {
 
     press('Run')
 
-    await expect.poll(testRows).toHaveLength(TEST_NAMES.length)
+    await expect.poll(testRows).toHaveLength(SHOWN_NAMES.length)
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     const groups = consoleGroups().map(({ heading, entries }) => [
       heading,
@@ -456,7 +705,7 @@ describe('logs made during a test', () => {
     ])
     expect(groups).toEqual([
       [null, 'while loading'],
-      ...TEST_NAMES.map((name) => [name, 'debounce called']),
+      ...SHOWN_NAMES.map((name) => [name, 'debounce called']),
     ])
   })
 })

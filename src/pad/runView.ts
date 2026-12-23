@@ -37,6 +37,8 @@ export interface TestRow {
   message: string | null
   /** A failed assertion's expected and actual values. */
   detail: string | null
+  /** What the test threw. Null unless it failed that way. */
+  error: RunError | null
 }
 
 /** What the tests panel shows. */
@@ -130,13 +132,26 @@ function withRows(panel: TestsView, change: (rows: TestRow[]) => TestRow[]): Tes
 }
 
 function testRow(name: string, label: TestLabel | null): TestRow {
-  return { name, label, message: null, detail: null }
+  return { name, label, message: null, detail: null, error: null }
 }
 
 function reportedRow(event: TestEvent): TestRow {
   if (event.result === 'passed') return testRow(event.name, 'passed')
-  const { name, message, detail } = event
-  return { name, label: 'failed', message, detail }
+  const { name, message, detail, error } = event
+  return { name, label: 'failed', message, detail, error }
+}
+
+/**
+ * Whether a row's message is the hidden test's own wording: the message it gave
+ * `expect`. A failed assertion has a detail only when the runner found that
+ * message at the start of chai's text and cut it off.
+ *
+ * Any other message holds text from the user's code. A test that threw shows the
+ * error's name and message. An assertion with no noted message shows chai's whole
+ * text, with the user's values in it.
+ */
+export function hasNotedMessage({ message, detail, error }: TestRow): boolean {
+  return message !== null && error === null && detail !== null
 }
 
 /** At the cutoff: tests run in order, so the first without a result is the one that was stopped. */

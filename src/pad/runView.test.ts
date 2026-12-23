@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CompileError, RunEvent } from '../runner/runner'
 import { log } from '../runner/testHelpers'
-import { afterEvent, NO_RUN, RUN_PRESSED } from './runView'
+import { afterEvent, hasNotedMessage, NO_RUN, RUN_PRESSED, type TestsView } from './runView'
 
 const STARTED: RunEvent = { type: 'started' }
 const LOADED: RunEvent = { type: 'loaded' }
@@ -88,12 +88,19 @@ describe('the tests panel', () => {
     error: { name: 'RangeError', message: 'by zero', frames: [] },
   }
 
-  const row = (name: string, label: string | null) => ({ name, label, message: null, detail: null })
+  const row = (name: string, label: string | null) => ({
+    name,
+    label,
+    message: null,
+    detail: null,
+    error: null,
+  })
   const SUBTRACTS_ROW = {
     name: 'subtracts',
     label: 'failed',
     message: 'was off by one',
     detail: 'expected 1 to equal 2',
+    error: null,
   }
 
   it('says "Run to see results" before the first Run', () => {
@@ -148,13 +155,51 @@ describe('the tests panel', () => {
     })
   })
 
-  it('shows no detail for a test that failed because code threw', () => {
+  it('shows no detail for a test that failed because code threw, and keeps what it threw', () => {
     expect(testsAfter(...THREE_TESTS, DIVIDES_THREW)).toMatchObject({
       rows: [
         {},
         {},
-        { name: 'divides', label: 'failed', message: 'RangeError: by zero', detail: null },
+        {
+          name: 'divides',
+          label: 'failed',
+          message: 'RangeError: by zero',
+          detail: null,
+          error: { name: 'RangeError', message: 'by zero', frames: [] },
+        },
       ],
+    })
+  })
+
+  describe("a row's message", () => {
+    /** Whether each row's message is one the hidden test noted, in plan order. */
+    const noted = (tests: TestsView) =>
+      tests.type === 'results' ? tests.rows.map(hasNotedMessage) : []
+
+    // chai's whole text, as the runner gives it when the assertion had no message of its own.
+    const DIVIDES_FAILED_UNNOTED: RunEvent = {
+      type: 'test',
+      name: 'divides',
+      result: 'failed',
+      message: 'expected 1 to equal 2',
+      detail: null,
+      error: null,
+    }
+
+    it('is the noted message when an assertion failed and left a detail', () => {
+      expect(noted(testsAfter(...THREE_TESTS, SUBTRACTS_FAILED))).toEqual([false, true, false])
+    })
+
+    it('is not a noted message when the test threw', () => {
+      expect(noted(testsAfter(...THREE_TESTS, DIVIDES_THREW))).toEqual([false, false, false])
+    })
+
+    it('is not a noted message when an assertion failed with no detail', () => {
+      expect(noted(testsAfter(...THREE_TESTS, DIVIDES_FAILED_UNNOTED))).toEqual([
+        false,
+        false,
+        false,
+      ])
     })
   })
 
