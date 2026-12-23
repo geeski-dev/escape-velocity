@@ -595,3 +595,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
 - The tests panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
 - In the tests panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
+- The build output contains jsDelivr's address, `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs`. It is an unused default inside `@monaco-editor/loader`, which `@monaco-editor/react` depends on. Found in `pnpm build`'s output on Dec 22 2026, with `@monaco-editor/loader` 1.7.0.
+  - Nothing fetches from it, because the pad hands the loader its own Monaco, and the loader then returns before it would load a script.
+  - The requests test covers that path in the dev build only, not in the build output.
+  - Revisit if the wrapper is ever dropped for Monaco's own API, or if the app is ever hosted.
