@@ -1,6 +1,6 @@
 # 09: Tests panel, Run view and console grouping
 
-**What to build:** The user sees a real tests panel. The starter shows eight failed rows, each with its message and detail, and "0 of 8 passed". Logs made during a test sit under that test's name, and the panel says plainly when the tests did not run.
+**What to build:** The user sees a real tests panel. The starter shows eight failed rows, each with its name, the label "failed" and its message, and "0 of 8 passed". None has a detail: the starter makes every test fail on a thrown error, and a thrown error has no detail. Logs made during a test sit under that test's name, and the panel says plainly when the tests did not run.
 
 **Blocked by:** 03, 07
 

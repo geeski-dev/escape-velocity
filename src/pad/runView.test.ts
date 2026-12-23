@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CompileError, RunEvent } from '../runner/runner'
+import { log } from '../runner/testHelpers'
 import { afterEvent, NO_RUN, RUN_PRESSED } from './runView'
 
 const STARTED: RunEvent = { type: 'started' }
@@ -15,7 +16,20 @@ const LOAD_ERROR: RunEvent = {
 /** What the pad shows once Run is pressed and these events have arrived. */
 const viewAfter = (...events: RunEvent[]) => events.reduce(afterEvent, RUN_PRESSED)
 
-const entriesAfter = (...events: RunEvent[]) => viewAfter(...events).entries
+const consoleAfter = (...events: RunEvent[]) => viewAfter(...events).consoleGroups
+
+const UNCAUGHT: RunEvent = {
+  type: 'uncaught',
+  error: { name: 'Error', message: 'from a timer', frames: [] },
+}
+
+/** A group of `console.log` entries, as the view holds it. */
+const group = (testName: string | null, ...texts: string[]) => ({
+  testName,
+  entries: texts.map((text) => ({ level: 'log', text })),
+})
+
+const ungroupedError = (text: string) => ({ testName: null, entries: [{ level: 'error', text }] })
 
 // The states are the spec's ("What the panels show", "Run control and status").
 describe('the status', () => {
@@ -45,18 +59,181 @@ describe('the status', () => {
   })
 })
 
-describe('the console entries', () => {
-  it('are the console calls, in the order they arrive', () => {
+// Every text and label is the spec's ("What the panels show", "Tests panel").
+describe('the tests panel', () => {
+  const testsAfter = (...events: RunEvent[]) => viewAfter(...events).tests
+
+  const message = (text: string) => ({ type: 'message', text })
+
+  const THREE_TESTS: RunEvent[] = [
+    STARTED,
+    LOADED,
+    { type: 'plan', tests: ['adds', 'subtracts', 'divides'] },
+  ]
+  const ADDS_PASSED: RunEvent = { type: 'test', name: 'adds', result: 'passed' }
+  const SUBTRACTS_FAILED: RunEvent = {
+    type: 'test',
+    name: 'subtracts',
+    result: 'failed',
+    message: 'was off by one',
+    detail: 'expected 1 to equal 2',
+    error: null,
+  }
+  const DIVIDES_THREW: RunEvent = {
+    type: 'test',
+    name: 'divides',
+    result: 'failed',
+    message: 'RangeError: by zero',
+    detail: null,
+    error: { name: 'RangeError', message: 'by zero', frames: [] },
+  }
+
+  const row = (name: string, label: string | null) => ({ name, label, message: null, detail: null })
+  const SUBTRACTS_ROW = {
+    name: 'subtracts',
+    label: 'failed',
+    message: 'was off by one',
+    detail: 'expected 1 to equal 2',
+  }
+
+  it('says "Run to see results" before the first Run', () => {
+    expect(NO_RUN.tests).toEqual(message('Run to see results'))
+  })
+
+  it.each<[string, RunEvent[]]>([
+    ['Run is pressed', []],
+    ['the file has loaded', [STARTED, LOADED]],
+  ])('is empty once %s, until the plan arrives', (_, events) => {
+    expect(testsAfter(...events)).toEqual(message(''))
+  })
+
+  it.each<[string, string, RunEvent[]]>([
+    [
+      'the code did not compile',
+      'Tests did not run: your code did not compile.',
+      [{ type: 'compile error', errors: [] }],
+    ],
+    [
+      'the file threw while loading',
+      'Tests did not run: your file threw an error while loading.',
+      [STARTED, LOAD_ERROR],
+    ],
+    [
+      'the file threw while loading, after the cutoff too',
+      'Tests did not run: your file threw an error while loading.',
+      [STARTED, LOAD_ERROR, STOPPED],
+    ],
+    [
+      'the cutoff came while the file was still loading',
+      'Tests did not run: your file did not finish loading before the sandbox was stopped.',
+      [STARTED, STOPPED],
+    ],
+  ])('says why the tests did not run when %s', (_, text, events) => {
+    expect(testsAfter(...events)).toEqual(message(text))
+  })
+
+  it('lists the tests in plan order once the plan arrives, with no labels yet', () => {
+    expect(testsAfter(...THREE_TESTS)).toEqual({
+      type: 'results',
+      summary: '0 of 3 passed',
+      rows: [row('adds', null), row('subtracts', null), row('divides', null)],
+    })
+  })
+
+  it('fills in each row as its test reports, and counts the ones that passed', () => {
+    expect(testsAfter(...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED)).toEqual({
+      type: 'results',
+      summary: '1 of 3 passed',
+      rows: [row('adds', 'passed'), SUBTRACTS_ROW, row('divides', null)],
+    })
+  })
+
+  it('shows no detail for a test that failed because code threw', () => {
+    expect(testsAfter(...THREE_TESTS, DIVIDES_THREW)).toMatchObject({
+      rows: [
+        {},
+        {},
+        { name: 'divides', label: 'failed', message: 'RangeError: by zero', detail: null },
+      ],
+    })
+  })
+
+  it('labels the first test without a result "timed out" at the cutoff, and later ones "not run"', () => {
+    expect(testsAfter(...THREE_TESTS, ADDS_PASSED, STOPPED)).toEqual({
+      type: 'results',
+      summary: '1 of 3 passed',
+      rows: [row('adds', 'passed'), row('subtracts', 'timed out'), row('divides', 'not run')],
+    })
+  })
+
+  it('keeps every result when the cutoff comes after the tests', () => {
+    const done = [...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED, DIVIDES_THREW, TESTS_DONE]
+
+    expect(testsAfter(...done)).toMatchObject({
+      rows: [{ label: 'passed' }, { label: 'failed' }, { label: 'failed' }],
+    })
+    expect(testsAfter(...done, STOPPED)).toEqual(testsAfter(...done))
+  })
+
+  it('is not changed by an uncaught error, whenever it arrives', () => {
+    const midTest = [...THREE_TESTS, ADDS_PASSED, log('a', 'subtracts')]
+
+    expect(testsAfter(...midTest)).toMatchObject({ rows: [{ label: 'passed' }, {}, {}] })
+    expect(testsAfter(...midTest, UNCAUGHT)).toEqual(testsAfter(...midTest))
+  })
+})
+
+// The rules are the spec's ("What the panels show", "Console").
+describe('the console', () => {
+  it('is empty before the first Run and when Run is pressed', () => {
+    expect(NO_RUN.consoleGroups).toEqual([])
+    expect(RUN_PRESSED.consoleGroups).toEqual([])
+  })
+
+  it('shows calls made during no test together, in the order they arrive', () => {
     expect(
-      entriesAfter(
+      consoleAfter(
         STARTED,
-        { type: 'console', level: 'log', text: 'one' },
+        log('one'),
         LOADED,
-        { type: 'console', level: 'warn', text: 'two' },
+        { type: 'console', level: 'warn', text: 'two', testName: null },
       ),
     ).toEqual([
-      { level: 'log', text: 'one' },
-      { level: 'warn', text: 'two' },
+      {
+        testName: null,
+        entries: [
+          { level: 'log', text: 'one' },
+          { level: 'warn', text: 'two' },
+        ],
+      },
+    ])
+  })
+
+  it('groups the calls made during a test under its name, and only for tests that logged', () => {
+    expect(
+      consoleAfter(
+        log('while loading'),
+        { type: 'plan', tests: ['adds', 'is silent', 'divides'] },
+        log('a', 'adds'),
+        log('b', 'adds'),
+        { type: 'test', name: 'adds', result: 'passed' },
+        { type: 'test', name: 'is silent', result: 'passed' },
+        log('c', 'divides'),
+        log('late'),
+      ),
+    ).toEqual([
+      group(null, 'while loading'),
+      group('adds', 'a', 'b'),
+      group('divides', 'c'),
+      group(null, 'late'),
+    ])
+  })
+
+  it("closes a test's group at an ungrouped entry, and opens another when the test logs again", () => {
+    expect(consoleAfter(PLAN, log('a', 'adds'), UNCAUGHT, log('b', 'adds'))).toEqual([
+      group('adds', 'a'),
+      ungroupedError('Error: from a timer'),
+      group('adds', 'b'),
     ])
   })
 
@@ -76,30 +253,15 @@ describe('the console entries', () => {
       { file: null, position: null, text: 'The compiler failed' },
       'The compiler failed',
     ],
-  ])('show a compile error with %s', (_, error, text) => {
-    expect(entriesAfter({ type: 'compile error', errors: [error] })).toEqual([
-      { level: 'error', text },
-    ])
+  ])('shows a compile error with %s', (_, error, text) => {
+    expect(consoleAfter({ type: 'compile error', errors: [error] })).toEqual([ungroupedError(text)])
   })
 
-  it('show a load error on one line', () => {
-    expect(entriesAfter(STARTED, LOAD_ERROR)).toEqual([
-      { level: 'error', text: 'TypeError: x is broken' },
-    ])
+  it('shows a load error on one line', () => {
+    expect(consoleAfter(STARTED, LOAD_ERROR)).toEqual([ungroupedError('TypeError: x is broken')])
   })
 
-  it("show each test's result as one plain line", () => {
-    const failed = { type: 'test', result: 'failed', error: null } as const
-    expect(
-      entriesAfter(
-        { type: 'test', name: 'adds', result: 'passed' },
-        { ...failed, name: 'subtracts', message: 'was off by one', detail: 'expected 1 to equal 2' },
-        { ...failed, name: 'divides', message: 'Error: no', detail: null },
-      ),
-    ).toEqual([
-      { level: 'log', text: 'passed: adds' },
-      { level: 'log', text: 'failed: subtracts — was off by one (expected 1 to equal 2)' },
-      { level: 'log', text: 'failed: divides — Error: no' },
-    ])
+  it('shows nothing for a test that reports', () => {
+    expect(consoleAfter(PLAN, { type: 'test', name: 'adds', result: 'passed' })).toEqual([])
   })
 })

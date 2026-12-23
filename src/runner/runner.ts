@@ -52,19 +52,23 @@ export type TestOutcome =
 
 /**
  * What a Run emits. Either "compile error" alone, or "started", then "console"
- * as it happens and one of "load error" and "loaded". After "loaded" come
- * "plan", one "test" for each test in the plan, and "tests done". "stopped"
- * comes at the cutoff, wherever the Run has got to. Nothing follows "stopped".
+ * and "uncaught" as they happen and one of "load error" and "loaded". After
+ * "loaded" come "plan", one "test" for each test in the plan, and "tests done".
+ * "stopped" comes at the cutoff, wherever the Run has got to. Nothing follows
+ * "stopped".
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
   | { type: 'started' }
-  | { type: 'console'; level: ConsoleLevel; text: string }
+  /** `testName` is the test that was in progress at the call, or null when none was. */
+  | { type: 'console'; level: ConsoleLevel; text: string; testName: string | null }
   | { type: 'load error'; error: RunError }
   | { type: 'loaded' }
   /** The names of the hidden tests, in the order they were registered and will run. */
   | { type: 'plan'; tests: string[] }
   | ({ type: 'test'; name: string } & TestOutcome)
+  /** An uncaught error or an unhandled rejection. It never changes a test's result. */
+  | { type: 'uncaught'; error: RunError }
   /** Every test has reported. The sandbox stays alive. */
   | { type: 'tests done' }
   | { type: 'stopped' }

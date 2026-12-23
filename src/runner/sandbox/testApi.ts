@@ -23,6 +23,13 @@ export function test(name: string, fn: () => void | Promise<void>): void {
   registered.push({ name, fn })
 }
 
+/** The name of the test in progress. Null before the tests, between them and after them. */
+let nameInProgress: string | null = null
+
+export function nameOfTestInProgress(): string | null {
+  return nameInProgress
+}
+
 /** The message given to the latest `expect` call of the test in progress. */
 let notedMessage: string | undefined
 
@@ -98,19 +105,22 @@ export async function runTests(
   requires: Capability[],
   report: (event: TestEvent) => void,
 ): Promise<void> {
-  for (const { name, fn } of [...registered]) {
+  for (const registeredTest of [...registered]) {
     await untilThePageHasHeard()
-    const outcome = await outcomeOf(fn, requires.includes('clock'))
-    report({ type: 'test', name, ...outcome })
+    const outcome = await outcomeOf(registeredTest, requires.includes('clock'))
+    report({ type: 'test', name: registeredTest.name, ...outcome })
   }
 }
 
 /** Runs one test, under a fake clock of its own when the problem requires one. */
-async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<TestOutcome> {
+async function outcomeOf(
+  registeredTest: RegisteredTest,
+  withClock: boolean,
+): Promise<TestOutcome> {
   notedMessage = undefined
   try {
     if (withClock) installedClock = install({ now: CLOCK_START })
-    await fn()
+    await untilSettled(registeredTest)
   } catch (thrown) {
     if (isInstance(thrown, AssertionError)) {
       return { result: 'failed', ...failedAssertion(thrown.message, notedMessage), error: null }
@@ -122,4 +132,24 @@ async function outcomeOf(fn: RegisteredTest['fn'], withClock: boolean): Promise<
     installedClock = undefined
   }
   return { result: 'passed' }
+}
+
+/**
+ * Calls a test's function and waits for it to settle. The test is in progress until then.
+ *
+ * Only a promise is awaited. Awaiting anything else would keep the test in progress
+ * past its return, while microtasks it had queued run and log under its name.
+ */
+async function untilSettled({ name, fn }: RegisteredTest): Promise<void> {
+  nameInProgress = name
+  try {
+    const returned = fn()
+    if (isThenable(returned)) await returned
+  } finally {
+    nameInProgress = null
+  }
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as { then?: unknown } | null | undefined)?.then === 'function'
 }

@@ -24,8 +24,8 @@ const quickRunner: Runner = {
 // The pad runs its text box against JSU-1. Most tests here start from `referenceSolution`,
 // so that all its hidden tests pass.
 
-/** The lines the pad prints for JSU-1's hidden tests when they all pass. */
-const ALL_PASSED = TEST_NAMES.map((name) => `passed: ${name}`)
+/** JSU-1's rows in the tests panel when every hidden test passes. */
+const ALL_PASSED = TEST_NAMES.map((name) => [name, 'passed'])
 
 let root: Root | undefined
 let container: HTMLElement | undefined
@@ -52,8 +52,30 @@ const runButton = () => page.getByRole('button', { name: 'Run' })
 const status = () => page.getByRole('status')
 const padConsole = () => page.getByRole('log', { name: 'Console' })
 
+const testsPanel = () => page.getByRole('region', { name: 'Tests' })
+
+/** The line of the tests panel that says exactly this. */
+const testsPanelLine = (text: string) => testsPanel().getByText(text, { exact: true })
+
+/** What each row of the tests panel says, piece by piece: name, label, message, detail. */
+const testRows = () =>
+  Array.from(testsPanel().element().querySelectorAll('li'), (row) =>
+    Array.from(row.querySelectorAll('*'))
+      .filter((element) => element.childElementCount === 0)
+      .map((element) => element.textContent),
+  )
+
+/** The console's groups in the order shown: each one's heading, if it has one, and its entries. */
+const consoleGroups = () =>
+  Array.from(padConsole().element().children, (group) => ({
+    heading: group.querySelector('h3')?.textContent ?? null,
+    entries: Array.from(group.querySelectorAll('div')),
+  }))
+
+const consoleEntries = () => consoleGroups().flatMap(({ entries }) => entries)
+
 /** The text of each console entry, in the order shown. */
-const consoleLines = () => Array.from(padConsole().element().children, (entry) => entry.textContent)
+const consoleLines = () => consoleEntries().map((entry) => entry.textContent)
 
 /** The colour the theme gives a text utility such as `text-fail`. */
 function themeColour(className: string) {
@@ -79,11 +101,12 @@ function press(name: string) {
 }
 
 describe('the pad shell', () => {
-  it('shows a text box, a Run control and a console area', async () => {
+  it('shows a text box, a Run control, a tests panel and a console area', async () => {
     mountPad()
 
     await expect.element(codeBox()).toBeVisible()
     await expect.element(runButton()).toBeVisible()
+    await expect.element(testsPanel()).toBeVisible()
     await expect.element(padConsole()).toBeVisible()
   })
 })
@@ -113,7 +136,7 @@ describe('a Run', () => {
     expect(status().element()).toHaveTextContent('Running…')
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    await expect.poll(consoleLines).toEqual(['hello from the pad', ...ALL_PASSED, 'and later'])
+    await expect.poll(consoleLines).toEqual(['hello from the pad', 'and later'])
   })
 
   it('reads "Running…" while a test runs, after the file has loaded', async () => {
@@ -140,22 +163,19 @@ describe('a Run', () => {
     `)
 
     press('Run')
-    // The tests' lines are log entries, so they add no sixth colour.
     await expect
       .poll(consoleLines)
-      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line', ...ALL_PASSED])
+      .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line'])
 
-    const colours = Array.from(
-      padConsole().element().children,
-      (entry) => getComputedStyle(entry).color,
-    )
+    const colours = consoleEntries().map((entry) => getComputedStyle(entry).color)
     expect(new Set(colours).size).toBe(5)
   })
 
-  it('clears the console at once when Run is pressed, and discards the earlier Run', async () => {
+  it('clears the results and the console at once when Run is pressed, and discards the earlier Run', async () => {
     await padWithCode(`${referenceSolution}\nsetInterval(() => console.log('tick'), 5)`)
     press('Run')
     await expect.poll(consoleLines).toContain('tick')
+    await expect.poll(testRows).toEqual(ALL_PASSED)
 
     await userEvent.fill(
       codeBox(),
@@ -163,14 +183,17 @@ describe('a Run', () => {
     )
     press('Run')
     expect(consoleLines()).toEqual([])
+    expect(testRows()).toEqual([])
+    // Nothing but the panel's title.
+    expect(testsPanel().element().textContent).toBe('Tests')
 
-    await expect.poll(consoleLines).toEqual([...ALL_PASSED, 'second Run'])
+    await expect.poll(consoleLines).toEqual(['second Run'])
   })
 
   it('removes its sandbox when the pad goes away', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['here', ...ALL_PASSED])
+    await expect.poll(consoleLines).toEqual(['here'])
     expect(document.querySelectorAll('iframe')).toHaveLength(1)
 
     unmountPad()
@@ -186,27 +209,59 @@ describe('JSU-1 in the pad', () => {
     expect(codeBox().element()).toHaveValue(jsu1.starter)
   })
 
-  it('prints one failed line for each hidden test when the starter is run', async () => {
+  it('shows eight failed rows and "0 of 8 passed" when the starter is run', async () => {
     mountPad()
     await expect.element(runButton()).toBeEnabled()
 
     press('Run')
 
+    await expect.element(testsPanelLine('0 of 8 passed')).toBeVisible()
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    expect(consoleLines().map((line) => line.split(' — ')[0])).toEqual(
-      TEST_NAMES.map((name) => `failed: ${name}`),
+    // Every row has a message too: the name and message of the error the starter makes each test
+    // throw. A thrown error has no detail, so a row is its name, its label and that message.
+    expect(testRows()).toEqual(
+      TEST_NAMES.map((name) => expect.arrayContaining([name, 'failed', expect.any(String)])),
     )
+    for (const row of testRows()) expect(row.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('prints one passed line for each hidden test for the reference solution', async () => {
+  it('shows eight passed rows and "8 of 8 passed" for the reference solution', async () => {
     await padWithCode(referenceSolution)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(ALL_PASSED)
+    await expect.poll(testRows).toEqual(ALL_PASSED)
+    expect(testsPanelLine('8 of 8 passed').element()).toBeVisible()
+  })
+})
+
+describe('the tests panel', () => {
+  it('says "Run to see results" before the first Run', () => {
+    mountPad()
+
+    expect(testsPanelLine('Run to see results').element()).toBeVisible()
   })
 
-  it('prints the message and the detail of a failed assertion', async () => {
+  it('lists the tests by name alone until they report', async () => {
+    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
+
+    press('Run')
+
+    await expect.poll(testRows).toEqual(TEST_NAMES.map((name) => [name]))
+  })
+
+  it('labels the test the cutoff stopped "timed out" and the later ones "not run"', async () => {
+    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
+
+    press('Run')
+
+    const [first, ...rest] = TEST_NAMES
+    await expect
+      .poll(testRows)
+      .toEqual([[first, 'timed out'], ...rest.map((name) => [name, 'not run'])])
+  })
+
+  it('shows the message of a failed assertion, then its detail as a quieter line', async () => {
     // No debouncing at all.
     await padWithCode(`
       export function debounce(fn: () => void) {
@@ -216,15 +271,17 @@ describe('JSU-1 in the pad', () => {
 
     press('Run')
 
-    // The detail in brackets is chai's own text; see runner.hiddenTests.browser.test.ts.
-    await expect
-      .poll(consoleLines)
-      .toContain(
-        `failed: ${TEST_NAMES[0]} — fired before \`wait\` ms had passed since the last call (expected 3 to equal +0)`,
-      )
+    // The detail is chai's own text; see runner.hiddenTests.browser.test.ts.
+    const message = 'fired before `wait` ms had passed since the last call'
+    const detail = 'expected 3 to equal +0'
+    await expect.poll(testRows).toContainEqual([TEST_NAMES[0], 'failed', message, detail])
+    const colourOf = (text: string) =>
+      getComputedStyle(testsPanelLine(text).first().element()).color
+    expect(colourOf(message)).toBe(themeColour('text-text'))
+    expect(colourOf(detail)).toBe(themeColour('text-muted'))
   })
 
-  it('prints a failed line with no brackets when there is no detail', async () => {
+  it('shows no second line when a test failed because code threw', async () => {
     await padWithCode(`
       export function debounce() {
         throw new TypeError('x is broken')
@@ -234,8 +291,64 @@ describe('JSU-1 in the pad', () => {
     press('Run')
 
     await expect
-      .poll(consoleLines)
-      .toEqual(TEST_NAMES.map((name) => `failed: ${name} — TypeError: x is broken`))
+      .poll(testRows)
+      .toEqual(TEST_NAMES.map((name) => [name, 'failed', 'TypeError: x is broken']))
+  })
+
+  it('never shows a line of the hidden test', async () => {
+    mountPad()
+    await expect.element(runButton()).toBeEnabled()
+    press('Run')
+    await expect.element(testsPanelLine('0 of 8 passed')).toBeVisible()
+
+    // Short lines, such as a closing bracket, could turn up in any text.
+    const sourceLines = jsu1.hiddenTestSource
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 15)
+    expect(sourceLines.length).toBeGreaterThan(50)
+    const shown = container!.innerHTML + container!.textContent
+    expect(sourceLines.filter((line) => shown.includes(line))).toEqual([])
+  })
+})
+
+describe('logs made during a test', () => {
+  it("sit under that test's name, apart from the ones made during none", async () => {
+    await padWithCode(`
+      console.log('while loading')
+      export function debounce() {
+        console.log('debounce called')
+        throw new Error('not written yet')
+      }
+    `)
+
+    press('Run')
+
+    await expect.poll(testRows).toHaveLength(TEST_NAMES.length)
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    const groups = consoleGroups().map(({ heading, entries }) => [
+      heading,
+      ...entries.map((entry) => entry.textContent),
+    ])
+    expect(groups).toEqual([
+      [null, 'while loading'],
+      ...TEST_NAMES.map((name) => [name, 'debounce called']),
+    ])
+  })
+})
+
+describe('an error that nothing catches', () => {
+  it('shows in the console as an ungrouped error entry, and every test still passes', async () => {
+    await padWithCode(
+      `${referenceSolution}\nsetTimeout(() => { throw new TypeError('from a timer') }, 0)`,
+    )
+
+    press('Run')
+
+    await expect.poll(consoleLines).toEqual(['TypeError: from a timer'])
+    expect(consoleGroups()[0].heading).toBeNull()
+    expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
+    await expect.poll(testRows).toEqual(ALL_PASSED)
   })
 })
 
@@ -247,9 +360,11 @@ describe('a syntax error', () => {
 
     // The text after the position is esbuild's own; see runner.browser.test.ts.
     await expect.poll(consoleLines).toEqual(['solution.ts:2:16: Unexpected "="'])
-    const [entry] = padConsole().element().children
-    expect(getComputedStyle(entry).color).toBe(themeColour('text-fail'))
+    expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
     expect(status().element().textContent).toBe('Did not compile')
+    expect(
+      testsPanelLine('Tests did not run: your code did not compile.').element(),
+    ).toBeVisible()
   })
 })
 
@@ -273,9 +388,11 @@ describe('a file that throws while loading', () => {
     press('Run')
 
     await expect.poll(consoleLines).toEqual(['before the throw', 'TypeError: x is broken'])
-    const [, entry] = padConsole().element().children
-    expect(getComputedStyle(entry).color).toBe(themeColour('text-fail'))
+    expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColour('text-fail'))
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(
+      testsPanelLine('Tests did not run: your file threw an error while loading.').element(),
+    ).toBeVisible()
   })
 
   // Each line is what String() gives the thrown value in JavaScript.
@@ -299,7 +416,8 @@ describe('the cutoff', () => {
 
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
     expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
-    expect(consoleLines()).toEqual(['done', ...ALL_PASSED])
+    expect(consoleLines()).toEqual(['done'])
+    expect(testRows()).toEqual(ALL_PASSED)
   })
 
   it('ends a Run whose file threw while loading the same way', async () => {
@@ -318,18 +436,25 @@ describe('the cutoff', () => {
     await expect
       .element(status())
       .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
+    expect(
+      testsPanelLine(
+        'Tests did not run: your file did not finish loading before the sandbox was stopped.',
+      ).element(),
+    ).toBeVisible()
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
   })
 })
 
 describe('the Clear button', () => {
-  it('empties the console', async () => {
+  it('empties the console and leaves the tests panel alone', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('one'); console.log('two')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['one', 'two', ...ALL_PASSED])
+    await expect.poll(consoleLines).toEqual(['one', 'two'])
+    await expect.poll(testRows).toEqual(ALL_PASSED)
 
     press('Clear')
 
     expect(consoleLines()).toEqual([])
+    expect(testRows()).toEqual(ALL_PASSED)
   })
 })

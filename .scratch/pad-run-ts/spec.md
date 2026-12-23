@@ -178,7 +178,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 7. `flush()` runs the pending call now, and it doesn't fire again later.
 8. `flush()` does nothing when nothing is pending.
 
-- Test names are unique within a problem.
+- Hidden-test names are unique within a problem. A name is the test's identity: the Run view matches each result to its row by name, and the test API doesn't reject a duplicate. So each problem's own test enforces it, as JSU-1's does (`src/problems/JSU-1/JSU-1.test.ts`).
 - Every assertion carries a message written for the user, given as `expect`'s second argument. A message states what was observed (for example "fired before the wait elapsed"). It never states the cause or the fix.
 
 ### The test API given to hidden tests
@@ -263,6 +263,9 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - A test is **in progress** from the moment its function is called until it settles: the function returns or throws, or the promise it returned resolves or rejects. A console call is given a test's name only while that test is in progress. Every other console call carries none.
 - An uncaught error or unhandled rejection never carries a test name and never changes a test's result, whenever it arrives. It is shown in the console, ungrouped.
 - Known imprecision: while a test that returned a promise is waiting, anything that logs is given that test's name, including a real timer started by the user's top-level code. The runtime can't tell whose callback it is.
+- Known imprecision: a log made just as a test's promise settles can still carry the test's name. JavaScript doesn't tell the runtime of a settled promise until the running code has ended and the microtasks already queued have run, so a log made in between is given the name. Two cases:
+  - The hidden test returns the user's own promise, and the user's code logs as it settles, for example `resolve(); console.log('x')`. Checked through the runner on Dec 22 2026.
+  - An `async` hidden test queues a microtask that logs, for example `async () => { queueMicrotask(() => console.log('x')) }`. The microtask runs after the test's promise has settled and before the runtime hears of it. The same body in a test that isn't `async` carries no name, because only a promise is awaited. Found by reading the test API in ticket 09's code review on Dec 22 2026; not run. None of JSU-1's hidden tests is `async`, so nothing shows today.
 
 ### What the panels show
 
@@ -520,7 +523,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 | 1b | The network policy by meta tag, compile errors, load errors, the cutoff with its two statuses, the breakpoint check below | A syntax error shows its line. A normal Run ends "Sandbox stopped after 5 s"; `while (true) {}` ends "Stopped after 5 s: your file did not finish loading" |
 | 2a | The test API with the runner-owned clock on a one-test fixture problem, the import rule, the missing-export rule, a failure's message and detail, the plan, test and tests-done events | With the fixture wired to the text box, Run prints one passed or failed line; an hour's fake wait returns at once |
 | 2b | JSU-1's folder (manifest, starter, hidden test, reference solution, wrong solutions), the lint and type-check exemptions, the bank's JSU-1 entry cut down, the pad wired to JSU-1 | The starter prints eight failed lines; a working debounce prints eight passed lines |
-| 2c | The Run view, the tests panel, console grouping, uncaught errors | The starter shows eight failed rows, each with its message and detail, and "0 of 8 passed"; logs sit under their test's name |
+| 2c | The Run view, the tests panel, console grouping, uncaught errors | The starter shows eight failed rows, each with its name, label and message, and "0 of 8 passed" (no detail: every test fails on a thrown error); logs sit under their test's name |
 | 3 | Monaco, the problem panel, three columns, the keyboard shortcut, the draft and Reset, the mounted-pad tests | The whole pad; a reload keeps the code |
 | 4 | Node's formatting through `node-inspect-extracted`, Errors in console calls, the cap and its notice in the pad and in DevTools, pass-through to DevTools | Log a nested object, a Map and a seven-item array; each prints as Node prints it |
 | 5 | Mapped stack frames for errors, timer callbacks, rejections and a logged Error | Throw in a timer and see `solution.ts:12:5` |
@@ -589,3 +592,6 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
   - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
+- A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
+- The tests panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
+- In the tests panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.

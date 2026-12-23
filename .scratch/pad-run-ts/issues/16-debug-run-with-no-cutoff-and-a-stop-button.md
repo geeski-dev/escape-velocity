@@ -29,7 +29,9 @@ This ticket is not in the spec. It comes from the breakpoint check of Dec 22 202
 - The name. "Debug Run" is this ticket's working name and is not in `GLOSSARY.md`.
 - Is Stop shown only during a debug Run, or during every Run?
 - The wording of the three status texts: a live debug Run, a Run the user stopped, and the corrected text at the cutoff. A starting point for the last: "Stopped after 5 s: your file was still running or paused".
+- What should a row of the tests panel show while its test is running or waiting its turn? Today it has no label, and the panel is blank between pressing Run and the plan arriving (spec, "Known gaps").
 - Does the tests panel need its own line for a debug Run the user stopped before the tests were done?
+- The row label "timed out" (spec, "What the panels show") conflicts with `GLOSSARY.md`, whose Cutoff entry says not to say "timeout". Which wins: does the label change, or does the glossary allow it?
 - How does the user debug without reading the hidden tests? A debug Run pauses inside a script that contains the hidden test's source, so the Sources tab can show the tests.
 
 **Notes:**

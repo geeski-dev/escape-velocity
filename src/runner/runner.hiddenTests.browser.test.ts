@@ -502,6 +502,199 @@ describe('a file that throws while loading', () => {
   })
 })
 
+describe('a console call', () => {
+  const consoleEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'console')
+
+  /** A problem whose tests call `one` and `two` from the user's file, and return what they return. */
+  const twoTests: RunProblem = {
+    hiddenTestSource: `
+      import { test } from 'pad:test'
+      import { one, two } from './solution'
+
+      test('first', () => one())
+      test('second', () => two())
+    `,
+    requires: [],
+    allowedImports: [],
+  }
+
+  it("carries a test's name while that test is in progress, and none before the tests", async () => {
+    const events = await runToTestsDone(
+      `
+        console.log('while loading')
+        export function one() { console.log('in one') }
+        export function two() { console.log('in two') }
+      `,
+      twoTests,
+    )
+
+    expect(consoleEvents(events)).toEqual([
+      log('while loading'),
+      log('in one', 'first'),
+      log('in two', 'second'),
+    ])
+  })
+
+  it("carries a test's name until the promise the test returned settles", async () => {
+    const events = await runToTestsDone(
+      `
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+        export async function one() {
+          console.log('before the wait')
+          await wait(20)
+          console.log('after the wait')
+        }
+        export async function two() {
+          await wait(20)
+          console.log('about to reject')
+          throw new Error('no')
+        }
+      `,
+      twoTests,
+    )
+
+    expect(consoleEvents(events)).toEqual([
+      log('before the wait', 'first'),
+      log('after the wait', 'first'),
+      log('about to reject', 'second'),
+    ])
+  })
+
+  // The microtask runs as soon as the test's function has ended, ahead of anything the runner does next.
+  it.each([
+    ['returned', ''],
+    ['returned a value that is not a promise', 'return 7'],
+    ['thrown', `throw new Error('no')`],
+  ])("carries no name once the test's function has %s", async (_, ending) => {
+    const events = await runToTestsDone(
+      `
+        export function one() {
+          queueMicrotask(() => console.log('after one'))
+          ${ending}
+        }
+        export function two() {}
+      `,
+      twoTests,
+    )
+
+    expect(consoleEvents(events)).toEqual([log('after one')])
+  })
+
+  it('carries no name once the promise the test returned has settled', async () => {
+    const events = await runToTestsDone(
+      `
+        export function one() {
+          return new Promise<void>((resolve) => {
+            setTimeout(() => {
+              resolve()
+              queueMicrotask(() => console.log('after one'))
+            }, 10)
+          })
+        }
+        export function two() {}
+      `,
+      twoTests,
+    )
+
+    expect(consoleEvents(events)).toEqual([log('after one')])
+  })
+
+  it('carries no name when a real timer makes it after the tests', async () => {
+    const { events } = start(
+      `
+        export function one() { setTimeout(() => console.log('late'), 30) }
+        export function two() {}
+      `,
+      twoTests,
+    )
+
+    await expect.poll(() => events).toContainEqual(log('late'))
+    expect(events.at(-2)).toEqual({ type: 'tests done' })
+  })
+})
+
+describe('an error that nothing catches', () => {
+  const uncaught = (name: string, message: string): RunEvent => ({
+    type: 'uncaught',
+    error: { name, message, frames: [] },
+  })
+
+  const uncaughtEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'uncaught')
+
+  /** One test that passes and one that fails, each waiting long enough for a stray error to arrive. */
+  const passesThenFails: RunProblem = {
+    hiddenTestSource: `
+      import { expect, test } from 'pad:test'
+      import { pause } from './solution'
+
+      test('passes', async () => {
+        await pause()
+      })
+      test('fails', async () => {
+        await pause()
+        expect(1, 'one was not two').to.equal(2)
+      })
+    `,
+    requires: [],
+    allowedImports: [],
+  }
+
+  const pause = `export const pause = () => new Promise((resolve) => setTimeout(resolve, 30))`
+
+  it.each([
+    [
+      'an error thrown in a real timer callback',
+      `setTimeout(() => { throw new TypeError('from a timer') }, 5)`,
+      uncaught('TypeError', 'from a timer'),
+    ],
+    [
+      'the error of a promise rejection that nothing handles',
+      `setTimeout(() => { void Promise.reject(new RangeError('from a promise')) }, 5)`,
+      uncaught('RangeError', 'from a promise'),
+    ],
+    [
+      'a thrown value that is not an error object',
+      `setTimeout(() => { throw 'only a string' }, 5)`,
+      uncaught('', 'only a string'),
+    ],
+  ])(
+    "gives \"uncaught\" and leaves every test's result as it was, when it is %s",
+    async (_, stray, expected) => {
+      const without = await runToTestsDone(pause, passesThenFails)
+      const events = await runToTestsDone(`${pause}\n${stray}`, passesThenFails)
+
+      expect(uncaughtEvents(without)).toEqual([])
+      expect(uncaughtEvents(events)).toEqual([expected])
+      // It arrived while the first test was in progress, before any result.
+      expect(events.indexOf(uncaughtEvents(events)[0])).toBeLessThan(
+        events.indexOf(testEvents(events)[0]),
+      )
+      expect(testEvents(events)).toEqual(testEvents(without))
+      expect(testEvents(events)).toMatchObject([{ result: 'passed' }, { result: 'failed' }])
+    },
+  )
+
+  it('gives "uncaught" after the tests too, while the sandbox is alive', async () => {
+    const { events } = start(
+      `${oneTestSolution}\nsetTimeout(() => { throw new Error('late') }, 30)`,
+      oneTestProblem,
+    )
+
+    await expect.poll(() => events).toContainEqual(uncaught('Error', 'late'))
+    expect(events.at(-2)).toEqual({ type: 'tests done' })
+  })
+
+  it('is not one that a test threw: that fails the test', async () => {
+    const events = await runToTestsDone(
+      `export async function pause() { throw new Error('broken') }`,
+      passesThenFails,
+    )
+    await wait(40)
+
+    expect(uncaughtEvents(events)).toEqual([])
+  })
+})
+
 describe('an infinite loop inside a test', () => {
   it('gives the "plan", then "stopped" at the cutoff, and the test never reports', async () => {
     const { events } = start(
