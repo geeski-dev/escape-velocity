@@ -38,7 +38,7 @@ Seed content for the app's question bank: **practical coding problems** (Part A)
 
 ### 0.1 Entry fields
 
-Each problem's header line reads: `type · format · stack · difficulty · Target · Window`.
+Each problem's header line reads: `type · format · stack · difficulty · Target · Window`. An implemented problem has no header line: its entry points to its manifest, which holds everything the pad shows, and keeps only the title, Tags, Shape and design notes.
 
 | Field | Meaning |
 |---|---|
@@ -406,15 +406,8 @@ Sets are the **only** place set membership is recorded. Each set is ordered easi
 ## A5. JavaScript utilities (JSU)
 
 ### JSU-1 · Debounce with cancel and flush ⭐ v0
-`practical · js · ts · D2 · Target 20 · Window 30`
+Implemented. Everything the pad shows is in its manifest: `src/problems/JSU-1/manifest.ts`.
 - **Tags** debounce, closures, timers, this · **Shape** F7
-- **Prompt.** Implement `debounce(fn, wait, options)` returning a function with `.cancel()` and `.flush()`.
-- **Contract** `export function debounce<F extends (...args: any[]) => any>(fn: F, wait: number, options?: { leading?: boolean; trailing?: boolean })`. **Defaults: `leading: false`, `trailing: true`.**
-- **Core (tested)**
-  - The trailing call fires `wait` ms after the **last** call, with the latest args and `this`.
-  - `leading: true` fires on the first call of a burst; with both edges on, a single call fires once.
-  - `cancel()` drops the pending call; `flush()` runs it immediately, and does nothing if nothing is pending.
-- **Requires** clock
 - **Stretch** `throttle` from the same core · `maxWait`.
 - **Traps** [code] an arrow-function wrapper (loses `this`) · [code] storing the timer id but not the args · [code] `flush` firing with nothing pending.
 - **Warmups** W05, W06
