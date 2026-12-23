@@ -493,7 +493,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 
 - If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human. Don't trim tests.
 - Chromium is the only browser checked and the only one supported in v0.
-- Monaco's internals and Tailwind's output are not tested.
+- Monaco's internals and Tailwind's output are not tested. One exception: the mounted-pad tests may set the editor's text through Monaco's API, and may look for Monaco's error-underline class (`squiggly-error`), because nothing public shows the underline.
 - The pass-through to DevTools and its cap are not covered by the suite. Slice 4's demo checks them by eye in DevTools.
 
 **Prior art.** The repo has no tests yet. The closest is the spike's check table in `docs/runner-spike-notes.md`, which this suite repeats and extends.
