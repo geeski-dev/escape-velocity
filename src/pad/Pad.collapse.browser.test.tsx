@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { page, type Locator } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
   ALL_PASSED,
+  box,
+  columns,
   consoleEntries,
   consoleLines,
   consolePanel,
@@ -25,8 +27,6 @@ import {
 // window's width is the pad's.
 
 setUpPadTests()
-
-const box = (part: Locator) => part.element().getBoundingClientRect()
 
 /** The collapse and expand buttons the pad shows, by name, in the order shown. */
 const toggles = () =>
@@ -254,9 +254,6 @@ describe('in the narrow layout', () => {
 })
 
 describe('in the wide layout', () => {
-  /** How many columns the pad has now: three when the console is beside the editor, not under it. */
-  const columns = () => (box(consolePanel()).left > box(editorPanel()).right ? 3 : 2)
-
   it('there are no collapse buttons', async () => {
     await padWithEditor()
 

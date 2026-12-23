@@ -82,6 +82,15 @@ export const editorPanel = () => page.getByRole('region', { name: 'solution.ts' 
 export const consolePanel = () => page.getByRole('region', { name: 'Console' })
 export const testOutputPanel = () => page.getByRole('region', { name: 'Test output' })
 
+/** Where a part of the pad is on the page, and its size. */
+export const box = (part: Locator) => part.element().getBoundingClientRect()
+
+/**
+ * How many columns the pad has now: three in the wide layout, where the console is beside
+ * the editor, and two in the narrow layout, where it is under it.
+ */
+export const columns = () => (box(consolePanel()).left > box(editorPanel()).right ? 3 : 2)
+
 /** The list of entries inside the console panel, without the panel's title and Clear button. */
 export const consoleLog = () => page.getByRole('log', { name: 'Console' })
 

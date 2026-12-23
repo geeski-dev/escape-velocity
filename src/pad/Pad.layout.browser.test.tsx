@@ -3,6 +3,8 @@ import { page, type Locator } from 'vitest/browser'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
   ALL_PASSED,
+  box,
+  columns,
   consoleLines,
   consolePanel,
   editorPanel,
@@ -23,8 +25,6 @@ import {
 // The pad fills the window in these tests, so the window's width is the pad's.
 
 setUpPadTests()
-
-const box = (part: Locator) => part.element().getBoundingClientRect()
 
 /** Everything in a part of the pad that is wider than the room it has. */
 const tooWide = (part: Locator) =>
@@ -66,9 +66,6 @@ function expectThreeColumns() {
   expect(box(consolePanel()).left).toBe(box(testOutputPanel()).left)
   expect(box(consolePanel()).width).toBe(box(testOutputPanel()).width)
 }
-
-/** How many columns the pad has now: three when the console is beside the editor, not under it. */
-const columns = () => (box(consolePanel()).left > box(editorPanel()).right ? 3 : 2)
 
 describe('the narrow layout', () => {
   describe('at 1,000 px wide, with DevTools open beside the pad', () => {
