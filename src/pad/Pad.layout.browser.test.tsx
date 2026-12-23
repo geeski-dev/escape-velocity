@@ -8,6 +8,7 @@ import {
   editorPanel,
   editorText,
   mountedEditor,
+  padContainer,
   padWithCode,
   padWithEditor,
   press,
@@ -182,6 +183,23 @@ describe('the three columns', () => {
     expect(share(testOutputPanel())).toBeGreaterThan(0.29)
     expect(share(testOutputPanel())).toBeLessThan(0.31)
     expect(share(editorPanel())).toBeGreaterThan(share(testOutputPanel()))
+  })
+})
+
+describe('a pad narrower than its window', () => {
+  it('has the narrow layout in a box 1,000 px wide, though the window is 1,600 px wide', async () => {
+    await page.viewport(1600, 800)
+    await padWithEditor()
+    // Filling the window, it has its three columns.
+    expectThreeColumns()
+
+    // As if something sat beside the pad.
+    padContainer().style.width = '1000px'
+
+    expect(window.innerWidth).toBe(1600)
+    expect(box(page.getByRole('main')).width).toBe(1000)
+    expectTwoColumns()
+    expect(box(editorPanel()).width).toBeGreaterThanOrEqual(700)
   })
 })
 
