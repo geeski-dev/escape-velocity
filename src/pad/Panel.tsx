@@ -22,9 +22,9 @@ interface PanelProps {
 }
 
 /*
- * Collapsing belongs to the narrow layout, so every class it adds starts `@max-[1200px]:`,
- * the pad's width under which the layout is narrow (see Pad.tsx). A collapsed panel also
- * carries `data-collapsed`, so that the pad's own classes can size it to what is left.
+ * Collapsing belongs to the narrow layout, so every class it adds starts `@max-wide:`, the
+ * variant for that layout (see theme.css). A collapsed panel also carries `data-collapsed`,
+ * so that the pad's own classes can size it to what is left.
  */
 
 /** A titled box in the pad. Its content scrolls inside it. */
@@ -48,15 +48,15 @@ export function Panel({
       className={`flex min-h-0 flex-col rounded border border-border bg-panel ${className}`}
     >
       <div
-        className={`flex items-center gap-3 border-b border-border px-3 py-2 ${isHeaderOnly ? '@max-[1200px]:border-b-0' : ''}`}
+        className={`flex items-center gap-3 border-b border-border px-3 py-2 ${isHeaderOnly ? '@max-wide:border-b-0' : ''}`}
       >
         <h2
-          className={`text-xs text-muted ${isFileName ? 'font-code' : 'tracking-wide uppercase'} ${isStrip ? '@max-[1200px]:hidden' : ''}`}
+          className={`text-xs text-muted ${isFileName ? 'font-code' : 'tracking-wide uppercase'} ${isStrip ? '@max-wide:hidden' : ''}`}
         >
           {title}
         </h2>
         <div className="ml-auto flex items-center gap-3">
-          {collapsed && whenCollapsed && <div className="@min-[1200px]:hidden">{whenCollapsed}</div>}
+          {collapsed && whenCollapsed && <div className="@wide:hidden">{whenCollapsed}</div>}
           {aside}
           {collapses && (
             <button
@@ -64,14 +64,14 @@ export function Panel({
               aria-expanded={!collapsed}
               aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`}
               onClick={() => setCollapsed(!collapsed)}
-              className="text-muted hover:text-accent @min-[1200px]:hidden"
+              className="text-muted hover:text-accent @wide:hidden"
             >
               <Arrow pointing={ARROW[collapses][collapsed ? 'expand' : 'collapse']} />
             </button>
           )}
         </div>
       </div>
-      <div className={`min-h-0 flex-1 overflow-auto ${collapsed ? '@max-[1200px]:hidden' : ''}`}>
+      <div className={`min-h-0 flex-1 overflow-auto ${collapsed ? '@max-wide:hidden' : ''}`}>
         {children}
       </div>
     </section>

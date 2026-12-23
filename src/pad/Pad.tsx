@@ -117,27 +117,28 @@ export function Pad({ runner }: { runner: Runner }) {
           </p>
         </div>
         {/*
-          Two layouts, by the pad's own width. Narrower than 1,200 px (`@max-[1200px]`): two
-          columns, the problem panel beside a stack of the editor, the console and the test
-          output panel. From 1,200 px (`@min-[1200px]`): three columns, with the editor in the
-          middle taking what the other two leave. The stack's box then drops out (`contents`)
-          and its three panels sit in the grid themselves.
+          Two layouts, by the pad's own width. The width where one becomes the other is
+          `--container-wide` in theme.css. The narrow layout (`@max-wide:`) has two columns:
+          the problem panel beside a stack of the editor, the console and the test output
+          panel. The wide layout (`@wide:`) has three, with the editor in the middle taking
+          what the other two leave. The stack's box then drops out (`contents`) and its three
+          panels sit in the grid themselves.
 
           CSS alone moves the panels. They are one React tree in both layouts, so a change of
           layout never remounts the editor, which would lose the user's code.
         */}
-        <div className="flex min-h-0 flex-1 gap-3 @min-[1200px]:grid @min-[1200px]:grid-cols-[22%_minmax(0,1fr)_30%] @min-[1200px]:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
           <ProblemPanel
             manifest={PROBLEM.manifest}
-            className="@max-[1200px]:shrink-0 @max-[1200px]:not-data-collapsed:w-[22%] @max-[1200px]:not-data-collapsed:min-w-[220px] @min-[1200px]:col-start-1 @min-[1200px]:row-span-full"
+            className="@max-wide:shrink-0 @max-wide:not-data-collapsed:w-[22%] @max-wide:not-data-collapsed:min-w-[220px] @wide:col-start-1 @wide:row-span-full"
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-3 @min-[1200px]:contents">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 @wide:contents">
             <CodeEditor
               initialCode={PROBLEM.starter}
               onChange={(edited) => {
                 code.current = edited
               }}
-              className="flex-1 @min-[1200px]:col-start-2 @min-[1200px]:row-span-full"
+              className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />
             <Panel
               title="Console"
@@ -153,7 +154,7 @@ export function Pad({ runner }: { runner: Runner }) {
                   Clear
                 </button>
               }
-              className="@max-[1200px]:not-data-collapsed:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-1"
+              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-1"
             >
               <div
                 role="log"
@@ -181,7 +182,7 @@ export function Pad({ runner }: { runner: Runner }) {
             </Panel>
             <TestOutputPanel
               view={view.testOutput}
-              className="@max-[1200px]:not-data-collapsed:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-2"
+              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-2"
             />
           </div>
         </div>
