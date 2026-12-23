@@ -1,5 +1,5 @@
 /** What the runner's and the pad's tests share. Nothing in the app imports this. */
-import { expect } from 'vitest'
+import { beforeAll, expect } from 'vitest'
 import type { RunEvent, RunHandle, Runner, RunProblem } from './runner'
 
 /** A problem with no tests: its hidden test only loads the user's file. */
@@ -21,12 +21,41 @@ export const log = (text: string, testName: string | null = null): RunEvent => (
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** After one of these, a Run of a problem has no results left to report. */
+const RESULTS_ARE_IN: RunEvent['type'][] = ['compile error', 'load error', 'tests done', 'stopped']
+
+/**
+ * Makes one Run of the problem with no tests and returns what it emitted up to
+ * the event that says its results are in. It then discards the Run, whose sandbox
+ * may still be live, so anything later is lost. It waits for that event, where
+ * `expect.poll` would give up after a second: a page's first Run can take longer.
+ */
+export function runUntilResultsAreIn(runner: Runner, code: string) {
+  return new Promise<RunEvent[]>((resolve) => {
+    const events: RunEvent[] = []
+    const handle = runner.run({ code, ...NO_TESTS }, (event) => {
+      events.push(event)
+      if (!RESULTS_ARE_IN.includes(event.type)) return
+      handle.discard()
+      resolve(events)
+    })
+  })
+}
+
 /**
  * Starts Runs for one test file and keeps their handles, so the file's
- * `afterEach` can discard every Run a test made.
+ * `afterEach` can discard every Run a test made. Call it at the top of the file:
+ * it also makes one Run before the file's first test, so that no test waits for
+ * what only a page's first Run does. That is a whole Run and not just
+ * `prepare()`, because the first compile and the first sandbox are each slower
+ * than loading the compiler.
  */
 export function trackRuns(runner: Runner) {
   let handles: RunHandle[] = []
+
+  beforeAll(async () => {
+    expect(await runUntilResultsAreIn(runner, '')).toContainEqual(TESTS_DONE)
+  })
 
   /**
    * Starts a Run of the user's code against a problem and collects what it
