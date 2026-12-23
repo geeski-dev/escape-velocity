@@ -172,7 +172,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 1. Trailing: fires once, `wait` ms after the last call of a burst.
 2. Trailing: uses the latest arguments.
 3. Trailing: keeps `this`.
-4. Leading: fires on the first call of each burst, and not again inside it. Sets `trailing: false` explicitly. Also checks that the leading call of each burst gets its own arguments and `this` (added in ticket 08).
+4. Leading: fires only on the first call of each burst, with its arguments and `this`. Sets `trailing: false` explicitly. The arguments and `this` were added in ticket 08.
 5. Leading and trailing: a single call fires once.
 6. `cancel()` drops the pending call.
 7. `flush()` runs the pending call now, and it doesn't fire again later.

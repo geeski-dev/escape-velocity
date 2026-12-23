@@ -66,7 +66,7 @@ test('Trailing: keeps `this`', () => {
   )
 })
 
-test('Leading: fires on the first call of each burst, and not again inside it', () => {
+test('Leading: fires only on the first call of each burst, with its arguments and `this`', () => {
   const received: { place: unknown; text: string }[] = []
   const report = debounce(
     function (this: Place | undefined, text: string) {

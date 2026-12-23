@@ -24,7 +24,7 @@ export const wrongSolutions: WrongSolution[] = [
     source: noDebouncing,
     fails: [
       'Trailing: fires once, `wait` ms after the last call of a burst',
-      'Leading: fires on the first call of each burst, and not again inside it',
+      'Leading: fires only on the first call of each burst, with its arguments and `this`',
       '`cancel()` drops the pending call',
       "`flush()` runs the pending call now, and it doesn't fire again later",
     ],
@@ -34,7 +34,7 @@ export const wrongSolutions: WrongSolution[] = [
     source: losesThis,
     fails: [
       'Trailing: keeps `this`',
-      'Leading: fires on the first call of each burst, and not again inside it',
+      'Leading: fires only on the first call of each burst, with its arguments and `this`',
       "`flush()` runs the pending call now, and it doesn't fire again later",
     ],
   },
@@ -61,6 +61,6 @@ export const wrongSolutions: WrongSolution[] = [
   {
     name: 'the leading call drops its arguments',
     source: leadingDropsArguments,
-    fails: ['Leading: fires on the first call of each burst, and not again inside it'],
+    fails: ['Leading: fires only on the first call of each burst, with its arguments and `this`'],
   },
 ]
