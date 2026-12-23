@@ -263,6 +263,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 - A test is **in progress** from the moment its function is called until it settles: the function returns or throws, or the promise it returned resolves or rejects. A console call is given a test's name only while that test is in progress. Every other console call carries none.
 - An uncaught error or unhandled rejection never carries a test name and never changes a test's result, whenever it arrives. It is shown in the console, ungrouped.
 - Known imprecision: while a test that returned a promise is waiting, anything that logs is given that test's name, including a real timer started by the user's top-level code. The runtime can't tell whose callback it is.
+- Known imprecision: when the hidden test returns the user's own promise, a log made as that promise settles can still carry the test's name, for example `resolve(); console.log('x')`. JavaScript doesn't tell the runtime of a settled promise until the running code has ended. Checked through the runner on Dec 22 2026.
 
 ### What the panels show
 
@@ -589,3 +590,5 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
   - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
+- A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise ("Inside a Run").
+- The tests panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
