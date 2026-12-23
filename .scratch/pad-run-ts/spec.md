@@ -16,7 +16,7 @@ TypeScript, run it, read what it printed, or learn which requirements the code m
 The app opens straight into the pad with the seed problem JSU-1 (debounce with cancel and flush). The user
 reads the problem, writes TypeScript in a Monaco editor, and presses Run. The runner compiles the code in
 the page, executes it with JSU-1's hidden tests in a sandbox, and reports back. The console shows what the
-code printed. The tests panel shows each hidden test's name, its result and, when it fails, what was
+code printed. The test output panel shows each hidden test's name, its result and, when it fails, what was
 observed. The hidden test source is never shown.
 
 The pad keeps the user's draft in the browser, so a reload loses nothing.
@@ -65,14 +65,14 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 **Compile errors and broken files**
 
 26. As the user, I want a syntax error reported in the console with file, line and column, so that I can find it.
-27. As the user, I want the tests panel to say the tests did not run when my code doesn't compile, so that I don't mistake an old result for a new one.
+27. As the user, I want the test output panel to say the tests did not run when my code doesn't compile, so that I don't mistake an old result for a new one.
 28. As the user, I want an import of any package outside the problem's allowed list to fail at compile time with a message naming the package, so that I learn immediately that the problem doesn't provide it.
 29. As the user, I want a missing or renamed `debounce` export reported as a compile error that names the export, including when my file is empty or exports nothing, so that I know the contract is broken.
-30. As the user, I want an error thrown while my file loads shown in the console, with the tests panel saying the tests did not run, so that I can tell a crash from a failed test.
+30. As the user, I want an error thrown while my file loads shown in the console, with the test output panel saying the tests did not run, so that I can tell a crash from a failed test.
 
-**Tests panel**
+**Test output panel**
 
-31. As the user, I want the tests panel to show a "Run to see results" hint before my first Run, so that an empty panel isn't confusing.
+31. As the user, I want the test output panel to show a "Run to see results" hint before my first Run, so that an empty panel isn't confusing.
 32. As the user, I want each hidden test listed by name with passed or failed, in a fixed order, so that I can see which behaviours work.
 33. As the user, I want a "5 of 8 passed" summary, so that I can see progress at a glance.
 34. As the user, I want a failed test to show a message that states what was observed, never the cause or the fix, so that the diagnosis stays my job.
@@ -134,10 +134,10 @@ Pure logic lives in modules with no I/O. I/O stays at the edges: the compiler, t
 |---|---|---|
 | **Problems** | data | The manifest type and JSU-1's folder. |
 | **Runner** | deep module, I/O inside | One interface that takes the user's code and a problem, and emits events. Hides the compiler, the sandbox host, the sandbox runtime and stack mapping. |
-| **Run view** | pure | Turns the runner's events into what the console and tests panel display. |
+| **Run view** | pure | Turns the runner's events into what the console and test output panel display. |
 | **Console entry text** | pure | Turns one console call's arguments into the text of an entry, as Node would print them. A thin layer over `node-inspect-extracted`. Runs inside the sandbox; tested in Node. |
 | **Draft store** | I/O edge | Reads, writes and removes a draft by problem ID. |
-| **Pad** | UI | Problem panel, editor, Run control and status, tests panel, console. |
+| **Pad** | UI | Problem panel, editor, Run control and status, test output panel, console. |
 
 ### Problem data
 
@@ -184,7 +184,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 ### The test API given to hidden tests
 
 - `test(name, fn)`: registers a test. `fn` may be synchronous or return a promise. No `describe`, no hooks.
-- `expect`: chai's `expect`. The test API passes each call straight through and notes the message given as the second argument, which is how a failure's message and detail are told apart (see "Inside a Run"). The noted message is also the only failure message the tests panel styles. A message given any other way, such as to `expect.fail`, is not noted.
+- `expect`: chai's `expect`. The test API passes each call straight through and notes the message given as the second argument, which is how a failure's message and detail are told apart (see "Inside a Run"). The noted message is also the only failure message the test output panel styles. A message given any other way, such as to `expect.fail`, is not noted.
 - chai's shortening of long values is turned off (its `truncateThreshold` set to 0), so a detail shows whole values. Checked on chai 6.3.0: by default it cuts values at 40 characters.
 - `clock`: the fake clock, from `@sinonjs/fake-timers`. Available only when the manifest's `requires` lists `clock`.
 - Hidden tests import the test API by a fixed module name. It is a real typed module in the app's source, so hidden tests type-check; the compiler maps that name to the sandbox runtime.
@@ -258,7 +258,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
   - The detail is chai's text with that message and the `: ` stripped from the front (`expected 1 to equal +0`). The test API knows what to strip because it noted the message when `expect` was called; chai's error doesn't carry it separately.
   - If chai's text doesn't start with the noted message, the whole text is the message and there is no detail.
 - A test that fails because code threw produces: message (the error's name and message), no detail, and the error.
-- The tests panel styles a failure message only when it is the hidden test's noted message. Its code spans then show as inline code, through the problem text helper. A failure has a noted message exactly when it has a detail, and that is how the pad tells.
+- The test output panel styles a failure message only when it is the hidden test's noted message. Its code spans then show as inline code, through the problem text helper. A failure has a noted message exactly when it has a detail, and that is how the pad tells.
   - A thrown error's line and chai's whole text are shown as written, backticks and asterisks included. They hold text from the user's code: the error's own message, or the values chai printed.
 - A value thrown that is not an error object is reported by its formatted text, with no frames.
 - After "tests done" the sandbox stays alive until the next Run or the cutoff, so late output still arrives.
@@ -286,9 +286,9 @@ Run control and status:
 
 - In slices 1a and 1b there are no tests, so "loaded" moves the status straight to "Sandbox live". That is what lets those demos tell a normal Run from a stuck one.
 
-Tests panel:
+Test output panel:
 
-| Situation | Tests panel shows |
+| Situation | Test output panel shows |
 |---|---|
 | Before the first Run | "Run to see results" |
 | Compile error | "Tests did not run: your code did not compile." |
@@ -311,7 +311,7 @@ Console:
 - Entries are shown in the order they arrive. An ungrouped entry that arrives while a test is in progress closes that test's group; if the test logs again, its heading is shown again.
 - Compile errors, load errors and uncaught errors appear in the console as error entries, ungrouped. A compile error shows file, line and column when it has them.
 - The cap is 1,000 console calls per Run, enforced inside the sandbox, and it covers both destinations. At the cap the sandbox stops sending entries to the page and stops passing calls to DevTools, so a logging loop can flood neither. The console shows one notice that output was cut at 1,000 entries, and the same notice is written once to DevTools. A single entry longer than 10,000 characters is cut with a visible marker.
-- The Clear button empties the console and leaves the tests panel alone.
+- The Clear button empties the console and leaves the test output panel alone.
 
 ### Console entry text
 
@@ -338,9 +338,9 @@ Console:
 ### Pad
 
 - The app opens directly into the pad with JSU-1. No router and no problem picker. The Vite starter page, its styles and its assets are removed.
-- Three fixed columns: problem panel, editor, and a right column with the tests panel above the console. No draggable splitters.
+- Three fixed columns: problem panel, editor, and a right column with the test output panel above the console. No draggable splitters.
 - **The layout holds up at about 1,000 px wide**, because the user keeps Chrome DevTools open beside the pad. At 1,000 px: all three columns are visible, the page has no horizontal scrollbar, and the editor is still the widest column.
-- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 440 px at 1,000 px wide, measured in ticket 11). Text in the problem panel, tests panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
+- Widths: the problem panel is about 22% with a 220 px minimum, the right column about 30% with a 280 px minimum, and the editor takes the rest (about 440 px at 1,000 px wide, measured in ticket 11). Text in the problem panel, test output panel and console wraps. The editor scrolls sideways for long lines, and its minimap is off to save width.
 - Below about 1,000 px the layout is not designed. No other responsive work.
 - The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
@@ -475,7 +475,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 **Seam 2: the mounted pad (Chromium project).** A small set of tests that mount the real pad.
 
 - Smoke: press Run on the starter and see eight failed rows. Mount again with the reference solution saved as the draft, press Run and see eight passed rows.
-- Width: its own test, so it doesn't wait on the draft. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, tests panel and console are all visible.
+- Width: its own test, so it doesn't wait on the draft. With the viewport 1,000 px wide, the page has no horizontal scroll and the problem panel, editor, test output panel and console are all visible.
 - Shortcut: one of those Runs is started with Cmd+Enter or Ctrl+Enter while the editor has focus, and the editor's text is the same afterwards.
 - Draft: typing writes the draft under JSU-1's key; mounting again shows it; Reset, once confirmed, shows the starter and removes the key; when storage throws on read and on write, the pad shows its notice and a Run still works.
 - No outside requests: across the smoke test, every request the page makes goes to its own origin (for example read from the browser's resource-timing entries). This is the check that catches Monaco loading from a CDN.
@@ -488,7 +488,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - If the package and the local Node disagree on a listed case, stop and tell the human. Don't edit the expected value or drop the case.
 - Console entry text, the exceptions: an Error on its own gives its name and message and no raw stack. An Error inside an object, inside an array and after a string gives what the local Node's `util.format` returns for the same arguments once each Error's stack is set to its name and message, so these expected strings aren't written by hand either. An over-long entry is cut; a value whose formatting throws falls back without throwing.
 - The temporary console formatting never throws on circular references, bigint, `undefined` or functions.
-- Run view: given event sequences, the tests panel and console content match the tables above, including compile error, load error, both cutoff cases (file still loading, and mid-tests), the status for each state, an uncaught event arriving while a test is in progress (every row unchanged, the test's group closed), and the cap notice.
+- Run view: given event sequences, the test output panel and console content match the tables above, including compile error, load error, both cutoff cases (file still loading, and mid-tests), the status for each state, an uncaught event arriving while a test is in progress (every row unchanged, the test's group closed), and the cap notice.
 - Problem data: the starter's text contains the manifest's contract string exactly, ignoring whitespace; test names are unique.
 - Problem text helper: a code span and a bold span each render; text with neither is left as typed.
 
@@ -526,12 +526,12 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 | 1b | The network policy by meta tag, compile errors, load errors, the cutoff with its two statuses, the breakpoint check below | A syntax error shows its line. A normal Run ends "Sandbox stopped after 5 s"; `while (true) {}` ends "Stopped after 5 s: your file did not finish loading" |
 | 2a | The test API with the runner-owned clock on a one-test fixture problem, the import rule, the missing-export rule, a failure's message and detail, the plan, test and tests-done events | With the fixture wired to the text box, Run prints one passed or failed line; an hour's fake wait returns at once |
 | 2b | JSU-1's folder (manifest, starter, hidden test, reference solution, wrong solutions), the lint and type-check exemptions, the bank's JSU-1 entry cut down, the pad wired to JSU-1 | The starter prints eight failed lines; a working debounce prints eight passed lines |
-| 2c | The Run view, the tests panel, console grouping, uncaught errors | The starter shows eight failed rows, each with its name, label and message, and "0 of 8 passed" (no detail: every test fails on a thrown error); logs sit under their test's name |
+| 2c | The Run view, the test output panel, console grouping, uncaught errors | The starter shows eight failed rows, each with its name, label and message, and "0 of 8 passed" (no detail: every test fails on a thrown error); logs sit under their test's name |
 | 3 | Monaco, the problem panel, three columns, the keyboard shortcut, the draft and Reset, the mounted-pad tests | The whole pad; a reload keeps the code |
 | 4 | Node's formatting through `node-inspect-extracted`, Errors in console calls, the cap and its notice in the pad and in DevTools, pass-through to DevTools | Log a nested object, a Map and a seven-item array; each prints as Node prints it |
 | 5 | Mapped stack frames for errors, timer callbacks, rejections and a logged Error | Throw in a timer and see `solution.ts:12:5` |
 
-- **Temporary in 2a and 2b.** Until the tests panel lands in 2c, the pad prints each test event as one plain console line. In 2a the text box runs against the fixture's hidden test; 2b swaps in JSU-1 and the fixture stays as a test fixture.
+- **Temporary in 2a and 2b.** Until the test output panel lands in 2c, the pad prints each test event as one plain console line. In 2a the text box runs against the fixture's hidden test; 2b swaps in JSU-1 and the fixture stays as a test fixture.
 - **Slice 1b's breakpoint check.** With DevTools open, the human pauses on a breakpoint in user code for longer than the cutoff, then resumes. The ticket records what happened in "Known gaps" below, in place of the line that is there now: whether the stop fired while paused, what the status read, and whether the pad stayed usable.
 
 **Stop-and-tell conditions.**
@@ -596,8 +596,8 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
-- The tests panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
-- In the tests panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
+- The test output panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
+- In the test output panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
 - The build output contains jsDelivr's address, `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs`. It is an unused default inside `@monaco-editor/loader`, which `@monaco-editor/react` depends on. Found in `pnpm build`'s output on Dec 22 2026, with `@monaco-editor/loader` 1.7.0.
   - Nothing fetches from it, because the pad hands the loader its own Monaco, and the loader then returns before it would load a script.
   - The requests test covers that path in the dev build only, not in the build output.

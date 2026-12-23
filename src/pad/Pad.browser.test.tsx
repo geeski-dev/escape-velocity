@@ -31,7 +31,7 @@ const asShown = (text: string) => text.replaceAll('`', '').replaceAll('**', '')
 /** The names of JSU-1's hidden tests as the pad shows them, in order. */
 const SHOWN_NAMES = TEST_NAMES.map(asShown)
 
-/** JSU-1's rows in the tests panel when every hidden test passes. */
+/** JSU-1's rows in the test output panel when every hidden test passes. */
 const ALL_PASSED = SHOWN_NAMES.map((name) => [name, 'passed'])
 
 let root: Root | undefined
@@ -69,15 +69,15 @@ const status = () => page.getByRole('status')
 const padConsole = () => page.getByRole('log', { name: 'Console' })
 
 const problemPanel = () => page.getByRole('region', { name: 'Problem' })
-const testsPanel = () => page.getByRole('region', { name: 'Tests' })
+const testOutputPanel = () => page.getByRole('region', { name: 'Test output' })
 const consolePanel = () => page.getByRole('region', { name: 'Console' })
 
-/** The line of the tests panel that says exactly this. */
-const testsPanelLine = (text: string) => testsPanel().getByText(text, { exact: true })
+/** The line of the test output panel that says exactly this. */
+const testOutputLine = (text: string) => testOutputPanel().getByText(text, { exact: true })
 
-/** What each row of the tests panel says, piece by piece: name, label, message, detail. */
+/** What each row of the test output panel says, piece by piece: name, label, message, detail. */
 const testRows = () =>
-  testsPanel()
+  testOutputPanel()
     .getByRole('listitem')
     .elements()
     .map((row) =>
@@ -149,14 +149,14 @@ function press(name: string) {
 }
 
 describe('the pad shell', () => {
-  it('shows an editor labelled solution.ts, a Run control, a tests panel and a console area', async () => {
+  it('shows an editor labelled solution.ts, a Run control, a test output panel and a console area', async () => {
     mountPad()
 
     await expect.element(editorPanel()).toBeVisible()
     await expect.element(editorPanel().getByText('solution.ts', { exact: true })).toBeVisible()
     await expect.element(editorPanel().getByRole('textbox', { name: 'Code' })).toBeInTheDocument()
     await expect.element(runButton()).toBeVisible()
-    await expect.element(testsPanel()).toBeVisible()
+    await expect.element(testOutputPanel()).toBeVisible()
     await expect.element(padConsole()).toBeVisible()
   })
 })
@@ -228,14 +228,14 @@ describe('the three columns', () => {
   describe('at 1,000 px wide, with DevTools open beside the pad', () => {
     beforeEach(() => page.viewport(1000, 800))
 
-    it('has no horizontal scroll and shows the problem panel, editor, tests panel and console', async () => {
+    it('has no horizontal scroll and shows the problem panel, editor, test output panel and console', async () => {
       mountPad()
       await expect.element(editorInput()).toBeInTheDocument()
 
       expect(window.innerWidth).toBe(1000)
       const { scrollWidth, clientWidth } = document.documentElement
       expect(scrollWidth).toBe(clientWidth)
-      for (const part of [problemPanel(), editorPanel(), testsPanel(), consolePanel()]) {
+      for (const part of [problemPanel(), editorPanel(), testOutputPanel(), consolePanel()]) {
         await expect.element(part).toBeVisible()
         const { left, right, top, bottom } = box(part)
         expect(left).toBeGreaterThanOrEqual(0)
@@ -245,22 +245,22 @@ describe('the three columns', () => {
       }
     })
 
-    it('has the problem panel, then the editor, then the tests panel above the console', async () => {
+    it('has the problem panel, then the editor, then the test output panel above the console', async () => {
       mountPad()
       await expect.element(editorInput()).toBeInTheDocument()
 
       expect(box(problemPanel()).right).toBeLessThan(box(editorPanel()).left)
-      expect(box(editorPanel()).right).toBeLessThan(box(testsPanel()).left)
-      expect(box(testsPanel()).bottom).toBeLessThan(box(consolePanel()).top)
-      expect(box(testsPanel()).left).toBe(box(consolePanel()).left)
-      expect(box(testsPanel()).width).toBe(box(consolePanel()).width)
+      expect(box(editorPanel()).right).toBeLessThan(box(testOutputPanel()).left)
+      expect(box(testOutputPanel()).bottom).toBeLessThan(box(consolePanel()).top)
+      expect(box(testOutputPanel()).left).toBe(box(consolePanel()).left)
+      expect(box(testOutputPanel()).width).toBe(box(consolePanel()).width)
     })
 
     it('keeps the editor the widest, with the other two columns at their minimums or more', async () => {
       mountPad()
       await expect.element(editorInput()).toBeInTheDocument()
 
-      const [problem, editor, right] = [problemPanel(), editorPanel(), testsPanel()].map(
+      const [problem, editor, right] = [problemPanel(), editorPanel(), testOutputPanel()].map(
         (part) => box(part).width,
       )
       expect(problem).toBeGreaterThanOrEqual(220)
@@ -269,7 +269,7 @@ describe('the three columns', () => {
       expect(editor).toBeGreaterThan(right)
     })
 
-    it('wraps long text in the problem panel, the tests panel and the console', async () => {
+    it('wraps long text in the problem panel, the test output panel and the console', async () => {
       const unbroken = 'x'.repeat(400)
       await padWithCode(`
         console.log('${unbroken}')
@@ -287,7 +287,7 @@ describe('the three columns', () => {
       // A panel that grew to fit its text would have nothing too wide in it, and would
       // push the page wider than the window.
       expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
-      for (const part of [problemPanel(), testsPanel(), consolePanel()]) {
+      for (const part of [problemPanel(), testOutputPanel(), consolePanel()]) {
         expect(tooWide(part)).toEqual([])
       }
     })
@@ -300,13 +300,13 @@ describe('the three columns', () => {
 
     // The widths are shares of the columns' own row, from the first one's left edge to the
     // last one's right edge. That is narrower than the window by the pad's padding.
-    const columnsWidth = box(testsPanel()).right - box(problemPanel()).left
+    const columnsWidth = box(testOutputPanel()).right - box(problemPanel()).left
     const share = (part: Locator) => box(part).width / columnsWidth
     expect(share(problemPanel())).toBeGreaterThan(0.21)
     expect(share(problemPanel())).toBeLessThan(0.23)
-    expect(share(testsPanel())).toBeGreaterThan(0.29)
-    expect(share(testsPanel())).toBeLessThan(0.31)
-    expect(share(editorPanel())).toBeGreaterThan(share(testsPanel()))
+    expect(share(testOutputPanel())).toBeGreaterThan(0.29)
+    expect(share(testOutputPanel())).toBeLessThan(0.31)
+    expect(share(editorPanel())).toBeGreaterThan(share(testOutputPanel()))
   })
 })
 
@@ -323,13 +323,13 @@ describe('text from the hidden tests', () => {
     press('Run')
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    const firstRow = testsPanel().getByRole('listitem').first()
+    const firstRow = testOutputPanel().getByRole('listitem').first()
     expect(firstRow.element().textContent).toContain(
       'fired before wait ms had passed since the last call',
     )
     // Once in the test's name and once in its message.
     expect(codeIn(firstRow)).toEqual(['wait', 'wait'])
-    expect(codeIn(testsPanel())).toEqual(expect.arrayContaining(['this', 'cancel()', 'flush()']))
+    expect(codeIn(testOutputPanel())).toEqual(expect.arrayContaining(['this', 'cancel()', 'flush()']))
     const firstHeading = padConsole().getByRole('heading').first()
     expect(firstHeading.element().textContent).toBe(SHOWN_NAMES[0])
     expect(codeIn(firstHeading)).toEqual(['wait'])
@@ -458,7 +458,7 @@ describe('a Run', () => {
     expect(consoleLines()).toEqual([])
     expect(testRows()).toEqual([])
     // Nothing but the panel's title.
-    expect(testsPanel().element().textContent).toBe('Tests')
+    expect(testOutputPanel().element().textContent).toBe('Test output')
 
     await expect.poll(consoleLines).toEqual(['second Run'])
   })
@@ -510,7 +510,7 @@ describe('the Run shortcut', () => {
 
     // Shows once every test has reported; the count of passed tests shows before that.
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    expect(testsPanelLine('0 of 8 passed').element()).toBeVisible()
+    expect(testOutputLine('0 of 8 passed').element()).toBeVisible()
     expect(testRows().map(([name, label]) => [name, label])).toEqual(
       SHOWN_NAMES.map((name) => [name, 'failed']),
     )
@@ -551,7 +551,7 @@ describe('the Run shortcut', () => {
 
     await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
 
-    expect(testsPanelLine('Run to see results').element()).toBeVisible()
+    expect(testOutputLine('Run to see results').element()).toBeVisible()
     expect(status().element().textContent).toBe('')
     expect(editorText()).toBe(jsu1.starter)
   })
@@ -588,7 +588,7 @@ describe('JSU-1 in the pad', () => {
 
     press('Run')
 
-    await expect.element(testsPanelLine('0 of 8 passed')).toBeVisible()
+    await expect.element(testOutputLine('0 of 8 passed')).toBeVisible()
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     // Every row has a message too: the name and message of the error the starter makes each test
     // throw. A thrown error has no detail, so a row is its name, its label and that message.
@@ -604,15 +604,15 @@ describe('JSU-1 in the pad', () => {
     press('Run')
 
     await expect.poll(testRows).toEqual(ALL_PASSED)
-    expect(testsPanelLine('8 of 8 passed').element()).toBeVisible()
+    expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
   })
 })
 
-describe('the tests panel', () => {
+describe('the test output panel', () => {
   it('says "Run to see results" before the first Run', () => {
     mountPad()
 
-    expect(testsPanelLine('Run to see results').element()).toBeVisible()
+    expect(testOutputLine('Run to see results').element()).toBeVisible()
   })
 
   it('lists the tests by name alone until they report', async () => {
@@ -649,7 +649,7 @@ describe('the tests panel', () => {
     const detail = 'expected 3 to equal +0'
     await expect.poll(testRows).toContainEqual([SHOWN_NAMES[0], 'failed', message, detail])
     const colourOf = (text: string) =>
-      getComputedStyle(testsPanelLine(text).first().element()).color
+      getComputedStyle(testOutputLine(text).first().element()).color
     expect(colourOf(message)).toBe(themeColour('text-text'))
     expect(colourOf(detail)).toBe(themeColour('text-muted'))
   })
@@ -672,7 +672,7 @@ describe('the tests panel', () => {
     mountPad()
     await expect.element(runButton()).toBeEnabled()
     press('Run')
-    await expect.element(testsPanelLine('0 of 8 passed')).toBeVisible()
+    await expect.element(testOutputLine('0 of 8 passed')).toBeVisible()
 
     // Short lines, such as a closing bracket, could turn up in any text.
     const sourceLines = jsu1.hiddenTestSource
@@ -736,7 +736,7 @@ describe('a syntax error', () => {
     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
     expect(status().element().textContent).toBe('Did not compile')
     expect(
-      testsPanelLine('Tests did not run: your code did not compile.').element(),
+      testOutputLine('Tests did not run: your code did not compile.').element(),
     ).toBeVisible()
   })
 })
@@ -764,7 +764,7 @@ describe('a file that throws while loading', () => {
     expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColour('text-fail'))
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     expect(
-      testsPanelLine('Tests did not run: your file threw an error while loading.').element(),
+      testOutputLine('Tests did not run: your file threw an error while loading.').element(),
     ).toBeVisible()
   })
 
@@ -810,7 +810,7 @@ describe('the cutoff', () => {
       .element(status())
       .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
     expect(
-      testsPanelLine(
+      testOutputLine(
         'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       ).element(),
     ).toBeVisible()
@@ -819,7 +819,7 @@ describe('the cutoff', () => {
 })
 
 describe('the Clear button', () => {
-  it('empties the console and leaves the tests panel alone', async () => {
+  it('empties the console and leaves the test output panel alone', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('one'); console.log('two')`)
     press('Run')
     await expect.poll(consoleLines).toEqual(['one', 'two'])

@@ -14,7 +14,7 @@ import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
-import { TestsPanel } from './TestsPanel'
+import { TestOutputPanel } from './TestOutputPanel'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
@@ -117,7 +117,7 @@ export function Pad({ runner }: { runner: Runner }) {
           }}
         />
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          <TestsPanel view={view.tests} />
+          <TestOutputPanel view={view.testOutput} />
           <Panel
             title="Console"
             aside={

@@ -47,15 +47,16 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 
 | Term | Meaning | Don't say |
 |---|---|---|
-| **Pad** | The working screen: editor, Run, console, tests panel, preview. v0 is the pad alone. | IDE, playground |
+| **Pad** | The working screen: editor, Run, console, test output, preview. v0 is the pad alone. | IDE, playground |
 | **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
 | **Draft** | The user's current code for a problem, kept in the browser so a reload doesn't lose it. Not an attempt: nothing about it is logged. | autosave, saved code |
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
-| **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and tests panel. | executor, engine |
+| **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and test output. | executor, engine |
 | **Sandbox** | The isolated iframe the runner executes code in. | container, VM |
 | **Cutoff** | The point at which the runner removes a Run's sandbox: 5 seconds after the sandbox starts, so an infinite loop can't run forever. Not the Window. | time limit, timeout, countdown (that's Ascension's) |
 | **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
-| **Hidden test** | A test the user can't read. The tests panel shows its name, its result and the failing assertion, never its source. | secret test |
+| **Hidden test** | A test the user can't read. The test output shows its name, its result and the failing assertion, never its source. | secret test |
+| **Test output** | The panel that shows each hidden test's name, its result and the failing assertion. It shows what the tests reported, not the tests. | tests panel, Tests |
 | **Preview** | The pane that renders a React problem live. | output |
 | **Mock API** | The built-in fake API problems call: seeded by default, scriptable by tests. | fake server, stub |
 | **Request log** | The record of every mock API call that tests assert against. | network log |

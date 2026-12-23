@@ -1,6 +1,6 @@
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
-import { hasNotedMessage, type TestLabel, type TestRow, type TestsView } from './runView'
+import { hasNotedMessage, type TestLabel, type TestRow, type TestOutputView } from './runView'
 
 const LABEL_COLOUR: Record<TestLabel, string> = {
   passed: 'text-pass',
@@ -10,16 +10,16 @@ const LABEL_COLOUR: Record<TestLabel, string> = {
 }
 
 /** Each hidden test's name and result, or why there are none. */
-export function TestsPanel({ view }: { view: TestsView }) {
+export function TestOutputPanel({ view }: { view: TestOutputView }) {
   if (view.type === 'message') {
     return (
-      <Panel title="Tests">
+      <Panel title="Test output">
         <p className="p-3 text-sm text-muted">{view.text}</p>
       </Panel>
     )
   }
   return (
-    <Panel title="Tests" aside={<p className="text-xs text-muted">{view.summary}</p>}>
+    <Panel title="Test output" aside={<p className="text-xs text-muted">{view.summary}</p>}>
       <ul className="divide-y divide-border text-sm wrap-anywhere">
         {view.rows.map((row) => (
           <Row key={row.name} row={row} />
