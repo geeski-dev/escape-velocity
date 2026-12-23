@@ -17,26 +17,31 @@ interface TestOutputPanelProps {
 
 /** Each hidden test's name and result, or why there are none. */
 export function TestOutputPanel({ view, className }: TestOutputPanelProps) {
-  if (view.type === 'message') {
-    return (
-      <Panel title="Test output" className={className}>
-        <p className="p-3 text-sm text-muted">{view.text}</p>
-      </Panel>
-    )
-  }
   return (
     <Panel
       title="Test output"
-      aside={<p className="text-xs text-muted">{view.summary}</p>}
+      collapses="down"
+      // Results show their summary collapsed or not. A message is its own content, so only a
+      // collapsed panel needs the short form.
+      aside={view.type === 'results' && <Summary>{view.summary}</Summary>}
+      whenCollapsed={view.type === 'message' && view.summary && <Summary>{view.summary}</Summary>}
       className={className}
     >
-      <ul className="divide-y divide-border text-sm wrap-anywhere">
-        {view.rows.map((row) => (
-          <Row key={row.name} row={row} />
-        ))}
-      </ul>
+      {view.type === 'message' ? (
+        <p className="p-3 text-sm text-muted">{view.text}</p>
+      ) : (
+        <ul className="divide-y divide-border text-sm wrap-anywhere">
+          {view.rows.map((row) => (
+            <Row key={row.name} row={row} />
+          ))}
+        </ul>
+      )}
     </Panel>
   )
+}
+
+function Summary({ children }: { children: string }) {
+  return <p className="text-xs text-muted">{children}</p>
 }
 
 function Row({ row }: { row: TestRow }) {

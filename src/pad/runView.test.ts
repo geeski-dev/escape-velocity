@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { CompileError, RunEvent } from '../runner/runner'
 import { log } from '../runner/testHelpers'
-import { afterEvent, hasNotedMessage, NO_RUN, RUN_PRESSED, type TestOutputView } from './runView'
+import {
+  afterEvent,
+  consoleErrorSummary,
+  hasNotedMessage,
+  NO_RUN,
+  RUN_PRESSED,
+  type TestOutputView,
+} from './runView'
 
 const STARTED: RunEvent = { type: 'started' }
 const LOADED: RunEvent = { type: 'loaded' }
@@ -63,7 +70,7 @@ describe('the status', () => {
 describe('the test output panel', () => {
   const testOutputAfter = (...events: RunEvent[]) => viewAfter(...events).testOutput
 
-  const message = (text: string) => ({ type: 'message', text })
+  const message = (text: string, summary = '') => ({ type: 'message', text, summary })
 
   const THREE_TESTS: RunEvent[] = [
     STARTED,
@@ -135,8 +142,8 @@ describe('the test output panel', () => {
       'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       [STARTED, STOPPED],
     ],
-  ])('says why the tests did not run when %s', (_, text, events) => {
-    expect(testOutputAfter(...events)).toEqual(message(text))
+  ])('says why the tests did not run when %s, with the summary "Did not run"', (_, text, events) => {
+    expect(testOutputAfter(...events)).toEqual(message(text, 'Did not run'))
   })
 
   it('lists the tests in plan order once the plan arrives, with no labels yet', () => {
@@ -308,5 +315,33 @@ describe('the console', () => {
 
   it('shows nothing for a test that reports', () => {
     expect(consoleAfter(PLAN, { type: 'test', name: 'adds', result: 'passed' })).toEqual([])
+  })
+})
+
+describe("the summary of the console's errors", () => {
+  const summaryAfter = (...events: RunEvent[]) => consoleErrorSummary(consoleAfter(...events))
+
+  const logged = (level: 'warn' | 'error', text: string, testName: string | null = null) =>
+    ({ type: 'console', level, text, testName }) satisfies RunEvent
+
+  const compileError = (text: string): CompileError => ({ file: 'solution.ts', position: null, text })
+
+  it.each<[string, string, RunEvent[]]>([
+    ['', 'the console is empty', []],
+    ['', 'no entry is an error', [STARTED, log('one'), logged('warn', 'two')]],
+    ['1 error', 'the code did not compile', [{ type: 'compile error', errors: [compileError('a')] }]],
+    [
+      '2 errors',
+      'the code did not compile, for two reasons',
+      [{ type: 'compile error', errors: [compileError('a'), compileError('b')] }],
+    ],
+    ['1 error', 'the file threw while loading', [STARTED, log('before'), LOAD_ERROR]],
+    [
+      '3 errors',
+      'errors are in more than one group',
+      [PLAN, logged('error', 'a', 'adds'), log('b', 'adds'), UNCAUGHT, logged('error', 'c', 'adds')],
+    ],
+  ])('is "%s" when %s', (summary, _, events) => {
+    expect(summaryAfter(...events)).toBe(summary)
   })
 })

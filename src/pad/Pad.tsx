@@ -13,7 +13,13 @@ import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
-import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
+import {
+  afterEvent,
+  consoleErrorSummary,
+  NO_RUN,
+  RUN_PRESSED,
+  type RunStatus,
+} from './runView'
 import { TestOutputPanel } from './TestOutputPanel'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
@@ -48,6 +54,7 @@ export function Pad({ runner }: { runner: Runner }) {
   const [view, setView] = useState(NO_RUN)
   const currentRun = useRef<RunHandle | null>(null)
   const canRun = compiler.status === 'ready'
+  const consoleErrors = consoleErrorSummary(view.consoleGroups)
 
   useEffect(() => {
     let mounted = true
@@ -122,7 +129,7 @@ export function Pad({ runner }: { runner: Runner }) {
         <div className="flex min-h-0 flex-1 gap-3 @min-[1200px]:grid @min-[1200px]:grid-cols-[22%_minmax(0,1fr)_30%] @min-[1200px]:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
           <ProblemPanel
             manifest={PROBLEM.manifest}
-            className="@max-[1200px]:w-[22%] @max-[1200px]:min-w-[220px] @max-[1200px]:shrink-0 @min-[1200px]:col-start-1 @min-[1200px]:row-span-full"
+            className="@max-[1200px]:shrink-0 @max-[1200px]:not-data-collapsed:w-[22%] @max-[1200px]:not-data-collapsed:min-w-[220px] @min-[1200px]:col-start-1 @min-[1200px]:row-span-full"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3 @min-[1200px]:contents">
             <CodeEditor
@@ -134,6 +141,9 @@ export function Pad({ runner }: { runner: Runner }) {
             />
             <Panel
               title="Console"
+              collapses="down"
+              // Compile and load errors show nowhere else, so a collapsed console says it has some.
+              whenCollapsed={consoleErrors && <p className="text-xs text-fail">{consoleErrors}</p>}
               aside={
                 <button
                   type="button"
@@ -143,7 +153,7 @@ export function Pad({ runner }: { runner: Runner }) {
                   Clear
                 </button>
               }
-              className="@max-[1200px]:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-1"
+              className="@max-[1200px]:not-data-collapsed:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-1"
             >
               <div
                 role="log"
@@ -171,7 +181,7 @@ export function Pad({ runner }: { runner: Runner }) {
             </Panel>
             <TestOutputPanel
               view={view.testOutput}
-              className="@max-[1200px]:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-2"
+              className="@max-[1200px]:not-data-collapsed:h-1/5 @min-[1200px]:col-start-3 @min-[1200px]:row-start-2"
             />
           </div>
         </div>

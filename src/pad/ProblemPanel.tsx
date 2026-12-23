@@ -14,7 +14,7 @@ export function ProblemPanel({ manifest, className }: ProblemPanelProps) {
   const { id, title, difficulty, target, window: windowMinutes } = manifest
   const { prompt, contract, contractNotes, core } = manifest
   return (
-    <Panel title="Problem" className={className}>
+    <Panel title="Problem" collapses="left" className={className}>
       <div className="flex flex-col gap-4 p-3 text-sm wrap-anywhere">
         <div>
           <p className="font-code text-xs text-muted">{id}</p>

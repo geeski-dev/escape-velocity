@@ -43,8 +43,11 @@ export interface TestRow {
 
 /** What the test output panel shows. */
 export type TestOutputView =
-  /** Why there are no rows. Empty while the Run hasn't got as far as its tests. */
-  | { type: 'message'; text: string }
+  /**
+   * Why there are no rows. Empty while the Run hasn't got as far as its tests. The summary is
+   * "Did not run" when the tests did not, and empty otherwise.
+   */
+  | { type: 'message'; text: string; summary: string }
   /** The rows are in the plan's order. The summary reads "5 of 8 passed". */
   | { type: 'results'; summary: string; rows: TestRow[] }
 
@@ -58,14 +61,14 @@ export interface RunView {
 /** Before the first Run. */
 export const NO_RUN: RunView = {
   status: 'idle',
-  testOutput: { type: 'message', text: 'Run to see results' },
+  testOutput: { type: 'message', text: 'Run to see results', summary: '' },
   consoleGroups: [],
 }
 
 /** From the moment Run is pressed until the Run's first event. */
 export const RUN_PRESSED: RunView = {
   status: 'loading',
-  testOutput: { type: 'message', text: '' },
+  testOutput: { type: 'message', text: '', summary: '' },
   consoleGroups: [],
 }
 
@@ -118,7 +121,7 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
 }
 
 function didNotRun(reason: string): TestOutputView {
-  return { type: 'message', text: `Tests did not run: ${reason}` }
+  return { type: 'message', text: `Tests did not run: ${reason}`, summary: 'Did not run' }
 }
 
 function results(rows: TestRow[]): TestOutputView {
@@ -152,6 +155,18 @@ function reportedRow(event: TestEvent): TestRow {
  */
 export function hasNotedMessage({ message, detail, error }: TestRow): boolean {
   return message !== null && error === null && detail !== null
+}
+
+/**
+ * How many error entries the console holds, as "1 error" or "3 errors". Empty when it holds
+ * none. A collapsed console shows it, so that it can't hide a compile or load error.
+ */
+export function consoleErrorSummary(groups: ConsoleGroup[]): string {
+  const errors = groups
+    .flatMap(({ entries }) => entries)
+    .filter((entry) => entry.level === 'error').length
+  if (errors === 0) return ''
+  return errors === 1 ? '1 error' : `${errors} errors`
 }
 
 /** At the cutoff: tests run in order, so the first without a result is the one that was stopped. */
