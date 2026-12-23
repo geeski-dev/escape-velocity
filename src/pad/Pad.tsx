@@ -9,7 +9,7 @@ import {
   type Runner,
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
-import { readDraft, saveDraft } from './draftStore'
+import { readDraft, removeDraft, saveDraft } from './draftStore'
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
@@ -150,6 +150,8 @@ export function Pad({ runner }: { runner: Runner }) {
                 code.current = edited
                 setStorageWorks(saveDraft(PROBLEM.manifest.id, edited))
               }}
+              starter={PROBLEM.starter}
+              onReset={() => setStorageWorks(removeDraft(PROBLEM.manifest.id))}
               className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />
             <Panel

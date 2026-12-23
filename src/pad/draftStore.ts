@@ -21,6 +21,11 @@ export function saveDraft(problemId: string, code: string): boolean {
   return succeeds(() => localStorage.setItem(keyOf(problemId), code))
 }
 
+/** Returns whether the draft is gone. */
+export function removeDraft(problemId: string): boolean {
+  return succeeds(() => localStorage.removeItem(keyOf(problemId)))
+}
+
 /** Makes the change, and returns whether it went through without throwing. */
 function succeeds(change: () => void) {
   try {

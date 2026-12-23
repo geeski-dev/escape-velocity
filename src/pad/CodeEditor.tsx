@@ -1,6 +1,8 @@
-import Editor from '@monaco-editor/react'
+import { useState } from 'react'
+import Editor, { type OnMount } from '@monaco-editor/react'
 import './monaco'
 import { Panel } from './Panel'
+import { ResetButton } from './ResetButton'
 
 /** Suggestions and hover information are on by default. */
 const OPTIONS = {
@@ -11,24 +13,59 @@ const OPTIONS = {
   fixedOverflowWidgets: true,
 }
 
+type MonacoEditor = Parameters<OnMount>[0]
+
 interface CodeEditorProps {
   /** The code the editor opens with. A later change to this prop does nothing. */
   initialCode: string
+  /** Called with every edit, a reset included. */
   onChange: (code: string) => void
+  /** What "Reset to starter" puts in the editor. */
+  starter: string
+  /** Called after a reset has replaced the code, so after its `onChange`. */
+  onReset: () => void
   /** Where the pad's layout puts the panel, and how big. */
   className?: string
 }
 
 /** The pad's editor: one file, `solution.ts`. */
-export function CodeEditor({ initialCode, onChange, className }: CodeEditorProps) {
+export function CodeEditor({
+  initialCode,
+  onChange,
+  starter,
+  onReset,
+  className,
+}: CodeEditorProps) {
+  /** Null until Monaco has loaded. */
+  const [editor, setEditor] = useState<MonacoEditor | null>(null)
+
+  function reset() {
+    const wholeFile = editor?.getModel()?.getFullModelRange()
+    if (!editor || !wholeFile) return
+    // An edit and not `setValue`, which would clear the undo history. The stops on each side
+    // make it one undo step of its own, apart from what was typed before and after.
+    editor.pushUndoStop()
+    editor.executeEdits('reset', [{ range: wholeFile, text: starter }])
+    editor.pushUndoStop()
+    onReset()
+    // So that Cmd+Z works at once.
+    editor.focus()
+  }
+
   return (
-    <Panel title="solution.ts" isFileName className={className}>
+    <Panel
+      title="solution.ts"
+      isFileName
+      aside={<ResetButton disabled={editor === null} onConfirm={reset} />}
+      className={className}
+    >
       <Editor
         defaultPath="file:///solution.ts"
         defaultLanguage="typescript"
         defaultValue={initialCode}
         theme="vs-dark"
         options={OPTIONS}
+        onMount={(mounted) => setEditor(mounted)}
         onChange={(code) => onChange(code ?? '')}
       />
     </Panel>

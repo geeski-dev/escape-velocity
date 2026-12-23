@@ -20,7 +20,7 @@ import {
   unmountPad,
 } from './testHelpers'
 
-// The user's draft: kept in the browser's storage, restored on return.
+// The user's draft: kept in the browser's storage, restored on return, dropped by a Reset.
 // Every test drives the pad, so a pad that never calls the draft store fails here.
 
 setUpPadTests()
@@ -29,6 +29,11 @@ setUpPadTests()
 const DRAFT_KEY = 'escape-velocity:draft:JSU-1'
 
 const savedDraft = () => localStorage.getItem(DRAFT_KEY)
+
+const resetButton = () => editorPanel().getByRole('button', { name: 'Reset to starter' })
+const dialog = () => page.getByRole('dialog', { name: 'Reset to starter?' })
+/** A button in the dialog that "Reset to starter" opens. */
+const answer = (name: string) => dialog().getByRole('button', { name })
 
 describe('the smoke test', () => {
   it('fails all eight tests on the starter, then passes all eight on a draft of the reference solution', async () => {
@@ -84,6 +89,70 @@ describe('the draft', () => {
   })
 })
 
+describe('Reset to starter', () => {
+  /** Mounts a pad with a draft of the user's in it, and presses "Reset to starter". */
+  async function padAskingToReset() {
+    localStorage.setItem(DRAFT_KEY, 'const mine = 1')
+    await padReadyToRun()
+    await resetButton().click()
+  }
+
+  it('asks inside the page first, and changes nothing until it is answered', async () => {
+    await padAskingToReset()
+
+    await expect.element(dialog()).toBeVisible()
+    expect(editorText()).toBe('const mine = 1')
+    expect(savedDraft()).toBe('const mine = 1')
+  })
+
+  it('puts the starter in the editor and removes the draft once confirmed', async () => {
+    await padAskingToReset()
+
+    await answer('Reset').click()
+
+    await expect.element(dialog()).not.toBeInTheDocument()
+    expect(editorText()).toBe(jsu1.starter)
+    expect(savedDraft()).toBeNull()
+  })
+
+  it('makes the next Run run the starter', async () => {
+    await padAskingToReset()
+    await answer('Reset').click()
+
+    press('Run')
+
+    // The starter exports `debounce` and the draft did not, so only the starter gets this far.
+    await expect.element(testOutputLine('0 of 8 passed')).toBeVisible()
+  })
+
+  it('is undone by Cmd+Z, which brings the code back and saves it as the draft again', async () => {
+    localStorage.setItem(DRAFT_KEY, 'const mine = 1')
+    await padReadyToRun()
+    // An edit just before the Reset, which the undo must not take back as well.
+    await editorPanel().getByText('mine').click()
+    await userEvent.keyboard('{End}2')
+    await resetButton().click()
+    await answer('Reset').click()
+    expect(editorText()).toBe(jsu1.starter)
+
+    // With no click first: the Reset leaves the focus in the editor.
+    await userEvent.keyboard('{Meta>}z{/Meta}')
+
+    expect(editorText()).toBe('const mine = 12')
+    expect(savedDraft()).toBe('const mine = 12')
+  })
+
+  it('changes nothing when cancelled', async () => {
+    await padAskingToReset()
+
+    await answer('Cancel').click()
+
+    await expect.element(dialog()).not.toBeInTheDocument()
+    expect(editorText()).toBe('const mine = 1')
+    expect(savedDraft()).toBe('const mine = 1')
+  })
+})
+
 describe('storage that fails', () => {
   // Monaco has alerts of its own, outside the pad.
   const notice = () => page.getByRole('main').getByRole('alert')
@@ -112,6 +181,18 @@ describe('storage that fails', () => {
     press('Run')
     await expect.poll(testRows).toEqual(ALL_PASSED)
     expect(consoleLines()).toEqual(['still runs'])
+  })
+
+  it('does not stop a Reset', async () => {
+    blockStorage()
+    await padReadyToRun()
+    await fillEditor('const mine = 1')
+
+    await resetButton().click()
+    await answer('Reset').click()
+
+    expect(editorText()).toBe(jsu1.starter)
+    expect(notice().element()).toBeVisible()
   })
 
   it('shows the notice once it is full, and takes it away when a save works again', async () => {
