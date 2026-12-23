@@ -1,9 +1,9 @@
 /**
- * The Run view: turns the runner's events into what the pad shows of a Run.
- * Ticket 09 adds the tests panel to it.
+ * The Run view: turns the runner's events into what the pad shows of a Run, in
+ * its status line, tests panel and console (spec, "What the panels show").
  */
 import { errorLine } from '../runner/runError'
-import type { CompileError, ConsoleLevel, RunEvent, TestEvent } from '../runner/runner'
+import type { CompileError, ConsoleLevel, RunError, RunEvent, TestEvent } from '../runner/runner'
 
 export type RunStatus =
   | 'idle'
@@ -19,49 +19,149 @@ export interface ConsoleEntry {
   text: string
 }
 
-export interface RunView {
-  status: RunStatus
+/** Entries that arrived one after another, all logged during the same test or all during none. */
+export interface ConsoleGroup {
+  /** The test they were logged during, shown as their heading. Null for ungrouped entries. */
+  testName: string | null
   entries: ConsoleEntry[]
 }
 
+export type TestLabel = 'passed' | 'failed' | 'timed out' | 'not run'
+
+/** One hidden test, as a row of the tests panel. */
+export interface TestRow {
+  name: string
+  /** Null until the test has a result or the cutoff has come. */
+  label: TestLabel | null
+  /** Why it failed. Null unless it did. */
+  message: string | null
+  /** A failed assertion's expected and actual values. */
+  detail: string | null
+}
+
+/** What the tests panel shows. */
+export type TestsView =
+  /** Why there are no rows. Empty while the Run hasn't got as far as its tests. */
+  | { type: 'message'; text: string }
+  /** The rows are in the plan's order. The summary reads "5 of 8 passed". */
+  | { type: 'results'; summary: string; rows: TestRow[] }
+
+export interface RunView {
+  status: RunStatus
+  tests: TestsView
+  /** In the order the entries arrived. A test that logs again after an ungrouped entry has a second group. */
+  consoleGroups: ConsoleGroup[]
+}
+
 /** Before the first Run. */
-export const NO_RUN: RunView = { status: 'idle', entries: [] }
+export const NO_RUN: RunView = {
+  status: 'idle',
+  tests: { type: 'message', text: 'Run to see results' },
+  consoleGroups: [],
+}
 
 /** From the moment Run is pressed until the Run's first event. */
-export const RUN_PRESSED: RunView = { status: 'loading', entries: [] }
+export const RUN_PRESSED: RunView = {
+  status: 'loading',
+  tests: { type: 'message', text: '' },
+  consoleGroups: [],
+}
 
 /** What the pad shows once a Run's event has arrived. */
 export function afterEvent(view: RunView, event: RunEvent): RunView {
-  const { status, entries } = view
   switch (event.type) {
     case 'compile error':
-      return {
-        status: 'didNotCompile',
-        entries: [...entries, ...event.errors.map(compileErrorEntry)],
-      }
+      return withEntries(
+        { ...view, status: 'didNotCompile', tests: didNotRun('your code did not compile.') },
+        null,
+        event.errors.map(compileErrorEntry),
+      )
     case 'console':
-      return { status, entries: [...entries, { level: event.level, text: event.text }] }
-    case 'uncaught':
-      return { status, entries: [...entries, { level: 'error', text: errorLine(event.error) }] }
+      return withEntries(view, event.testName, [{ level: event.level, text: event.text }])
     case 'load error':
       // Live after a throw too: the sandbox outlives it, so timers the file had already set still report.
-      return {
-        status: 'live',
-        entries: [...entries, { level: 'error', text: errorLine(event.error) }],
-      }
+      return withEntries(
+        { ...view, status: 'live', tests: didNotRun('your file threw an error while loading.') },
+        null,
+        [errorEntry(event.error)],
+      )
     case 'loaded':
-      return { status: 'testing', entries }
+      return { ...view, status: 'testing' }
+    case 'plan':
+      return { ...view, tests: results(event.tests.map((name) => testRow(name, null))) }
     case 'test':
-      return { status, entries: [...entries, testEntry(event)] }
+      return {
+        ...view,
+        tests: withRows(view.tests, (rows) =>
+          rows.map((row) => (row.name === event.name ? reportedRow(event) : row)),
+        ),
+      }
+    case 'uncaught':
+      return withEntries(view, null, [errorEntry(event.error)])
     case 'tests done':
-      return { status: 'live', entries }
+      return { ...view, status: 'live' }
     case 'stopped':
       // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
-      return { status: status === 'loading' ? 'stoppedWhileLoading' : 'stopped', entries }
+      if (view.status === 'loading') {
+        return {
+          ...view,
+          status: 'stoppedWhileLoading',
+          tests: didNotRun('your file did not finish loading before the sandbox was stopped.'),
+        }
+      }
+      return { ...view, status: 'stopped', tests: withRows(view.tests, labelUnfinished) }
     case 'started':
-    case 'plan':
       return view
   }
+}
+
+function didNotRun(reason: string): TestsView {
+  return { type: 'message', text: `Tests did not run: ${reason}` }
+}
+
+function results(rows: TestRow[]): TestsView {
+  const passed = rows.filter((row) => row.label === 'passed').length
+  return { type: 'results', summary: `${passed} of ${rows.length} passed`, rows }
+}
+
+/** The panel with its rows changed. A panel that shows a message has none to change. */
+function withRows(panel: TestsView, change: (rows: TestRow[]) => TestRow[]): TestsView {
+  return panel.type === 'results' ? results(change(panel.rows)) : panel
+}
+
+function testRow(name: string, label: TestLabel | null): TestRow {
+  return { name, label, message: null, detail: null }
+}
+
+function reportedRow(event: TestEvent): TestRow {
+  if (event.result === 'passed') return testRow(event.name, 'passed')
+  const { name, message, detail } = event
+  return { name, label: 'failed', message, detail }
+}
+
+/** At the cutoff: tests run in order, so the first without a result is the one that was stopped. */
+function labelUnfinished(rows: TestRow[]): TestRow[] {
+  const stoppedAt = rows.findIndex((row) => row.label === null)
+  return rows.map((row, index) =>
+    row.label === null ? testRow(row.name, index === stoppedAt ? 'timed out' : 'not run') : row,
+  )
+}
+
+/**
+ * The view with entries added to the end of its console. They join the last
+ * group if it is the same test's, or if both they and it belong to no test.
+ */
+function withEntries(view: RunView, testName: string | null, added: ConsoleEntry[]): RunView {
+  const last = view.consoleGroups.at(-1)
+  if (last?.testName !== testName) {
+    return { ...view, consoleGroups: [...view.consoleGroups, { testName, entries: added }] }
+  }
+  const grown = { testName, entries: [...last.entries, ...added] }
+  return { ...view, consoleGroups: [...view.consoleGroups.slice(0, -1), grown] }
+}
+
+function errorEntry(error: RunError): ConsoleEntry {
+  return { level: 'error', text: errorLine(error) }
 }
 
 /**
@@ -71,11 +171,4 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
 function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry {
   const place = file && position ? `${file}:${position.line}:${position.column}` : file
   return { level: 'error', text: place ? `${place}: ${text}` : text }
-}
-
-/** Temporary, until the tests panel lands (ticket 09): one test's result as one plain line. */
-function testEntry(event: TestEvent): ConsoleEntry {
-  if (event.result === 'passed') return { level: 'log', text: `passed: ${event.name}` }
-  const detail = event.detail ? ` (${event.detail})` : ''
-  return { level: 'log', text: `failed: ${event.name} — ${event.message}${detail}` }
 }

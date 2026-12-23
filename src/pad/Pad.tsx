@@ -8,7 +8,9 @@ import {
   type RunHandle,
   type Runner,
 } from '../runner/runner'
+import { Panel } from './Panel'
 import { afterEvent, NO_RUN, RUN_PRESSED, type RunStatus } from './runView'
+import { TestsPanel } from './TestsPanel'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
 
@@ -90,29 +92,43 @@ export function Pad({ runner }: { runner: Runner }) {
           onChange={(event) => setCode(event.target.value)}
           className="resize-none rounded border border-border bg-panel p-3 font-code text-sm outline-none focus:border-accent"
         />
-        <section className="flex min-h-0 flex-col rounded border border-border bg-panel">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <h2 className="text-xs tracking-wide text-muted uppercase">Console</h2>
-            <button
-              type="button"
-              onClick={() => setView((shown) => ({ ...shown, entries: [] }))}
-              className="text-xs text-muted hover:text-accent"
-            >
-              Clear
-            </button>
-          </div>
-          <div
-            role="log"
-            aria-label="Console"
-            className="min-h-0 flex-1 overflow-auto p-3 font-code text-sm whitespace-pre-wrap"
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <TestsPanel view={view.tests} />
+          <Panel
+            title="Console"
+            aside={
+              <button
+                type="button"
+                onClick={() => setView((shown) => ({ ...shown, consoleGroups: [] }))}
+                className="text-xs text-muted hover:text-accent"
+              >
+                Clear
+              </button>
+            }
           >
-            {view.entries.map((entry, index) => (
-              <div key={index} className={LEVEL_COLOUR[entry.level]}>
-                {entry.text}
-              </div>
-            ))}
-          </div>
-        </section>
+            <div
+              role="log"
+              aria-label="Console"
+              className="p-3 font-code text-sm wrap-anywhere whitespace-pre-wrap"
+            >
+              {view.consoleGroups.map(({ testName, entries }, index) => (
+                <div
+                  key={index}
+                  className={testName === null ? '' : 'my-2 border-l border-border pl-3'}
+                >
+                  {testName !== null && (
+                    <h3 className="font-ui text-xs text-muted">{testName}</h3>
+                  )}
+                  {entries.map((entry, entryIndex) => (
+                    <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>
+                      {entry.text}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
       </div>
     </main>
   )
