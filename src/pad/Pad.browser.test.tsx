@@ -8,6 +8,7 @@ import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
 import { wait } from '../runner/testHelpers'
+import { monaco } from './monaco'
 import { Pad } from './Pad'
 
 const runner = createRunner()
@@ -21,7 +22,7 @@ const quickRunner: Runner = {
   run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
 }
 
-// The pad runs its text box against JSU-1. Most tests here start from `referenceSolution`,
+// The pad runs its editor against JSU-1. Most tests here start from `referenceSolution`,
 // so that all its hidden tests pass.
 
 /** JSU-1's rows in the tests panel when every hidden test passes. */
@@ -29,13 +30,16 @@ const ALL_PASSED = TEST_NAMES.map((name) => [name, 'passed'])
 
 let root: Root | undefined
 let container: HTMLElement | undefined
+/** Renders the mounted pad again as it is. */
+let renderPad = () => {}
 
 /** Mounts the pad and returns once its first render is in the document. */
 function mountPad(padRunner = runner) {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  flushSync(() => root?.render(<Pad runner={padRunner} />))
+  renderPad = () => flushSync(() => root?.render(<Pad runner={padRunner} />))
+  renderPad()
 }
 
 function unmountPad() {
@@ -47,7 +51,9 @@ function unmountPad() {
 
 afterEach(unmountPad)
 
-const codeBox = () => page.getByRole('textbox', { name: 'Code' })
+/** The element Monaco takes typing from. It has focus when the editor does. */
+const editorInput = () => page.getByRole('textbox', { name: 'Code' })
+const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
 const runButton = () => page.getByRole('button', { name: 'Run' })
 const status = () => page.getByRole('status')
 const padConsole = () => page.getByRole('log', { name: 'Console' })
@@ -87,10 +93,28 @@ function themeColour(className: string) {
   return colour
 }
 
-/** Types code into a mounted pad and waits until it can run. */
+/** The mounted pad's editor, through Monaco's own API. */
+const mountedEditor = () => monaco.editor.getEditors()[0]
+
+const editorText = () => mountedEditor().getValue()
+
+/**
+ * Replaces what is in a mounted pad's editor, in one edit. It goes through Monaco's API
+ * because typed code would set off the editor's own help, such as closing brackets.
+ */
+async function fillEditor(code: string) {
+  // Not `toBeVisible`: the element Monaco takes its input from can have no width.
+  await expect.element(editorInput()).toBeInTheDocument()
+  // The editor's React wrapper starts listening for edits in an effect that runs just after
+  // the editor appears. Rendering again runs any effect still waiting, so this edit is heard.
+  renderPad()
+  mountedEditor().setValue(code)
+}
+
+/** Mounts a pad with code in its editor and waits until it can run. */
 async function padWithCode(code: string, padRunner = runner) {
   mountPad(padRunner)
-  await userEvent.fill(codeBox(), code)
+  await fillEditor(code)
   await expect.element(runButton()).toBeEnabled()
 }
 
@@ -101,10 +125,12 @@ function press(name: string) {
 }
 
 describe('the pad shell', () => {
-  it('shows a text box, a Run control, a tests panel and a console area', async () => {
+  it('shows an editor labelled solution.ts, a Run control, a tests panel and a console area', async () => {
     mountPad()
 
-    await expect.element(codeBox()).toBeVisible()
+    await expect.element(editorPanel()).toBeVisible()
+    await expect.element(editorPanel().getByText('solution.ts', { exact: true })).toBeVisible()
+    await expect.element(editorPanel().getByRole('textbox', { name: 'Code' })).toBeInTheDocument()
     await expect.element(runButton()).toBeVisible()
     await expect.element(testsPanel()).toBeVisible()
     await expect.element(padConsole()).toBeVisible()
@@ -125,8 +151,7 @@ describe('the Run control', () => {
 describe('a Run', () => {
   it('prints what the code logs and says when the tests are done', async () => {
     mountPad()
-    await userEvent.fill(
-      codeBox(),
+    await fillEditor(
       `${referenceSolution}
        console.log('hello from the pad'); setTimeout(() => console.log('and later'), 30)`,
     )
@@ -177,8 +202,7 @@ describe('a Run', () => {
     await expect.poll(consoleLines).toContain('tick')
     await expect.poll(testRows).toEqual(ALL_PASSED)
 
-    await userEvent.fill(
-      codeBox(),
+    await fillEditor(
       `${referenceSolution}\nsetTimeout(() => console.log('second Run'), 40)`,
     )
     press('Run')
@@ -202,11 +226,111 @@ describe('a Run', () => {
   })
 })
 
+describe('code typed into the editor', () => {
+  it('is what the next Run runs', async () => {
+    // Real clicks and key presses only, with no call to Monaco's API: the pad has to hear the
+    // edit the way it hears the user's.
+    mountPad()
+    await expect.element(runButton()).toBeEnabled()
+    // Puts the cursor in the starter's first line. The keys then open an empty line above it.
+    await editorPanel().getByText('debounce').click()
+    await expect.element(editorInput()).toHaveFocus()
+    await userEvent.keyboard('{Home}{Enter}{ArrowUp}')
+
+    await userEvent.keyboard(`console.log('typed by hand')`)
+    await runButton().click()
+
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(consoleLines()).toEqual(['typed by hand'])
+  })
+})
+
+describe('the Run shortcut', () => {
+  const SHORTCUTS = [
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+  ]
+
+  it.each(SHORTCUTS)('%s in the editor starts a Run and leaves the text alone', async (_, keys) => {
+    mountPad()
+    await expect.element(runButton()).toBeEnabled()
+    await editorPanel().getByText('debounce').click()
+    await expect.element(editorInput()).toHaveFocus()
+
+    await userEvent.keyboard(keys)
+
+    // Shows once every test has reported; the count of passed tests shows before that.
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(testsPanelLine('0 of 8 passed').element()).toBeVisible()
+    expect(testRows().map(([name, label]) => [name, label])).toEqual(
+      TEST_NAMES.map((name) => [name, 'failed']),
+    )
+    expect(editorText()).toBe(jsu1.starter)
+  })
+
+  it.each(SHORTCUTS)('%s starts a Run when nothing has focus', async (_, keys) => {
+    await padWithCode(referenceSolution)
+    expect(document.activeElement).toBe(document.body)
+
+    await userEvent.keyboard(keys)
+
+    await expect.poll(testRows).toEqual(ALL_PASSED)
+  })
+
+  it('starts one Run when the keys are held down on a focused Run button', async () => {
+    // Counted, because the pad shows only the last Run: an extra one would be discarded unseen.
+    let runs = 0
+    await padWithCode(referenceSolution, {
+      prepare: () => runner.prepare(),
+      run: (input, listener) => {
+        runs += 1
+        return runner.run(input, listener)
+      },
+    })
+    ;(runButton().element() as HTMLButtonElement).focus()
+
+    await userEvent.keyboard('{Control>}{Enter>3/}{/Control}')
+
+    await expect.poll(testRows).toEqual(ALL_PASSED)
+    expect(runs).toBe(1)
+  })
+
+  it('does nothing until the compiler is ready, not even in the editor', async () => {
+    mountPad({ ...runner, prepare: () => new Promise(() => {}) })
+    await editorPanel().getByText('debounce').click()
+    await expect.element(editorInput()).toHaveFocus()
+
+    await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
+
+    expect(testsPanelLine('Run to see results').element()).toBeVisible()
+    expect(status().element().textContent).toBe('')
+    expect(editorText()).toBe(jsu1.starter)
+  })
+})
+
+describe('type errors in the editor', () => {
+  it('are underlined under strict checking as the user types, and do not block Run', async () => {
+    await padWithCode(`${referenceSolution}\n`)
+    const editor = mountedEditor()
+    editor.setPosition({ lineNumber: editor.getModel()!.getLineCount(), column: 1 })
+    editor.focus()
+    // An error only under strict checking: `x` has no type. It is the file's one error.
+    await userEvent.keyboard('const same = x => x')
+
+    await expect
+      .poll(() => document.querySelectorAll('.squiggly-error').length, { timeout: 5000 })
+      .toBe(1)
+    press('Run')
+    await expect.poll(testRows).toEqual(ALL_PASSED)
+  })
+})
+
 describe('JSU-1 in the pad', () => {
-  it('opens with the starter in the text box', () => {
+  it('opens with the starter in the editor', async () => {
     mountPad()
 
-    expect(codeBox().element()).toHaveValue(jsu1.starter)
+    await expect.element(editorInput()).toBeInTheDocument()
+    expect(editorText()).toBe(jsu1.starter)
   })
 
   it('shows eight failed rows and "0 of 8 passed" when the starter is run', async () => {
