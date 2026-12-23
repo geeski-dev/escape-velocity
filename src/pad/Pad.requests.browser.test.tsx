@@ -10,9 +10,10 @@ import { Pad } from './Pad'
 it('makes every request to its own origin, from mounting the pad through a finished Run', async () => {
   const requested: string[] = []
   // An observer and not `getEntriesByType`, whose buffer drops entries once it is full.
-  const observer = new PerformanceObserver((list) => {
-    requested.push(...list.getEntries().map((entry) => entry.name))
-  })
+  const record = (entries: PerformanceEntryList) => {
+    requested.push(...entries.map((entry) => entry.name))
+  }
+  const observer = new PerformanceObserver((list) => record(list.getEntries()))
   observer.observe({ type: 'resource' })
 
   const container = document.createElement('div')
@@ -32,6 +33,9 @@ it('makes every request to its own origin, from mounting the pad through a finis
   } finally {
     root.unmount()
     container.remove()
+    // The observer is told of requests a little after they happen. Disconnecting drops the
+    // ones it has not been told of yet, so read those first.
+    record(observer.takeRecords())
     observer.disconnect()
   }
 
