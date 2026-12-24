@@ -160,6 +160,20 @@ describe("a user's file that lacks the export the hidden test imports", () => {
     ])
   })
 
+  it('gives only its own compile error, and not the missing export, when it also fails to build', async () => {
+    const errors = await compileErrors('const ok = 1\nconst broken = = 2\n', oneTestProblem)
+
+    // The text is esbuild's own, as esbuild-wasm 0.28.2 gives it for this code.
+    expect(errors).toEqual([
+      {
+        file: 'solution.ts',
+        position: { line: 2, column: 16 },
+        text: 'Unexpected "="',
+        missingExport: false,
+      },
+    ])
+  })
+
   it('names every export that is missing, whatever its name', async () => {
     const importsTwo: RunProblem = {
       ...NO_TESTS,
