@@ -39,6 +39,22 @@ export function frameAt(code: string, marker: string): Frame {
   return { file: USER_FILE, line: before.length, column: before.at(-1)!.length + 1 }
 }
 
+/**
+ * Code that defines `getStuck()`, for the top of a file that gets stuck. Calling it
+ * loops until 1.5 s after the file loaded, at least a second past the cutoffs its tests
+ * run under, so to a Run it is a loop that never ends. It does end, because Chromium
+ * keeps a removed sandbox's process for about 10 s, and an endless loop would keep a
+ * core busy all that time (ticket 15, Notes, "The stuck-sandbox leak").
+ *
+ * The clock is saved as the file loads: inside a hidden test `performance.now` can be
+ * the fake one, which stands still while the loop runs.
+ */
+export const DEFINE_GET_STUCK = `
+  const realNow = performance.now.bind(performance)
+  const stuckUntil = realNow() + 1_500
+  function getStuck() { while (realNow() < stuckUntil) {} }
+`
+
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** After one of these, a Run of a problem has no results left to report. */

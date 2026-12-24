@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
-import { frameAt, wait } from '../runner/testHelpers'
+import { DEFINE_GET_STUCK, frameAt, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
   asShown,
@@ -37,6 +37,9 @@ import {
 
 // The pad runs its editor against JSU-1. Most tests here start from `referenceSolution`,
 // so that all its hidden tests pass.
+
+/** A file that loads, and whose `debounce` gets stuck when the first hidden test calls it. */
+const STUCK_DEBOUNCE = `${DEFINE_GET_STUCK}\nexport function debounce() { getStuck() }`
 
 setUpPadTests()
 
@@ -225,7 +228,7 @@ describe('a Run', () => {
 
   it('reads "Running…" while a test runs, after the file has loaded', async () => {
     // The test never finishes, so the Run stays in this state until the cutoff, 500 ms in.
-    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
+    await padWithCode(STUCK_DEBOUNCE, quickRunner)
 
     press('Run')
     await wait(250)
@@ -423,7 +426,7 @@ describe('the test output panel', () => {
   })
 
   it('lists the tests by name alone until they report', async () => {
-    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
+    await padWithCode(STUCK_DEBOUNCE, quickRunner)
 
     press('Run')
 
@@ -431,7 +434,7 @@ describe('the test output panel', () => {
   })
 
   it('labels the test the cutoff stopped "timed out" and the later ones "not run"', async () => {
-    await padWithCode(`export function debounce() { while (true) {} }`, quickRunner)
+    await padWithCode(STUCK_DEBOUNCE, quickRunner)
 
     press('Run')
 
@@ -625,7 +628,7 @@ describe('the cutoff', () => {
   })
 
   it('says the file did not finish loading when it was still loading', async () => {
-    await padWithCode(`${referenceSolution}\nwhile (true) {}`, quickRunner)
+    await padWithCode(`${referenceSolution}\n${DEFINE_GET_STUCK}\ngetStuck()`, quickRunner)
 
     press('Run')
 
@@ -638,6 +641,17 @@ describe('the cutoff', () => {
       ).element(),
     ).toBeVisible()
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  })
+
+  it('still shows a log made just before the file got stuck', async () => {
+    await padWithCode(`${referenceSolution}\n${DEFINE_GET_STUCK}\nconsole.log('before')\ngetStuck()`, quickRunner)
+
+    press('Run')
+
+    await expect
+      .element(status())
+      .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
+    expect(consoleLines()).toEqual(['before'])
   })
 })
 
