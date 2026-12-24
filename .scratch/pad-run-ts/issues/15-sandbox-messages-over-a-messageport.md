@@ -63,10 +63,23 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
     - Pad: "shows the message of a failed assertion, then its detail as a quieter line" (twice), "shows no detail when a test failed because code threw, and then where in the file it threw" (twice), "sit under that test's name, apart from the ones made during none" (once).
     - Runner: "can't come from another Run's sandbox, even with that Run's identifier" (twice), "before it has compiled means it never starts" (twice), "silences events its sandbox had already posted" (once).
   - **The check on the cause.** The four tests stayed skipped, and plain `node` processes spinning in a loop stood in for the extra stuck Runs, from 14 s to 24 s. With four: 2 of 2 green. With eight, which with the 7 stuck renderers is more than the 11 cores: 2 of 2 green. Each run took about 20 s.
-  - **So:** the suite fails with the four extra stuck Runs and passes without them, but the same or more load from other processes did not make it fail. What it is about the extra stuck Runs is not known.
+  - **So:** the suite fails with the four extra stuck Runs and passes without them, but the same or more load from other processes did not make it fail. The next entry has a mechanism that fits.
   - **Limits.** The stand-ins are not Chromium processes, and macOS may schedule them differently. The first two un-skipped runs had uneven sampling, so the renderer counts come from the other two, sampled better; those runs, and the stand-in runs, added a JSON reporter to `pnpm test`.
+- **Can a new sandbox land in a stuck one's process? Yes, when Chromium is at its renderer process limit (measured Dec 23 2026).** It then never starts, and its Run ends as if its own file were stuck. That this is what breaks the suite is not shown.
+  - **Method.** One stuck Run in the test browser (Chromium build 1260, headless), then a normal Run of JSU-1's reference solution in the same pad, at once after "stopped" or 12 s later. Five trials of each case, each in a fresh browser. The limit was forced with `--renderer-process-limit=1`; the switch is in this build. Chromium's own `navigation` trace gave the process each sandbox was put in.
+
+    | Limit | Normal Run started | Stuck renderer | Normal sandbox's process | Normal Run |
+    |---|---|---|---|---|
+    | 1 | at once | alive | reused, the stuck one's (5 of 5) | no "loaded" and no results; "Stopped after 5 s: your file did not finish loading" (5 of 5) |
+    | none | at once | alive | the spare, not the stuck one's (5 of 5) | 8 of 8 passed (5 of 5) |
+    | 1 | 12 s later | gone | a new one (5 of 5) | 8 of 8 passed (5 of 5) |
+    | none | 12 s later | gone | the spare (5 of 5) | 8 of 8 passed (5 of 5) |
+
+  - One pilot trial each with the limit at 2 and at 3, started at once, failed like the limit of 1. The process was not read from the trace for those.
+  - **Renderer counts from `ps`.** Limit 1, at once: 3 before, 3 after, and no new process during the Run. In the other cases one new process appeared. The counts alone don't prove sharing: Chromium keeps a spare renderer ready, so a sandbox can start in a process that was already there. The trace is the evidence.
 - **Not checked.**
-  - What makes the un-skipped suite fail. One guess, not tested: with many sandboxes alive, Chromium puts a new one in the process of a stuck one, where it can't start. In both timed runner failures the only event was "started", which the page emits, so nothing had arrived from the sandbox.
+  - Whether the suite itself puts a new sandbox in a stuck one's process. It fits: in both timed runner failures the only event was "started", which the page emits. But no suite run was traced. The number of renderers doesn't settle it, because more than 120 were alive in that stretch with the four tests skipped too, and those runs pass.
+  - What the limit is when none is set, and whether the pad in everyday use ever reaches it.
   - What ends the process after about 10 s, why removing the iframe doesn't, or any way to stop it sooner.
   - The old code in desktop Chrome, Chrome started by hand without Playwright, and pressing Run again before a stuck Run reaches the cutoff.
 - **Skipped until then.** Three runner tests (a log made just before the loop, and the two "a microtask that never ends" tests) and one pad test (a log made just before the file got stuck). Each was seen to fail on the old code on its assertion, and to pass on the new code when its own file ran.
