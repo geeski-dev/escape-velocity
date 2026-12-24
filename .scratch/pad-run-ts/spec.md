@@ -605,9 +605,10 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
 - The test output panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
 - In the test output panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
-- A raw stack can still show in the console in two cases. Found by ticket 13's code review, and each run through the console entry text module in Node 24.15 on Dec 23 2026:
+- A raw stack can still show in the console in three cases. Found by ticket 13's code reviews, and each run through the console entry text module in Node 24.15 on Dec 23 2026:
   - A nested Error that has an inspect method of its own, or whose class does (`Symbol.for('nodejs.util.inspect.custom')`). The module finds Errors through that method, and the Error's own comes first.
   - A nested Error with a null prototype, or one from another realm (made with `node:vm` for the check). Neither inherits from the sandbox's `Error.prototype`, which is where the module puts its method.
+  - An Error with a null prototype, or one from another realm (made with `node:vm` for the check), that is the call's only argument. `instanceof Error` is false for it, so the module doesn't take it for an Error logged alone, and it is formatted like the nested one above.
 - A nested Error that is frozen or sealed prints as its name and message alone, `{ err: [TypeError: x] }`, and loses the rest of what Node prints for it. Its stack can't be replaced, so the console entry text module prints it itself and the formatter never sees it. Found by ticket 13's second code review, and each run through the module in Node 24.15 on Dec 23 2026:
   - Its own properties: Node prints `[TypeError: x] { code: 'E_BROKEN' }`.
   - Its `cause`: Node prints `[Error: outer] { [cause]: [TypeError: inner] }`.
