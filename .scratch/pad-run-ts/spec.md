@@ -245,7 +245,10 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 
     DevTools reported that the request violated `default-src 'none'`, with `connect-src` falling back to it.
 - **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner, work stops, the human is told, and the policy is deferred to feature 3.
-- The page accepts a message only if it comes from the current Run's iframe and carries the current Run's identifier. Everything else is ignored.
+- The sandbox sends every event on a `MessagePort` of the current Run's own, not to the page's window (ticket 15). Chromium holds a window message until the sending script yields, so a log made just before a loop that never ends was lost; a port's message is delivered at once.
+  - Each Run makes a `MessageChannel`. The page keeps one port and transfers the other to the Run's iframe with the request, so only that iframe can post on it. The page listens on no window message, and closes its port when the Run is discarded or stopped.
+  - The sandbox binds the port's `postMessage` before any user code runs, so user code can neither take the port nor stop the sandbox's messages by replacing `MessagePort.prototype.postMessage`.
+  - The page still accepts a message only if it carries the current Run's identifier. That check is kept from before the port, and no test can reach it now: with the port held as above, nothing but the runtime can post on it.
 - The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".
 
 ### Inside a Run
@@ -602,8 +605,6 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Every log made before the `debugger;` line was lost. None reached the console.
   - The pad stayed usable. The next Run paused on `debugger;` again, was resumed within about 2 s, printed all its logs and ended "Sandbox stopped after 5 s".
   - Ticket 15 is expected to get the lost logs to the console. Ticket 16 adds a debug Run with no cutoff and corrects the status text.
-- A log made just before an infinite loop never reaches the pad: `console.log('here'); while (true) {}` shows nothing. Chromium hands a sandbox's window messages to the page only once the running script yields, and this one never does. Probed on Dec 21 2026 in Playwright 1.66.1's Chromium 161: a `parent.postMessage` made just before the loop never arrived, and a message sent at the same point on a transferred `MessagePort` did. Ticket 15 moves the sandbox's messages to a `MessagePort`.
-  - The same gap can lose "loaded" or "load error", when the file queues a microtask that never ends. `Promise.resolve().then(() => { while (true) {} })` finishes loading, but the status reads "Stopped after 5 s: your file did not finish loading". With `throw new Error('x')` on the next line, the error never shows either. Checked through the runner on Dec 22 2026: both gave only "started" and "stopped". A loop in a `setTimeout` callback 50 ms later did not lose "loaded".
 - The missing-export rule doesn't catch every missing export. Whenever the hidden test imports a name the user's file doesn't export, that should be a compile error naming it, however the file is written. Some cases still compile and fail at run time instead. Ticket 17 closes them.
   - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
   - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
@@ -630,7 +631,6 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Called from `debounce` in a test, each row showed the same 10 frame lines.
   - Both lost the 5 outer calls to itself and the call that started it: the top-level call while loading, and `debounce`'s own line in a test.
 - An Error whose message holds a line shaped like a frame of the compiled script, such as `    at f (pad-run.js:5:3)`, gains a frame it was never thrown at, if that place maps into the user's file. Every line of the stack is read, the "name: message" lines at its top included. Found by ticket 14's code review, by reading the code; not run.
-- A message posted to the page with the Run's identifier but no error object, in a "load error" or "uncaught" event, throws in the page's message handler, where the runner unpacks the error to map its frames. Only user code that has the Run's identifier could post one, which is the trust model of O11. Found by ticket 14's code review, by reading the code; not run.
 - A revoked proxy prints the placeholder, `[unprintable value]`, where Node prints `<Revoked Proxy>`. Node can see inside a proxy and the package can't, so the package's `format` throws. Run in Node 24.15 on Dec 23 2026.
 - The build output contains jsDelivr's address, `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs`. It is an unused default inside `@monaco-editor/loader`, which `@monaco-editor/react` depends on. Found in `pnpm build`'s output on Dec 22 2026, with `@monaco-editor/loader` 1.7.0.
   - Nothing fetches from it, because the pad hands the loader its own Monaco, and the loader then returns before it would load a script.
