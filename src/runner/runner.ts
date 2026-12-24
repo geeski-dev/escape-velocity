@@ -52,7 +52,8 @@ export type TestOutcome =
 
 /**
  * What a Run emits. Either "compile error" alone, or "started", then "console"
- * and "uncaught" as they happen and one of "load error" and "loaded". After
+ * and "uncaught" as they happen and one of "load error" and "loaded". "output
+ * capped" comes in place of the first "console" past the console cap. After
  * "loaded" come "plan", one "test" for each test in the plan, and "tests done".
  * "stopped" comes at the cutoff, wherever the Run has got to. Nothing follows
  * "stopped".
@@ -78,6 +79,8 @@ export type RunEvent =
   | ({ type: 'test'; name: string } & TestOutcome)
   /** An uncaught error or an unhandled rejection. It never changes a test's result. */
   | { type: 'uncaught'; error: RunError }
+  /** The Run went past the console cap. Sent once; no "console" follows it. */
+  | { type: 'output capped' }
   /** Every test has reported. The sandbox stays alive. */
   | { type: 'tests done' }
   | { type: 'stopped' }

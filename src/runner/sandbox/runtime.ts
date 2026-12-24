@@ -4,6 +4,7 @@
  * and inlined in the iframe's `srcdoc`. Nothing here may fetch.
  */
 import { consoleEntryText, loneError } from '../../console/consoleEntryText'
+import { CONSOLE_CALL_CAP, OUTPUT_CAPPED_NOTICE } from '../../console/outputCap'
 import { runError } from '../runError'
 import type { ConsoleLevel } from '../runner'
 import {
@@ -46,10 +47,24 @@ function onRequest(request: MessageEvent<RunRequest>) {
     page.postMessage(message, '*')
   }
 
+  // Held before any user code runs, like the methods below, so the notice still reaches DevTools.
+  const warnInDevTools = console.warn.bind(console)
+  /** How many calls this Run has made to the methods below. */
+  let calls = 0
+
   for (const method of Object.keys(SHOWN_AS) as ShownMethod[]) {
     const level = SHOWN_AS[method]
     const toDevTools = console[method].bind(console)
     console[method] = (...args: unknown[]) => {
+      calls += 1
+      if (calls > CONSOLE_CALL_CAP) {
+        // Past the cap nothing goes to the page or to DevTools, but for one notice in each.
+        if (calls === CONSOLE_CALL_CAP + 1) {
+          send({ type: 'output capped' })
+          warnInDevTools(OUTPUT_CAPPED_NOTICE)
+        }
+        return
+      }
       // The original arguments, so DevTools shows live objects that can be expanded.
       toDevTools(...args)
       const alone = loneError(args)

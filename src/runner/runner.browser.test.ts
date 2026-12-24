@@ -134,6 +134,46 @@ describe('a Run', () => {
   })
 })
 
+describe('the console cap', () => {
+  const OUTPUT_CAPPED: RunEvent = { type: 'output capped' }
+
+  const consoleAndCap = (events: RunEvent[]) =>
+    events.filter((event) => event.type === 'console' || event.type === 'output capped')
+
+  /** `log(1)` to `log(count)`, as the events of a loop that logs its counter. */
+  const countedLogs = (count: number) =>
+    Array.from({ length: count }, (_, index) => log(String(index + 1)))
+
+  it('sends 1,000 console calls, then "output capped" once, then nothing', async () => {
+    const { events } = start(`
+      for (let call = 1; call <= 1005; call++) console.log(call)
+      console.error('another level')
+      setTimeout(() => console.log('late'), 20)
+    `)
+
+    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    await wait(60)
+
+    expect(consoleAndCap(events)).toEqual([...countedLogs(1_000), OUTPUT_CAPPED])
+  })
+
+  it('sends no "output capped" for a Run that makes exactly 1,000 calls', async () => {
+    const events = await runToTestsDone(`
+      for (let call = 1; call <= 1000; call++) console.log(call)
+    `)
+
+    expect(consoleAndCap(events)).toEqual(countedLogs(1_000))
+  })
+
+  it('is counted afresh by every Run', async () => {
+    await runToTestsDone(`for (let call = 1; call <= 1005; call++) console.log(call)`)
+
+    const events = await runToTestsDone(`console.log(1)`)
+
+    expect(consoleAndCap(events)).toEqual(countedLogs(1))
+  })
+})
+
 describe('console methods other than the five levels', () => {
   const consoleEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'console')
 
