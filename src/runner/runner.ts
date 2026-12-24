@@ -1,8 +1,9 @@
 import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
 import { compile, startCompiler, type Compiled } from './compiler'
-import type { RunRequest, SandboxMessage } from './sandbox/protocol'
+import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
 import { sandboxDocument } from './sandbox/sandboxDocument'
+import { stackFrames } from './stackFrames'
 
 /** What "prepare" reports once the compiler has stopped preparing. */
 export type PrepareResult = { status: 'ready' } | { status: 'failed'; error: string }
@@ -30,7 +31,10 @@ export interface RunError {
   /** Empty when the thrown value was not an error object; `message` is then its text. */
   name: string
   message: string
-  /** Empty until stack frames are mapped (ticket 14). */
+  /**
+   * The frames of its stack that are in the user's file, in stack order. Empty when
+   * none are, when it was not an error object, and for a failed assertion.
+   */
   frames: Frame[]
 }
 
@@ -158,7 +162,8 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
             listener({ type: 'compile error', errors: compiled.errors })
             return
           }
-          const removeSandbox = startSandbox({ script: compiled.script, requires }, listener)
+          const { script, sourceMap } = compiled
+          const removeSandbox = startSandbox({ script, requires }, sourceMap, listener)
           const cutoff = setTimeout(() => {
             // Silenced before "stopped" goes out, so nothing can follow it.
             removeSandbox()
@@ -193,11 +198,17 @@ function compilerFailure(error: unknown): Compiled {
 const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
 
 /**
- * Runs a compiled script in a fresh sandbox and passes on what it reports.
- * Returns the function that removes the sandbox and silences it.
+ * Runs a compiled script in a fresh sandbox and passes on what it reports, with
+ * each error's stack turned into frames by the script's source map. Returns the
+ * function that removes the sandbox and silences it.
  */
-function startSandbox(run: Omit<RunRequest, 'runId'>, listener: RunListener): () => void {
+function startSandbox(
+  run: Omit<RunRequest, 'runId'>,
+  sourceMap: string,
+  listener: RunListener,
+): () => void {
   const runId = crypto.randomUUID()
+  const framesOf = stackFrames(sourceMap)
   const iframe = document.createElement('iframe')
   // Scripts only. Without `allow-same-origin` the sandbox gets an opaque origin,
   // so it can't reach the page's document or storage.
@@ -209,7 +220,7 @@ function startSandbox(run: Omit<RunRequest, 'runId'>, listener: RunListener): ()
     if (message.source !== iframe.contentWindow) return
     const data = message.data as Partial<SandboxMessage> | null
     if (data?.runId !== runId || !data.event) return
-    listener(data.event)
+    listener(withFrames(data.event, framesOf))
   }
   window.addEventListener('message', onMessage)
 
@@ -229,5 +240,24 @@ function startSandbox(run: Omit<RunRequest, 'runId'>, listener: RunListener): ()
   return () => {
     window.removeEventListener('message', onMessage)
     iframe.remove()
+  }
+}
+
+/** The event with its error's stack, if it has one, replaced by the frames in the user's file. */
+function withFrames(event: SandboxEvent, framesOf: (stack: string | null) => Frame[]): RunEvent {
+  const mapped = ({ stack, ...error }: SandboxError): RunError => ({
+    ...error,
+    frames: framesOf(stack),
+  })
+  switch (event.type) {
+    case 'console':
+      return { ...event, error: event.error && mapped(event.error) }
+    case 'load error':
+    case 'uncaught':
+      return { ...event, error: mapped(event.error) }
+    case 'test':
+      return event.result === 'passed' ? event : { ...event, error: event.error && mapped(event.error) }
+    default:
+      return event
   }
 }

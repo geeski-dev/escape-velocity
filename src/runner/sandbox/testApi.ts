@@ -6,8 +6,9 @@ import { install, type Clock } from '@sinonjs/fake-timers'
 import { AssertionError, config, expect as chaiExpect } from 'chai'
 import { errorLine } from '../errorLine'
 import { isInstance, runError } from '../runError'
-import type { Capability, TestEvent, TestOutcome } from '../runner'
+import type { Capability } from '../runner'
 import { failedAssertion } from './failedAssertion'
+import type { SandboxTestEvent } from './protocol'
 
 // chai cuts a value at 40 characters by default. 0 turns that off, so a detail shows whole values.
 config.truncateThreshold = 0
@@ -104,35 +105,36 @@ export function registeredTests(): string[] {
  */
 export async function runTests(
   requires: Capability[],
-  report: (event: TestEvent) => void,
+  report: (event: SandboxTestEvent) => void,
 ): Promise<void> {
   for (const registeredTest of [...registered]) {
     await untilThePageHasHeard()
-    const outcome = await outcomeOf(registeredTest, requires.includes('clock'))
-    report({ type: 'test', name: registeredTest.name, ...outcome })
+    report(await resultOf(registeredTest, requires.includes('clock')))
   }
 }
 
 /** Runs one test, under a fake clock of its own when the problem requires one. */
-async function outcomeOf(
+async function resultOf(
   registeredTest: RegisteredTest,
   withClock: boolean,
-): Promise<TestOutcome> {
+): Promise<SandboxTestEvent> {
+  const { name } = registeredTest
   notedMessage = undefined
   try {
     if (withClock) installedClock = install({ now: CLOCK_START })
     await untilSettled(registeredTest)
   } catch (thrown) {
     if (isInstance(thrown, AssertionError)) {
-      return { result: 'failed', ...failedAssertion(thrown.message, notedMessage), error: null }
+      const { message, detail } = failedAssertion(thrown.message, notedMessage)
+      return { type: 'test', name, result: 'failed', message, detail, error: null }
     }
     const error = runError(thrown)
-    return { result: 'failed', message: errorLine(error), detail: null, error }
+    return { type: 'test', name, result: 'failed', message: errorLine(error), detail: null, error }
   } finally {
     installedClock?.uninstall()
     installedClock = undefined
   }
-  return { result: 'passed' }
+  return { type: 'test', name, result: 'passed' }
 }
 
 /**

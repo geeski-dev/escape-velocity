@@ -1,20 +1,30 @@
 import { consoleEntryText, UNPRINTABLE } from '../console/consoleEntryText'
-import type { RunError } from './runner'
+import type { SandboxError } from './sandbox/protocol'
 
 /**
- * What user code threw, as the runner reports it. Never throws, because the Run
- * would then end without reporting: user code can throw an error whose `message`
- * is a getter that throws, or a proxy that throws on any use.
+ * What user code threw, as the sandbox sends it to the page. Never throws, because
+ * the Run would then end without reporting: user code can throw an error whose
+ * `message` is a getter that throws, or a proxy that throws on any use.
  */
-export function runError(thrown: unknown): RunError {
+export function runError(thrown: unknown): SandboxError {
   if (isInstance(thrown, Error)) {
     return {
       name: textOf(() => thrown.name),
       message: textOf(() => thrown.message),
-      frames: [],
+      stack: stackOf(thrown),
     }
   }
-  return { name: '', message: consoleEntryText([thrown]), frames: [] }
+  return { name: '', message: consoleEntryText([thrown]), stack: null }
+}
+
+/** The error's stack text. Null if it isn't a string, or reading it throws. */
+function stackOf(error: Error): string | null {
+  try {
+    const { stack } = error
+    return typeof stack === 'string' ? stack : null
+  } catch {
+    return null
+  }
 }
 
 /** `instanceof` for a value user code threw. A proxy can make the plain operator throw. */

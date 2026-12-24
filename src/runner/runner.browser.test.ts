@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
-import { createRunner, type RunEvent } from './runner'
-import { log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
+import { createRunner, type Frame, type RunEvent } from './runner'
+import { frameAt, log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
 
 const runner = createRunner()
 
@@ -15,9 +15,9 @@ const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, { type: 'tests do
 
 const STOPPED: RunEvent = { type: 'stopped' }
 
-const loadError = (name: string, message: string): RunEvent => ({
+const loadError = (name: string, message: string, frames: Frame[] = []): RunEvent => ({
   type: 'load error',
-  error: { name, message, frames: [] },
+  error: { name, message, frames },
 })
 
 const sandboxes = () => document.querySelectorAll('iframe')
@@ -208,7 +208,8 @@ describe('console methods other than the five levels', () => {
 
 describe('an Error in a console call', () => {
   it('is carried by the console event when it is the only argument', async () => {
-    const { events } = start(`console.error(new TypeError('x is broken'))`)
+    const code = `console.error(new TypeError('x is broken'))`
+    const { events } = start(code)
 
     await expect.poll(() => events).toContainEqual(LOADED)
     expect(events).toContainEqual({
@@ -216,7 +217,7 @@ describe('an Error in a console call', () => {
       level: 'error',
       text: 'TypeError: x is broken',
       testName: null,
-      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+      error: { name: 'TypeError', message: 'x is broken', frames: [frameAt(code, 'new TypeError')] },
     })
   })
 
@@ -286,19 +287,17 @@ describe('a syntax error', () => {
 
 describe('a file that throws while loading', () => {
   it('gives a "load error" with the error\'s name and message, and no "loaded"', async () => {
-    const { events } = start(`
+    const code = `
       console.log('before the throw')
       throw new TypeError('x is broken')
-    `)
+    `
+    const { events } = start(code)
+    const expected = loadError('TypeError', 'x is broken', [frameAt(code, 'new TypeError')])
 
-    await expect.poll(() => events).toContainEqual(loadError('TypeError', 'x is broken'))
+    await expect.poll(() => events).toContainEqual(expected)
     await wait(40)
 
-    expect(events).toEqual([
-      { type: 'started' },
-      log('before the throw'),
-      loadError('TypeError', 'x is broken'),
-    ])
+    expect(events).toEqual([{ type: 'started' }, log('before the throw'), expected])
   })
 
   it('reports a thrown value that is not an error by its text, with no name', async () => {
@@ -308,14 +307,17 @@ describe('a file that throws while loading', () => {
   })
 
   it('still reports an error whose message is not a string', async () => {
-    const { events } = start(`
+    const code = `
       throw Object.assign(new Error('replaced'), { message: Object.create(null) })
-    `)
+    `
+    const { events } = start(code)
 
     // The message is an object with no prototype. The text is the local Node 24.15's for one.
     await expect
       .poll(() => events)
-      .toContainEqual(loadError('Error', '[Object: null prototype] {}'))
+      .toContainEqual(
+        loadError('Error', '[Object: null prototype] {}', [frameAt(code, 'new Error')]),
+      )
   })
 })
 
