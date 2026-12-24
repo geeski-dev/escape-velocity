@@ -26,6 +26,13 @@ const viewAfter = (...events: RunEvent[]) => events.reduce(afterEvent, RUN_PRESS
 
 const consoleAfter = (...events: RunEvent[]) => viewAfter(...events).consoleGroups
 
+/** Two places in the user's file, as the runner gives them, and as the pad shows them. */
+const FRAMES = [
+  { file: 'solution.ts', line: 7, column: 11 },
+  { file: 'solution.ts', line: 3, column: 5 },
+]
+const FRAME_LINES = ['solution.ts:7:11', 'solution.ts:3:5']
+
 const UNCAUGHT: RunEvent = {
   type: 'uncaught',
   error: { name: 'Error', message: 'from a timer', frames: [] },
@@ -34,10 +41,13 @@ const UNCAUGHT: RunEvent = {
 /** A group of `console.log` entries, as the view holds it. */
 const group = (testName: string | null, ...texts: string[]) => ({
   testName,
-  entries: texts.map((text) => ({ level: 'log', text })),
+  entries: texts.map((text) => ({ level: 'log', text, frames: [] })),
 })
 
-const ungroupedError = (text: string) => ({ testName: null, entries: [{ level: 'error', text }] })
+const ungroupedError = (text: string, frames: string[] = []) => ({
+  testName: null,
+  entries: [{ level: 'error', text, frames }],
+})
 
 // The states are the spec's ("What the panels show", "Run control and status").
 describe('the status', () => {
@@ -101,14 +111,14 @@ describe('the test output panel', () => {
     label,
     message: null,
     detail: null,
-    error: null,
+    frames: [],
   })
   const SUBTRACTS_ROW = {
     name: 'subtracts',
     label: 'failed',
     message: 'was off by one',
     detail: 'expected 1 to equal 2',
-    error: null,
+    frames: [],
   }
 
   it('says "Run to see results" before the first Run', () => {
@@ -163,19 +173,24 @@ describe('the test output panel', () => {
     })
   })
 
-  it('shows no detail for a test that failed because code threw, and keeps what it threw', () => {
+  it('shows no detail for a test that failed because code threw', () => {
     expect(testOutputAfter(...THREE_TESTS, DIVIDES_THREW)).toMatchObject({
       rows: [
         {},
         {},
-        {
-          name: 'divides',
-          label: 'failed',
-          message: 'RangeError: by zero',
-          detail: null,
-          error: { name: 'RangeError', message: 'by zero', frames: [] },
-        },
+        { name: 'divides', label: 'failed', message: 'RangeError: by zero', detail: null, frames: [] },
       ],
+    })
+  })
+
+  it('shows the frames of what a test threw, in stack order', () => {
+    const threw: RunEvent = {
+      ...DIVIDES_THREW,
+      error: { name: 'RangeError', message: 'by zero', frames: FRAMES },
+    }
+
+    expect(testOutputAfter(...THREE_TESTS, threw)).toMatchObject({
+      rows: [{ frames: [] }, { frames: [] }, { frames: FRAME_LINES }],
     })
   })
 
@@ -255,8 +270,8 @@ describe('the console', () => {
       {
         testName: null,
         entries: [
-          { level: 'log', text: 'one' },
-          { level: 'warn', text: 'two' },
+          { level: 'log', text: 'one', frames: [] },
+          { level: 'warn', text: 'two', frames: [] },
         ],
       },
     ])
@@ -315,10 +330,11 @@ describe('the console', () => {
       {
         testName: null,
         entries: [
-          { level: 'log', text: 'the last one shown' },
+          { level: 'log', text: 'the last one shown', frames: [] },
           {
             level: 'warn',
             text: 'Output cut at 1,000 entries: the later console calls of this Run are not shown.',
+            frames: [],
           },
         ],
       },
@@ -328,12 +344,38 @@ describe('the console', () => {
   it("shows that notice ungrouped, closing the group of the test that went past the cap", () => {
     expect(consoleAfter(PLAN, log('a', 'adds'), { type: 'output capped' })).toEqual([
       group('adds', 'a'),
-      { testName: null, entries: [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE }] },
+      { testName: null, entries: [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE, frames: [] }] },
     ])
   })
 
   it('shows a load error on one line', () => {
     expect(consoleAfter(STARTED, LOAD_ERROR)).toEqual([ungroupedError('TypeError: x is broken')])
+  })
+
+  it.each<[string, RunEvent, string]>([
+    [
+      'a load error',
+      { type: 'load error', error: { name: 'TypeError', message: 'x is broken', frames: FRAMES } },
+      'TypeError: x is broken',
+    ],
+    [
+      'an uncaught error',
+      { type: 'uncaught', error: { name: 'Error', message: 'from a timer', frames: FRAMES } },
+      'Error: from a timer',
+    ],
+    [
+      'an Error logged on its own',
+      {
+        type: 'console',
+        level: 'error',
+        text: 'TypeError: logged',
+        testName: null,
+        error: { name: 'TypeError', message: 'logged', frames: FRAMES },
+      },
+      'TypeError: logged',
+    ],
+  ])('shows the frames of %s under its line, in stack order', (_, event, text) => {
+    expect(consoleAfter(STARTED, event)).toEqual([ungroupedError(text, FRAME_LINES)])
   })
 
   it('shows nothing for a test that reports', () => {
