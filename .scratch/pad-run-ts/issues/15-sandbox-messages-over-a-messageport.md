@@ -116,7 +116,11 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 
   - No sandbox shared a process in any of these runs.
   - **What it says about the cause.** The same stuck Runs were made, and a renderer whose loop has ended still stays about 10 s, so it is stuck renderers that keep spinning, not leftover ones, that slow the starts and go with the failures. Load from other processes did not do it, as above.
-  - **One failure since, not explained.** Later on Dec 24 2026, with a helper renamed and nothing else changed in the tests, 1 of 22 untraced full runs failed: "of a load error are the lines in the user's file that threw" in `runner.stackFrames.browser.test.ts`, on a wait that ran out. Its Run is not a stuck one. `main`, run alternately with 15 of those 22, passed 15 of 15, as did the branch in those. One failure is too few to say whether the branch causes it.
+  - **Two failures since, of a kind seen before this ticket.** Later on Dec 24 2026, 2 of 28 untraced full runs on this branch failed one test each, on a wait that ran out. Neither test makes a stuck Run.
+    - `runner.stackFrames.browser.test.ts`: "of a load error are the lines in the user's file that threw". The code had changed only by a renamed test helper.
+    - `JSU-1.browser.test.ts`: "all pass for the reference solution", in the pre-commit hook, on a change to docs only. It had received only "started".
+    - Each is the first test of its file. Such tests timed out before this ticket too (ticket 18, and PR #17 after ticket 18's fix). The cause is not known.
+    - `main`, run alternately with 15 of the 28, passed 15 of 15, as did the branch in those. That is too few to say whether the branch changes how often it happens.
   - **Limits.** One endless un-skipped run was traced, against five with loops that end. Untraced, all four endless un-skipped runs failed too.
 - **Not checked.**
   - Whether slow starts explain each of the ten earlier failures, which were not traced. The runner's tests use longer cutoffs or none, but their waits give up after about a second.

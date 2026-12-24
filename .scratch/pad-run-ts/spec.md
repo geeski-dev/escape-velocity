@@ -604,9 +604,10 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - Pausing on a breakpoint in user code for longer than the cutoff ends the Run as if the file were stuck. Checked by hand on Dec 22 2026, with DevTools open and a `debugger;` line after eleven `console.log` calls:
   - The stop fired while paused. At 5 s the sandbox was removed and DevTools went to "Not paused".
   - The status read "Stopped after 5 s: your file did not finish loading".
-  - Every log made before the `debugger;` line was lost. None reached the console.
+  - Every log made before the `debugger;` line was lost. None reached the console. Ticket 15 fixed this, see below.
   - The pad stayed usable. The next Run paused on `debugger;` again, was resumed within about 2 s, printed all its logs and ended "Sandbox stopped after 5 s".
-  - Ticket 15 is expected to get the lost logs to the console. Ticket 16 adds a debug Run with no cutoff and corrects the status text.
+  - Checked by hand again on Dec 24 2026, after ticket 15, with two logs before `debugger;` and one after. The two before it showed in the pad's console and in DevTools, though the pause lasted to the cutoff. Resumed within 5 s, the file went on and the third log showed too. With DevTools closed Chrome doesn't pause, and all three showed.
+  - Ticket 16 adds a debug Run with no cutoff and corrects the status text.
 - The missing-export rule doesn't catch every missing export. Whenever the hidden test imports a name the user's file doesn't export, that should be a compile error naming it, however the file is written. Some cases still compile and fail at run time instead. Ticket 17 closes them.
   - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
   - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
