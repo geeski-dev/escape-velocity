@@ -4,7 +4,7 @@ import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type Frame, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { frameAt, log, trackRuns, wait } from './testHelpers'
+import { DEFINE_GET_STUCK, frameAt, log, trackRuns, wait } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
@@ -702,8 +702,9 @@ describe('an infinite loop inside a test', () => {
   it('gives the "plan", then "stopped" at the cutoff, and the test never reports', async () => {
     const { events } = start(
       `
+        ${DEFINE_GET_STUCK}
         export function remind() {
-          while (true) {}
+          getStuck()
         }
       `,
       oneTestProblem,
@@ -724,10 +725,10 @@ describe('an infinite loop inside a test', () => {
       hiddenTestSource: `
         import { test } from 'pad:test'
         import './solution'
-
+        ${DEFINE_GET_STUCK}
         test('finishes', () => {})
         test('never finishes', () => {
-          while (true) {}
+          getStuck()
         })
       `,
       requires: [],

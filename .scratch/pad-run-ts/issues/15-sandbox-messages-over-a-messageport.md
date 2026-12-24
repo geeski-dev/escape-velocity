@@ -25,14 +25,14 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 **Notes:**
 
 - **Evidence.** Probed on Dec 21 2026 in Playwright 1.66.1's Chromium 161, with a sandboxed `srcdoc` iframe: a `parent.postMessage` made just before `while (true) {}` never arrived, and a message sent at the same point on a transferred `MessagePort` did. The result was the same in full Chromium and in the headless shell with `--site-per-process`. The probe was a throwaway script and is not in the repo.
-- The lost "loaded" and "load error" were found in the review of ticket 03 on Dec 22 2026 (spec, "Known gaps"). The port has not been probed with a loop in a microtask; the criterion above is the check.
+- The lost "loaded" and "load error" were found in the review of ticket 03 on Dec 22 2026. This ticket removed their "Known gaps" entry from the spec. The port has not been probed with a loop in a microtask; the criterion above is the check.
 - The probe sent one message before the loop. Many messages in a row, their order, and the console cap (ticket 13) were not checked.
 - The breakpoint check of Dec 22 2026 (spec, "Known gaps") lost every log made before a `debugger;` pause that outlasted the cutoff. A pause holds the script as a loop does, so the port is expected to fix this too; the manual check above is the proof.
 - **Stop-and-tell.** If a message on the port does not arrive before a hang in the test browser, or the sandbox or the policy would have to be loosened, stop and tell the human.
 - `DECISIONS.md` D1 says results return by `postMessage`. A port's `postMessage` still fits that wording, so no new entry is expected; say so if the build shows otherwise.
 - Blocked by 04 so that it is built under the network policy.
 
-**The stuck-sandbox leak (found Dec 23 2026, while building this ticket).** The ticket is parked on it: built and committed, but not pushed, and the branch merges only once the four skipped tests run.
+**The stuck-sandbox leak (found Dec 23 2026, while building this ticket).** The ticket was parked on it, with four new tests skipped. They run since Dec 24 2026, when the stuck-Run tests moved to loops that end (see "With loops that end" below). The leak itself is not fixed.
 
 - **What.** When a Run's file is stuck in a loop, the cutoff removes its iframe but the loop doesn't stop. The sandbox's renderer process keeps one core busy for about 10 s after its Run has stopped, then exits by itself, in desktop Chrome and in the test browser alike. The port did not cause this: in the test browser the old code does the same.
 - **How it was measured.** A throwaway browser test, not in the repo, made four Runs of `console.log('b'); while (true) {}` one after another, each with a 300 ms cutoff, waited for each "stopped", then waited 8 s more. Meanwhile a shell loop sampled `ps -Ao pid,time,command`, kept only Playwright's Chromium renderers (`ms-playwright` and `type=renderer` in the command) and logged each one's CPU time.
@@ -116,6 +116,7 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 
   - No sandbox shared a process in any of these runs.
   - **What it says about the cause.** The same stuck Runs were made, and a renderer whose loop has ended still stays about 10 s, so it is stuck renderers that keep spinning, not leftover ones, that slow the starts and go with the failures. Load from other processes did not do it, as above.
+  - **One failure since, not explained.** Later on Dec 24 2026, with a helper renamed and nothing else changed in the tests, 1 of 22 untraced full runs failed: "of a load error are the lines in the user's file that threw" in `runner.stackFrames.browser.test.ts`, on a wait that ran out. Its Run is not a stuck one. `main`, run alternately with 15 of those 22, passed 15 of 15, as did the branch in those. One failure is too few to say whether the branch causes it.
   - **Limits.** One endless un-skipped run was traced, against five with loops that end. Untraced, all four endless un-skipped runs failed too.
 - **Not checked.**
   - Whether slow starts explain each of the ten earlier failures, which were not traced. The runner's tests use longer cutoffs or none, but their waits give up after about a second.
@@ -123,4 +124,4 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
   - What the limit is when none is set, and whether the pad in everyday use ever reaches it.
   - What ends the process after about 10 s, why removing the iframe doesn't, or any way to stop it sooner.
   - The old code in desktop Chrome, Chrome started by hand without Playwright, and pressing Run again before a stuck Run reaches the cutoff.
-- **Skipped until then.** Three runner tests (a log made just before the loop, and the two "a microtask that never ends" tests) and one pad test (a log made just before the file got stuck). Each was seen to fail on the old code on its assertion, and to pass on the new code when its own file ran.
+- **The four tests that were skipped.** Three runner tests (a log made just before the loop, and the two "a microtask that never ends" tests) and one pad test (a log made just before the file got stuck). Each was seen to fail on the old code on its assertion, and to pass on the new code when its own file ran.

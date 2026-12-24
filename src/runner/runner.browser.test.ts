@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type Frame, type RunEvent } from './runner'
-import { frameAt, log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
+import { DEFINE_GET_STUCK, frameAt, log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
 
 const runner = createRunner()
 
@@ -505,7 +505,7 @@ describe('the cutoff', () => {
 })
 
 describe('a file stuck in an infinite loop', () => {
-  const stuck = `while (true) {}`
+  const stuck = `${DEFINE_GET_STUCK}\ngetStuck()`
 
   it('is stopped at the cutoff with no "loaded", and the page stays responsive', async () => {
     const { events } = start(stuck, NO_TESTS, 300)
@@ -523,7 +523,9 @@ describe('a file stuck in an infinite loop', () => {
   })
 
   it('does not hold up the next Run', async () => {
-    const first = start(stuck)
+    // Endless, unlike the others: nothing here cuts it off, and it must still be stuck when
+    // the second Run is done.
+    const first = start(`while (true) {}`)
     await expect.poll(() => first.events).toContainEqual({ type: 'started' })
     // The sandbox can't say it is spinning, so give it time to load and get stuck.
     await wait(100)
@@ -541,9 +543,8 @@ describe('a file stuck in an infinite loop', () => {
     expect(sandboxes()).toHaveLength(1)
   })
 
-  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
-  it.skip('still reports a log made just before the loop', async () => {
-    const { events } = start(`console.log('before'); while (true) {}`, NO_TESTS, 300)
+  it('still reports a log made just before the loop', async () => {
+    const { events } = start(`${DEFINE_GET_STUCK}\nconsole.log('before'); getStuck()`, NO_TESTS, 300)
 
     await expect.poll(() => events).toContainEqual(STOPPED)
 
@@ -552,11 +553,10 @@ describe('a file stuck in an infinite loop', () => {
 })
 
 describe('a microtask that never ends', () => {
-  const stuckMicrotask = `Promise.resolve().then(() => { while (true) {} })`
+  const stuckMicrotask = `${DEFINE_GET_STUCK}\nPromise.resolve().then(getStuck)`
 
   // "plan" goes out with "loaded", before any microtask the file queued can run.
-  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
-  it.skip('does not take "loaded" with it', async () => {
+  it('does not take "loaded" with it', async () => {
     const { events } = start(stuckMicrotask, NO_TESTS, 300)
 
     await expect.poll(() => events).toContainEqual(STOPPED)
@@ -564,8 +564,7 @@ describe('a microtask that never ends', () => {
     expect(events).toEqual([{ type: 'started' }, LOADED, { type: 'plan', tests: [] }, STOPPED])
   })
 
-  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
-  it.skip('does not take a "load error" with it', async () => {
+  it('does not take a "load error" with it', async () => {
     const code = `${stuckMicrotask}\nthrow new Error('x')`
     const { events } = start(code, NO_TESTS, 300)
 
