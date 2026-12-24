@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { errorLine, runError } from './runError'
+import { runError } from './runError'
 
 /** An error whose `property` throws when it is read. */
 function errorWithThrowing(property: 'name' | 'message') {
@@ -51,15 +51,5 @@ describe('what user code threw', () => {
       revoke()
       expect(runError(proxy)).toEqual({ name: '', message: '[unprintable value]', frames: [] })
     })
-  })
-})
-
-describe('an error on one line', () => {
-  it('joins the name and the message, and leaves out whichever is empty', () => {
-    expect(errorLine({ name: 'TypeError', message: 'x is broken', frames: [] })).toBe(
-      'TypeError: x is broken',
-    )
-    expect(errorLine({ name: 'Error', message: '', frames: [] })).toBe('Error')
-    expect(errorLine({ name: '', message: 'only a string', frames: [] })).toBe('only a string')
   })
 })

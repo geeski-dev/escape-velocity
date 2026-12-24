@@ -33,8 +33,3 @@ function textOf(read: () => unknown): string {
     return UNPRINTABLE
   }
 }
-
-/** An error on one line, joined the way JavaScript prints one: `TypeError: x is not a function`. */
-export function errorLine({ name, message }: RunError): string {
-  return name && message ? `${name}: ${message}` : name || message
-}
