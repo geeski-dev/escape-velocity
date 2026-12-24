@@ -615,6 +615,10 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - A nested Error that has an inspect method of its own, or whose class does (`Symbol.for('nodejs.util.inspect.custom')`). The module finds Errors through that method, and the Error's own comes first.
   - A nested Error with a null prototype, or one from another realm (made with `node:vm` for the check). Neither inherits from the sandbox's `Error.prototype`, which is where the module puts its method.
   - An Error with a null prototype, or one from another realm (made with `node:vm` for the check), that is the call's only argument. `instanceof Error` is false for it, so the module doesn't take it for an Error logged alone, and it is formatted like the nested one above.
+- A stack read as a string is shown raw. `console.log(err.stack)` passes a string and not an Error, so the entry's text is the stack as Chromium wrote it, and so is any string built from it. Found by ticket 14's code review, by reading the code; not run through the pad:
+  - The sandbox formats a string argument as it is, and the page maps an event's error to frames but never its text.
+  - Its places are in the compiled script, as `pad-run.js:line:column`, with the wrapper's two opening lines still counted. Frames in the hidden test and the runtime are in it too.
+  - Only the stack's shape was run, in Node 24.15 on Dec 23 2026 with the same `new Function` and `sourceURL` wrapper: a throw on the script's first line read `at f (pad-run.js:3:22)`.
 - A nested Error that is frozen or sealed prints as its name and message alone, `{ err: [TypeError: x] }`, and loses the rest of what Node prints for it. Its stack can't be replaced, so the console entry text module prints it itself and the formatter never sees it. Found by ticket 13's second code review, and each run through the module in Node 24.15 on Dec 23 2026:
   - Its own properties: Node prints `[TypeError: x] { code: 'E_BROKEN' }`.
   - Its `cause`: Node prints `[Error: outer] { [cause]: [TypeError: inner] }`.
