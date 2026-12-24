@@ -633,6 +633,10 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - Called from `debounce` in a test, each row showed the same 10 frame lines.
   - Both lost the 5 outer calls to itself and the call that started it: the top-level call while loading, and `debounce`'s own line in a test.
 - An Error whose message holds a line shaped like a frame of the compiled script, such as `    at f (pad-run.js:5:3)`, gains a frame it was never thrown at, if that place maps into the user's file. Every line of the stack is read, the "name: message" lines at its top included. Found by ticket 14's code review, by reading the code; not run.
+- The page doesn't check the shape of an event that carries the Run's identifier, so a malformed one breaks it. Only a file that forges messages to its own Run can send one, which is the trust model of O11. Run through the pad on Dec 24 2026:
+  - A "load error" or "uncaught" with no error object throws in the runner's message handler, where the error is unpacked to map its frames. The event is lost and the pad stays up.
+  - A "plan" with no tests, an event of an unknown type, and a "console" event whose text is an object each blank the whole pad.
+  - Left open in ticket 15: ignoring them all needs a check on every event type.
 - A revoked proxy prints the placeholder, `[unprintable value]`, where Node prints `<Revoked Proxy>`. Node can see inside a proxy and the package can't, so the package's `format` throws. Run in Node 24.15 on Dec 23 2026.
 - The build output contains jsDelivr's address, `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs`. It is an unused default inside `@monaco-editor/loader`, which `@monaco-editor/react` depends on. Found in `pnpm build`'s output on Dec 22 2026, with `@monaco-editor/loader` 1.7.0.
   - Nothing fetches from it, because the pad hands the loader its own Monaco, and the loader then returns before it would load a script.
