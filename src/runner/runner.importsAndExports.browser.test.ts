@@ -148,3 +148,23 @@ describe("a user's file that lacks the export the hidden test imports", () => {
     ])
   })
 })
+
+describe('an import of a URL', () => {
+  it.each([
+    ['with no scheme', '//esm.sh/left-pad'],
+    ['with https:', 'https://esm.sh/left-pad'],
+    ['with a scheme and no slashes', 'https:esm.sh/left-pad'],
+    ['that is a data: URL', 'data:text/javascript,export default 1'],
+  ])('gives a compile error at the import, and no sandbox, %s', async (_, url) => {
+    const code = `import leftPad from '${url}'\nconsole.log(leftPad('1', 3))\n`
+    const errors = await compileErrors(code, NO_TESTS)
+
+    expect(errors).toEqual([
+      {
+        file: 'solution.ts',
+        position: { line: 1, column: 21 },
+        text: `Imports from a URL are not allowed: ${url}`,
+      },
+    ])
+  })
+})

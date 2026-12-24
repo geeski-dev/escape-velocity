@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { isPackageImport, missingExportName, packageName } from './importsAndExports'
+import { isPackageImport, isURLImport, missingExportName, packageName } from './importsAndExports'
 
 describe('an import path', () => {
+  it.each([
+    '//esm.sh/left-pad',
+    'https://esm.sh/left-pad',
+    'http://esm.sh/left-pad',
+    'HTTPS://esm.sh/left-pad',
+    'https:esm.sh/left-pad',
+    'data:text/javascript,export default 1',
+  ])('names a URL: %s', (importPath) => {
+    expect(isURLImport(importPath)).toBe(true)
+  })
+
+  it.each(['left-pad', '@acme/strings', 'pad:test', 'node:fs', './solution', '/solution.ts'])(
+    'does not name a URL: %s',
+    (importPath) => {
+      expect(isURLImport(importPath)).toBe(false)
+    },
+  )
+
   it.each(['left-pad', 'left-pad/lib/index.js', '@acme/strings', 'pad:test', 'node:fs'])(
     'names a package: %s',
     (importPath) => {

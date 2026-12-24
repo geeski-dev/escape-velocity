@@ -3,6 +3,16 @@
  * import rule and the missing-export rule. No I/O.
  */
 
+/**
+ * Whether an import names a URL: with no scheme (`//…`), with any scheme and
+ * `//` (`https://…`), or with a web scheme and no slashes (`https:…`, `data:…`).
+ */
+export function isURLImport(importPath: string): boolean {
+  // A scheme is a letter, then letters, digits, `+`, `-` or `.` (RFC 3986, section 3.1).
+  // `pad:test` and `node:fs` have a scheme's shape but no `//`, and stay packages.
+  return /^([a-z][a-z\d+.-]*:)?\/\//i.test(importPath) || /^(https?|data):/i.test(importPath)
+}
+
 /** Whether an import names a package, not a file by its relative or absolute path. */
 export function isPackageImport(importPath: string): boolean {
   return !importPath.startsWith('.') && !importPath.startsWith('/')

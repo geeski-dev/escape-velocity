@@ -1,7 +1,7 @@
 // The package's `browser` entry is CommonJS, so the ESM build is named outright
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
-import { isPackageImport, missingExportName, packageName } from './importsAndExports'
+import { isPackageImport, isURLImport, missingExportName, packageName } from './importsAndExports'
 import type { CompileError, RunInput } from './runner'
 import {
   BUILD_NAMESPACE,
@@ -159,6 +159,9 @@ function importRule(allowedImports: string[]): esbuild.Plugin {
     name: 'import-rule',
     setup(build) {
       build.onResolve({ filter: /.*/ }, ({ path }) => {
+        // Before the package check: `//…` would pass it as a file path, and `https://…` would
+        // be named as the package `https:`.
+        if (isURLImport(path)) return { errors: [{ text: `Imports from a URL are not allowed: ${path}` }] }
         // What the rule lets through is left to esbuild, which reports that it can't find it:
         // the build has no other files, and nothing provides a problem's packages yet.
         if (!isPackageImport(path)) return undefined
