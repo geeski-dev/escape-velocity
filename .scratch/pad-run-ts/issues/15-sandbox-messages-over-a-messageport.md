@@ -86,7 +86,7 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
   - **Sandboxes were slow to start in that stretch.** From being given a process to the sandbox document loading took a median of 0.04 s to 0.08 s between 8 s and 14 s into the run, and 0.24 s to 0.49 s between 16 s and 20 s, with 0.89 s the longest.
   - **Likely cause of this failure, an inference.** The test uses the pad tests' 500 ms cutoff. Its sandbox took 0.40 s to load its document, which left about 0.1 s to run the file and report the plan. If the cutoff came first, the rows never appear, and the test saw none.
   - **Limits.** One run with one failure. The ten earlier failures were not traced, so sharing is not ruled out for them. No skipped run was traced, so the slow starts have nothing to be compared with but the same run's earlier part.
-- **Does the renderer exit once its loop ends by itself? No, it still stays for about 10 s, but idle (measured Dec 23 2026).** The experiment of giving the stuck-Run tests loops that end was stopped here, before any test was changed.
+- **Does the renderer exit once its loop ends by itself? No, it still stays for about 10 s, but idle (measured Dec 23 2026).** The experiment in the next entry went ahead after this.
   - **Method.** One Run in the pad in the test browser (Chromium build 1260, headless, Playwright's default flags), under the pad's own 5 s cutoff. The file looped at the top level for 6, 7 or 8 s, so its loop ended after the cutoff had removed the iframe. Two trials each, and one with an endless loop, each in a fresh browser. `ps` was sampled about every 0.1 s.
 
     | Loop | Ended after the stop, about | Renderer first seen idle | Renderer gone |
@@ -98,10 +98,28 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 
   - The end of each loop is worked out from the click on Run, so it comes out a little early.
   - So the time the process stays does not depend on the loop. What a loop that ends does change is the CPU: the core is free as soon as the loop is over.
+- **With loops that end, the suite passes with all four tests running: 5 of 5 (measured Dec 24 2026).**
+  - **The change.** Every stuck-Run test but one loops until 1.5 s after its file loaded, at least 1 s past its cutoff of 300 or 500 ms. The clock is saved as the file loads, because a hidden test can run under the fake one. One runner test, "does not hold up the next Run", keeps a true `while (true) {}`.
+  - **The tests still prove what they did.** With the old window-message runner put back, all four un-skipped tests failed on their assertions.
+  - **Traced runs**, each a full `pnpm test`, traced as above. "Start" is the time from a sandbox being given a process to its document loading, for the sandboxes made from 15 s to 22 s into the run. The green runs end at about 19 s.
+
+    | Run | Result | Time | Sandboxes | Median start | Longest start | Most renderers busy after 13 s |
+    |---|---|---|---|---|---|---|
+    | Parked branch (four skipped, endless loops) 1 | 357 passed | 19.1 s | 18 | 0.03 s | 0.13 s | 8 |
+    | Parked branch 2 | 357 passed | 18.7 s | 13 | 0.02 s | 0.10 s | 8 |
+    | Four un-skipped, endless loops (the run above) | 1 failed | 25.3 s | 15 | 0.33 s | 0.89 s | 10 |
+    | Four un-skipped, loops that end 1 | 361 passed | 18.6 s | 21 | 0.02 s | 0.22 s | 7 |
+    | Loops that end 2 | 361 passed | 18.5 s | 22 | 0.01 s | 0.11 s | 6 |
+    | Loops that end 3 | 361 passed | 18.6 s | 22 | 0.01 s | 0.17 s | 8 |
+    | Loops that end 4 | 361 passed | 18.6 s | 22 | 0.01 s | 0.11 s | 6 |
+    | Loops that end 5 | 361 passed | 18.7 s | 23 | 0.02 s | 0.28 s | 6 |
+
+  - No sandbox shared a process in any of these runs.
+  - **What it says about the cause.** The same stuck Runs were made, and a renderer whose loop has ended still stays about 10 s, so it is stuck renderers that keep spinning, not leftover ones, that slow the starts and go with the failures. Load from other processes did not do it, as above.
+  - **Limits.** One endless un-skipped run was traced, against five with loops that end. Untraced, all four endless un-skipped runs failed too.
 - **Not checked.**
-  - Whether an idle leftover renderer slows sandbox starts or fails the suite as a busy one might. No suite run was made with loops that end.
-  - Whether slow starts explain the other failures. The runner's tests use longer cutoffs or none, but their waits give up after about a second.
-  - Why sandboxes start slowly in that stretch, when the stand-in processes did not make the suite fail.
+  - Whether slow starts explain each of the ten earlier failures, which were not traced. The runner's tests use longer cutoffs or none, but their waits give up after about a second.
+  - Why stuck renderers slow sandbox starts, when as many or more busy stand-in processes did not make the suite fail.
   - What the limit is when none is set, and whether the pad in everyday use ever reaches it.
   - What ends the process after about 10 s, why removing the iframe doesn't, or any way to stop it sooner.
   - The old code in desktop Chrome, Chrome started by hand without Playwright, and pressing Run again before a stuck Run reaches the cutoff.
