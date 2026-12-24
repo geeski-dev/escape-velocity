@@ -18,6 +18,7 @@ Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint. pnpm.
 ## Verify before you say done
 
 Run tests, lint and typecheck and show the output. Never commit with failures.
+When `pnpm test` fails, save its whole output before running it again.
 Never use `--no-verify` or edit git hooks; a hook blocks both. Fix the code instead.
 If a test cannot pass after two honest attempts, stop and report the failing assertion, what you tried,
 and your best hypothesis. Never weaken, skip or delete a test, or widen a type to `any`, to get green.
