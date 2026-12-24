@@ -3,8 +3,8 @@ import { awaitingProblem } from './fixtures/awaitingProblem/problem'
 import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
-import { createRunner, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { log, trackRuns, wait } from './testHelpers'
+import { createRunner, type Frame, type RunEvent, type RunProblem, type TestEvent } from './runner'
+import { frameAt, log, trackRuns, wait } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
@@ -166,14 +166,12 @@ describe('a test that returns a promise', () => {
   })
 
   it('fails with the error when the promise rejects', async () => {
-    const events = await runToTestsDone(
-      `
-        export async function greet() {
-          throw new TypeError('no such person')
-        }
-      `,
-      awaitingProblem,
-    )
+    const code = `
+      export async function greet() {
+        throw new TypeError('no such person')
+      }
+    `
+    const events = await runToTestsDone(code, awaitingProblem)
 
     expect(testEvents(events)).toEqual([
       {
@@ -182,7 +180,11 @@ describe('a test that returns a promise', () => {
         result: 'failed',
         message: 'TypeError: no such person',
         detail: null,
-        error: { name: 'TypeError', message: 'no such person', frames: [] },
+        error: {
+          name: 'TypeError',
+          message: 'no such person',
+          frames: [frameAt(code, 'new TypeError')],
+        },
       },
     ])
   })
@@ -275,11 +277,12 @@ describe("a failed assertion whose text does not start with the latest expect ca
 
 describe('a test that fails because code threw', () => {
   it("gives the error's name and message, no detail, and the error", async () => {
-    const result = await reminderResult(`
+    const code = `
       export function remind() {
         throw new TypeError('x is broken')
       }
-    `)
+    `
+    const result = await reminderResult(code)
 
     expect(result).toEqual({
       type: 'test',
@@ -287,7 +290,7 @@ describe('a test that fails because code threw', () => {
       result: 'failed',
       message: 'TypeError: x is broken',
       detail: null,
-      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+      error: { name: 'TypeError', message: 'x is broken', frames: [frameAt(code, 'new TypeError')] },
     })
   })
 
@@ -487,13 +490,11 @@ describe('the clock', () => {
 
 describe('a file that throws while loading', () => {
   it('gives a "load error" and no "plan"', async () => {
-    const { events } = start(
-      `${oneTestSolution}\nthrow new TypeError('x is broken')`,
-      oneTestProblem,
-    )
+    const code = `${oneTestSolution}\nthrow new TypeError('x is broken')`
+    const { events } = start(code, oneTestProblem)
     const loadError: RunEvent = {
       type: 'load error',
-      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+      error: { name: 'TypeError', message: 'x is broken', frames: [frameAt(code, 'new TypeError')] },
     }
 
     await expect.poll(() => events).toContainEqual(loadError)
@@ -615,9 +616,9 @@ describe('a console call', () => {
 })
 
 describe('an error that nothing catches', () => {
-  const uncaught = (name: string, message: string): RunEvent => ({
+  const uncaught = (name: string, message: string, frames: Frame[] = []): RunEvent => ({
     type: 'uncaught',
-    error: { name, message, frames: [] },
+    error: { name, message, frames },
   })
 
   const uncaughtEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'uncaught')
@@ -642,27 +643,30 @@ describe('an error that nothing catches', () => {
 
   const pause = `export const pause = () => new Promise((resolve) => setTimeout(resolve, 30))`
 
+  // Each with the name and message it gives, and where its one frame is, if it has one.
   it.each([
     [
       'an error thrown in a real timer callback',
       `setTimeout(() => { throw new TypeError('from a timer') }, 5)`,
-      uncaught('TypeError', 'from a timer'),
+      ['TypeError', 'from a timer', 'new TypeError'],
     ],
     [
       'the error of a promise rejection that nothing handles',
       `setTimeout(() => { void Promise.reject(new RangeError('from a promise')) }, 5)`,
-      uncaught('RangeError', 'from a promise'),
+      ['RangeError', 'from a promise', 'new RangeError'],
     ],
     [
       'a thrown value that is not an error object',
       `setTimeout(() => { throw 'only a string' }, 5)`,
-      uncaught('', 'only a string'),
+      ['', 'only a string', null],
     ],
-  ])(
+  ] as const)(
     "gives \"uncaught\" and leaves every test's result as it was, when it is %s",
-    async (_, stray, expected) => {
+    async (_, stray, [name, message, marker]) => {
+      const code = `${pause}\n${stray}`
+      const expected = uncaught(name, message, marker ? [frameAt(code, marker)] : [])
       const without = await runToTestsDone(pause, passesThenFails)
-      const events = await runToTestsDone(`${pause}\n${stray}`, passesThenFails)
+      const events = await runToTestsDone(code, passesThenFails)
 
       expect(uncaughtEvents(without)).toEqual([])
       expect(uncaughtEvents(events)).toEqual([expected])
@@ -676,12 +680,10 @@ describe('an error that nothing catches', () => {
   )
 
   it('gives "uncaught" after the tests too, while the sandbox is alive', async () => {
-    const { events } = start(
-      `${oneTestSolution}\nsetTimeout(() => { throw new Error('late') }, 30)`,
-      oneTestProblem,
-    )
+    const code = `${oneTestSolution}\nsetTimeout(() => { throw new Error('late') }, 30)`
+    const { events } = start(code, oneTestProblem)
 
-    await expect.poll(() => events).toContainEqual(uncaught('Error', 'late'))
+    await expect.poll(() => events).toContainEqual(uncaught('Error', 'late', [frameAt(code, 'new Error')]))
     expect(events.at(-2)).toEqual({ type: 'tests done' })
   })
 

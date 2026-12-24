@@ -3,7 +3,13 @@
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
 import { isPackageImport, missingExportName, packageName } from './importsAndExports'
 import type { CompileError, RunInput } from './runner'
-import { TEST_API_PARAMETER } from './sandbox/protocol'
+import {
+  BUILD_NAMESPACE,
+  SCRIPT_URL,
+  TEST_API_PARAMETER,
+  USER_FILE,
+  USER_FILE_SOURCE,
+} from './sandbox/protocol'
 
 let started: Promise<void> | undefined
 
@@ -16,9 +22,6 @@ export function startCompiler(wasmURL: string): Promise<void> {
   return started
 }
 
-/** The user's file, under the name every message shows for it. */
-const USER_FILE = 'solution.ts'
-
 /** The hidden test: where the build starts. */
 const HIDDEN_TEST_FILE = 'hidden-test.ts'
 
@@ -28,13 +31,14 @@ const USER_FILE_IMPORT = './solution'
 /** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
 const TEST_API_MODULE = 'pad:test'
 
-/** The esbuild namespace the build's files live in. */
-const NAMESPACE = 'pad'
-
 /** The part of a Run's input that the compiler needs. */
 export type CompileInput = Pick<RunInput, 'code' | 'hiddenTestSource' | 'allowedImports'>
 
-export type Compiled = { script: string } | { errors: CompileError[] }
+/**
+ * The compiled script and its source map, as JSON. The map leads from a place
+ * in the script back to the file it came from (`pad:solution.ts` for the user's).
+ */
+export type Compiled = { script: string; sourceMap: string } | { errors: CompileError[] }
 
 /**
  * Compiles the user's code and the hidden test to one script the sandbox can
@@ -49,13 +53,21 @@ export async function compile(input: CompileInput): Promise<Compiled> {
       format: 'iife',
       // esbuild's own log would print the hidden test's lines to DevTools.
       logLevel: 'silent',
+      // A source map, so the page can map a stack frame's place in the script back to the
+      // user's file. It needs an output file to belong to, named as the sandbox names the script.
+      // "external" adds no comment pointing to the map, so DevTools never shows the hidden test.
+      outfile: SCRIPT_URL,
+      sourcemap: 'external',
+      sourcesContent: false,
       // In this order: the import rule sees only what is not one of the build's own files.
       plugins: [inMemoryFiles(input), importRule(input.allowedImports)],
     })
     // A user's file with no exports at all still builds: esbuild only warns.
     const missingExports = result.warnings.flatMap((warning) => missingExportError(warning) ?? [])
     if (missingExports.length > 0) return { errors: missingExports }
-    return { script: result.outputFiles[0].text }
+    const output = (extension: string) =>
+      result.outputFiles.find(({ path }) => path.endsWith(`${SCRIPT_URL}${extension}`))!.text
+    return { script: output(''), sourceMap: output('.map') }
   } catch (error) {
     if (!isBuildFailure(error)) throw error
     return { errors: error.errors.map(compileError) }
@@ -85,14 +97,14 @@ function compileError(message: esbuild.Message): CompileError {
  * is shown.
  */
 function missingExportError({ text }: esbuild.Message): CompileError | undefined {
-  const name = missingExportName(text, `${NAMESPACE}:${USER_FILE}`)
+  const name = missingExportName(text, USER_FILE_SOURCE)
   if (name === undefined) return undefined
   return { file: USER_FILE, position: null, text: `No export named \`${name}\`.` }
 }
 
 /** esbuild names a file in a namespace `namespace:path`. */
 function withoutNamespace(file: string): string {
-  const prefix = `${NAMESPACE}:`
+  const prefix = `${BUILD_NAMESPACE}:`
   return file.startsWith(prefix) ? file.slice(prefix.length) : file
 }
 
@@ -118,7 +130,7 @@ function inMemoryFiles({ code, hiddenTestSource }: CompileInput): esbuild.Plugin
     // The test API is already in the sandbox, which hands it to the script.
     [TEST_API_MODULE]: `module.exports = ${TEST_API_PARAMETER}`,
   }
-  const inMemory = (file: string) => ({ path: file, namespace: NAMESPACE })
+  const inMemory = (file: string) => ({ path: file, namespace: BUILD_NAMESPACE })
 
   return {
     name: 'in-memory-files',
@@ -130,7 +142,7 @@ function inMemoryFiles({ code, hiddenTestSource }: CompileInput): esbuild.Plugin
         if (path === TEST_API_MODULE) return inMemory(TEST_API_MODULE)
         return undefined
       })
-      build.onLoad({ filter: /.*/, namespace: NAMESPACE }, ({ path }) => ({
+      build.onLoad({ filter: /.*/, namespace: BUILD_NAMESPACE }, ({ path }) => ({
         contents: files[path],
         loader: 'ts',
       }))

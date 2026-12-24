@@ -49,6 +49,6 @@ function sandboxRuntime(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), sandboxRuntime()],
-  // Named up front so Vitest's browser project doesn't find it mid-run and reload the test page.
-  optimizeDeps: { include: ['esbuild-wasm/esm/browser.js'] },
+  // Named up front so Vitest's browser project doesn't find them mid-run and reload the test page.
+  optimizeDeps: { include: ['esbuild-wasm/esm/browser.js', '@jridgewell/trace-mapping'] },
 })

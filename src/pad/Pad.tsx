@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { jsu1 } from '../problems/JSU-1/problem'
 import { toRunProblem } from '../problems/problem'
 import {
@@ -190,6 +190,13 @@ export function Pad({ runner }: { runner: Runner }) {
                     {entries.map((entry, entryIndex) => (
                       <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>
                         {entry.text}
+                        {/* Each on a line of its own: the console keeps the line breaks in its text. */}
+                        {entry.frames.map((frame, frameIndex) => (
+                          <Fragment key={frameIndex}>
+                            {'\n'}
+                            <span className="inline-block pl-4 text-muted">{frame}</span>
+                          </Fragment>
+                        ))}
                       </div>
                     ))}
                   </div>

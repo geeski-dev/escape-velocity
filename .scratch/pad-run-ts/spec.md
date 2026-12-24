@@ -214,7 +214,7 @@ Events, in the order a normal Run emits them. The last column is the slice each 
 | tests done | nothing | Every test has reported. The sandbox stays alive. | 2a |
 | stopped | nothing | The cutoff removed the sandbox. | 1b |
 
-An **error** carries a name, a message and a list of frames. A frame is a file name, line and column in the user's file. Frames are empty until the line-numbers slice lands. Inside the runner, the sandbox sends an Error's raw stack text and the page maps it to frames; the raw stack never reaches a listener.
+An **error** carries a name, a message and a list of frames. A frame is a file name, line and column in the user's file (see "Stack frames"). Inside the runner, the sandbox sends an Error's raw stack text and the page maps it to frames; the raw stack never reaches a listener.
 
 ### Compiler
 
@@ -225,7 +225,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
   - The file exports other names but not `debounce`: esbuild reports an error itself.
   - The file exports nothing, or is empty: esbuild builds it and only warns that the import will always be undefined (per esbuild's changelog; not run here, so the two fixtures in the runner tests are the check). The runner turns that warning, for any name the hidden test imports from the user's file, into the compile error.
 - That compile error is reported against `solution.ts` with no line or column, and its text is the runner's own (for example "No export named `debounce`."). The text leaves the file name out because the console puts it in front, so the pad shows "solution.ts: No export named `debounce`.". esbuild's own position and text point into the hidden test, so they are not shown.
-- The compiler also produces a source map for the line-numbers slice.
+- The compiler also produces a source map, which the page uses to map stack frames (see "Stack frames").
 
 ### Sandbox
 
@@ -318,7 +318,7 @@ Console:
 - Formatting is done by `node-inspect-extracted`, a port of Node's own `util` formatting for the web. It is bundled into the sandbox runtime and lands in the console slice. There is no hand-written formatter.
 - **Rule: an entry's text equals what Node's `util.format` returns for the same arguments.** The package's `format` function is used with its default options. That covers line wrapping, the column grouping Node applies to arrays of more than six items, the two-level depth limit, quoting of nested strings, and format specifiers such as `%s` and `%d`.
 - Exceptions to the rule:
-  - An Error that is the call's only argument is shown as its name and message (`TypeError: x is not a function`). The console event carries the error, so the page shows its frames in the user's file once the line-numbers slice lands.
+  - An Error that is the call's only argument is shown as its name and message (`TypeError: x is not a function`). The console event carries the error, so the page shows its frames in the user's file.
   - An Error anywhere else, nested in another value at any depth the formatter reaches (another Error's `cause` included) or passed alongside other arguments, is shown as its name and message only, with no frames. Its form is the one Node gives an error that has no stack frames: `{ err: [TypeError: x is not a function] }`, `failed [TypeError: x is not a function]` (checked on the local Node 24.15).
   - In both cases the raw stack text is never shown, because it holds positions in the compiled script.
   - A single entry longer than 10,000 characters is cut (see Console above).
@@ -328,12 +328,18 @@ Console:
 
 ### Stack frames
 
-- Lands in the line-numbers slice. Until then errors show name and message only.
+- Landed in ticket 14, the line-numbers slice.
 - The page maps positions in the compiled script back to the user's file with the compiler's source map, using `@jridgewell/trace-mapping`.
 - Every frame in the user's file is shown, in stack order, as `solution.ts:line:column`. Frames in the hidden test and the runner are dropped.
 - Applies to: load errors, errors thrown inside a test, uncaught errors from timer callbacks, unhandled promise rejections, and an Error logged as a console call's only argument.
 - A failed assertion shows no frames.
 - Only Chromium's stack format is parsed.
+- How a frame is found:
+  - The compiler's source map is external: the compiled script has no comment pointing to it, so DevTools never shows the hidden test's source. The map leaves out the files' contents.
+  - The sandbox names the compiled script `pad-run.js` with a `sourceURL` comment before evaluating it. Chromium then names that file in every frame that is in the script, which is how the page tells those frames from the runtime's.
+  - The sandbox evaluates the script as the body of a `new Function`. Chromium counts that wrapper's two opening lines in each frame's line, so the page takes 2 away (`SCRIPT_LINE_OFFSET`) before it looks the place up in the map. Checked in Chromium by the runner's stack-frame tests.
+  - A frame is kept only if the map leads it to the user's file. Frames in the hidden test, the test API and the code esbuild adds lead elsewhere or nowhere, and are dropped.
+- The test output panel shows each frame on a line of its own, after the message and detail. The console shows them under the entry's text, a line each.
 
 ### Pad
 
@@ -609,12 +615,22 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - A nested Error that has an inspect method of its own, or whose class does (`Symbol.for('nodejs.util.inspect.custom')`). The module finds Errors through that method, and the Error's own comes first.
   - A nested Error with a null prototype, or one from another realm (made with `node:vm` for the check). Neither inherits from the sandbox's `Error.prototype`, which is where the module puts its method.
   - An Error with a null prototype, or one from another realm (made with `node:vm` for the check), that is the call's only argument. `instanceof Error` is false for it, so the module doesn't take it for an Error logged alone, and it is formatted like the nested one above.
+- A stack read as a string is shown raw. `console.log(err.stack)` passes a string and not an Error, so the entry's text is the stack as Chromium wrote it, and so is any string built from it. Found by ticket 14's code review, by reading the code; not run through the pad:
+  - The sandbox formats a string argument as it is, and the page maps an event's error to frames but never its text.
+  - Its places are in the compiled script, as `pad-run.js:line:column`, with the wrapper's two opening lines still counted. Frames in the hidden test and the runtime are in it too.
+  - Only the stack's shape was run, in Node 24.15 on Dec 23 2026 with the same `new Function` and `sourceURL` wrapper: a throw on the script's first line read `at f (pad-run.js:3:22)`.
 - A nested Error that is frozen or sealed prints as its name and message alone, `{ err: [TypeError: x] }`, and loses the rest of what Node prints for it. Its stack can't be replaced, so the console entry text module prints it itself and the formatter never sees it. Found by ticket 13's second code review, and each run through the module in Node 24.15 on Dec 23 2026:
   - Its own properties: Node prints `[TypeError: x] { code: 'E_BROKEN' }`.
   - Its `cause`: Node prints `[Error: outer] { [cause]: [TypeError: inner] }`.
   - The class name Node gives an Error of a subclass that sets no name: Node prints `[MyError: x]`, the module `[Error: x]`.
 - The console cap covers only the eight console methods the pad's console shows: `log`, `info`, `warn`, `error`, `debug`, `dir`, `table` and `trace`. Any other method is neither counted nor stopped, so a loop of `console.count` or `console.group` can still flood DevTools. Read from the sandbox runtime in ticket 13's code review; not run.
 - The 10,000-character cut can split an emoji. It cuts by UTF-16 code unit, so a character that takes two can lose its second half, and the entry then ends in a broken character before the marker. Run in Node 24.15 on Dec 23 2026.
+- A deep stack loses its outer frames. Chromium keeps 10 frames of a stack by default, and nothing raises that. Run through the pad on Dec 23 2026 with a function that calls itself until it is 15 deep and throws there:
+  - While loading, the console showed `RangeError: reached the bottom`, then `solution.ts:2:27` (the throw), then `solution.ts:3:10` (the call to itself) nine times.
+  - Called from `debounce` in a test, each row showed the same 10 frame lines.
+  - Both lost the 5 outer calls to itself and the call that started it: the top-level call while loading, and `debounce`'s own line in a test.
+- An Error whose message holds a line shaped like a frame of the compiled script, such as `    at f (pad-run.js:5:3)`, gains a frame it was never thrown at, if that place maps into the user's file. Every line of the stack is read, the "name: message" lines at its top included. Found by ticket 14's code review, by reading the code; not run.
+- A message posted to the page with the Run's identifier but no error object, in a "load error" or "uncaught" event, throws in the page's message handler, where the runner unpacks the error to map its frames. Only user code that has the Run's identifier could post one, which is the trust model of O11. Found by ticket 14's code review, by reading the code; not run.
 - A revoked proxy prints the placeholder, `[unprintable value]`, where Node prints `<Revoked Proxy>`. Node can see inside a proxy and the package can't, so the package's `format` throws. Run in Node 24.15 on Dec 23 2026.
 - The build output contains jsDelivr's address, `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs`. It is an unused default inside `@monaco-editor/loader`, which `@monaco-editor/react` depends on. Found in `pnpm build`'s output on Dec 22 2026, with `@monaco-editor/loader` 1.7.0.
   - Nothing fetches from it, because the pad hands the loader its own Monaco, and the loader then returns before it would load a script.

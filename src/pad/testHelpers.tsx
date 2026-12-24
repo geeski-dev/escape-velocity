@@ -100,7 +100,10 @@ export const consoleLog = () => page.getByRole('log', { name: 'Console' })
 /** The line of the test output panel that says exactly this. */
 export const testOutputLine = (text: string) => testOutputPanel().getByText(text, { exact: true })
 
-/** What each row of the test output panel says, piece by piece: name, label, message, detail. */
+/**
+ * What each row of the test output panel says, piece by piece: name, label, message, detail,
+ * then each frame of what the test threw.
+ */
 export const testRows = () =>
   testOutputPanel()
     .getByRole('listitem')
@@ -122,7 +125,7 @@ export const consoleGroups = () =>
 
 export const consoleEntries = () => consoleGroups().flatMap(({ entries }) => entries)
 
-/** The text of each console entry, in the order shown. */
+/** The text of each console entry, in the order shown. An error's frames follow it, a line each. */
 export const consoleLines = () => consoleEntries().map((entry) => entry.textContent)
 
 /** What a part of the pad shows as inline code, in the order shown. */

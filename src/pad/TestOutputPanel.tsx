@@ -45,7 +45,7 @@ function Summary({ children }: { children: string }) {
 }
 
 function Row({ row }: { row: TestRow }) {
-  const { name, label, message, detail } = row
+  const { name, label, message, detail, frames } = row
   return (
     <li className="px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
@@ -61,6 +61,11 @@ function Row({ row }: { row: TestRow }) {
         </p>
       )}
       {detail && <p className="mt-1 font-code text-xs text-muted">{detail}</p>}
+      {frames.map((frame, index) => (
+        <p key={index} className="mt-1 pl-4 font-code text-xs text-muted">
+          {frame}
+        </p>
+      ))}
     </li>
   )
 }

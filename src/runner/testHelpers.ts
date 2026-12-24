@@ -1,6 +1,7 @@
 /** What the runner's and the pad's tests share. Nothing in the app imports this. */
 import { beforeAll, expect } from 'vitest'
-import type { ConsoleLevel, RunEvent, RunHandle, Runner, RunProblem } from './runner'
+import type { ConsoleLevel, Frame, RunEvent, RunHandle, Runner, RunProblem } from './runner'
+import { USER_FILE } from './sandbox/protocol'
 
 /** A problem with no tests: its hidden test only loads the user's file. */
 export const NO_TESTS: RunProblem = {
@@ -23,6 +24,20 @@ export const logged = (
 
 /** A `console.log` call that was not given an Error alone. */
 export const log = (text: string, testName: string | null = null) => logged('log', text, testName)
+
+/**
+ * Where `marker` appears in the user's code, as a frame: line and column counted
+ * from 1, in characters, as an editor shows them. A test puts its marker where
+ * Chromium places the frame: the `new` of `new Error`, or the start of a call.
+ */
+export function frameAt(code: string, marker: string): Frame {
+  const index = code.indexOf(marker)
+  if (index < 0 || code.includes(marker, index + 1)) {
+    throw new Error(`The marker ${marker} must appear exactly once`)
+  }
+  const before = code.slice(0, index).split('\n')
+  return { file: USER_FILE, line: before.length, column: before.at(-1)!.length + 1 }
+}
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

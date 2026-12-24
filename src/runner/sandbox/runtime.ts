@@ -8,6 +8,7 @@ import { CONSOLE_CALL_CAP, OUTPUT_CAPPED_NOTICE } from '../../console/outputCap'
 import { runError } from '../runError'
 import type { ConsoleLevel } from '../runner'
 import {
+  SCRIPT_URL,
   TEST_API_PARAMETER,
   type RunRequest,
   type SandboxEvent,
@@ -87,7 +88,9 @@ function onRequest(request: MessageEvent<RunRequest>) {
   })
 
   try {
-    new Function(TEST_API_PARAMETER, script)({ test, expect, clock })
+    // Named, so that Chromium names the script in the stack frames that are in it.
+    const named = `${script}\n//# sourceURL=${SCRIPT_URL}`
+    new Function(TEST_API_PARAMETER, named)({ test, expect, clock })
   } catch (thrown) {
     send({ type: 'load error', error: runError(thrown) })
     return

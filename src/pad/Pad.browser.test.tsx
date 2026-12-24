@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
-import { wait } from '../runner/testHelpers'
+import { frameAt, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
   asShown,
@@ -143,17 +143,26 @@ describe("a failure message that holds text from the user's code", () => {
   it.each(['2 ** 3 ** 4', 'call `flush()` before `cancel()`'])(
     'shows a thrown "%s" exactly as written',
     async (text) => {
-      await padWithCode(`
+      const code = `
         export function debounce() {
           throw new Error(${JSON.stringify(text)})
         }
-      `)
+      `
+      await padWithCode(code)
 
       press('Run')
 
+      const { line, column } = frameAt(code, 'new Error')
       await expect
         .poll(testRows)
-        .toEqual(SHOWN_NAMES.map((name) => [name, 'failed', `Error: ${text}`]))
+        .toEqual(
+          SHOWN_NAMES.map((name) => [
+            name,
+            'failed',
+            `Error: ${text}`,
+            `solution.ts:${line}:${column}`,
+          ]),
+        )
     },
   )
 
@@ -452,18 +461,27 @@ describe('the test output panel', () => {
     expect(colourOf(detail)).toBe(themeColour('text-muted'))
   })
 
-  it('shows no second line when a test failed because code threw', async () => {
-    await padWithCode(`
+  it('shows no detail when a test failed because code threw, and then where in the file it threw', async () => {
+    const code = `
       export function debounce() {
         throw new TypeError('x is broken')
       }
-    `)
+    `
+    await padWithCode(code)
 
     press('Run')
 
+    const { line, column } = frameAt(code, 'new TypeError')
     await expect
       .poll(testRows)
-      .toEqual(SHOWN_NAMES.map((name) => [name, 'failed', 'TypeError: x is broken']))
+      .toEqual(
+        SHOWN_NAMES.map((name) => [
+          name,
+          'failed',
+          'TypeError: x is broken',
+          `solution.ts:${line}:${column}`,
+        ]),
+      )
   })
 
   it('never shows a line of the hidden test', async () => {
@@ -508,14 +526,16 @@ describe('logs made during a test', () => {
 })
 
 describe('an error that nothing catches', () => {
-  it('shows in the console as an ungrouped error entry, and every test still passes', async () => {
-    await padWithCode(
-      `${referenceSolution}\nsetTimeout(() => { throw new TypeError('from a timer') }, 0)`,
-    )
+  it('shows in the console as an ungrouped error entry with its place in the file, and every test still passes', async () => {
+    const code = `${referenceSolution}\nsetTimeout(() => { throw new TypeError('from a timer') }, 0)`
+    await padWithCode(code)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['TypeError: from a timer'])
+    const { line, column } = frameAt(code, 'new TypeError')
+    await expect
+      .poll(consoleLines)
+      .toEqual([`TypeError: from a timer\nsolution.ts:${line}:${column}`])
     expect(consoleGroups()[0].heading).toBeNull()
     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
     await expect.poll(testRows).toEqual(ALL_PASSED)
@@ -551,13 +571,15 @@ describe('a file without the export the hidden test imports', () => {
 
 describe('a file that throws while loading', () => {
   it('shows the error in the console as an error entry, and the sandbox stays live', async () => {
-    await padWithCode(
-      `${referenceSolution}\nconsole.log('before the throw'); throw new TypeError('x is broken')`,
-    )
+    const code = `${referenceSolution}\nconsole.log('before the throw'); throw new TypeError('x is broken')`
+    await padWithCode(code)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['before the throw', 'TypeError: x is broken'])
+    const { line, column } = frameAt(code, 'new TypeError')
+    await expect
+      .poll(consoleLines)
+      .toEqual(['before the throw', `TypeError: x is broken\nsolution.ts:${line}:${column}`])
     expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColour('text-fail'))
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     expect(
@@ -565,16 +587,20 @@ describe('a file that throws while loading', () => {
     ).toBeVisible()
   })
 
-  // Each line is what String() gives the thrown value in JavaScript.
+  // Each line is what String() gives the thrown value in JavaScript. A value that is not an
+  // error object has no frames.
   it.each([
-    [`throw new Error()`, 'Error'],
-    [`throw 'only a string'`, 'only a string'],
-  ])('shows %s as "%s"', async (code, line) => {
-    await padWithCode(`${referenceSolution}\n${code}`)
+    [`throw new Error()`, 'Error', 'new Error'],
+    [`throw 'only a string'`, 'only a string', null],
+  ])('shows %s as "%s"', async (thrown, text, marker) => {
+    const code = `${referenceSolution}\n${thrown}`
+    await padWithCode(code)
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual([line])
+    const frame = marker && frameAt(code, marker)
+    const frames = frame ? `\nsolution.ts:${frame.line}:${frame.column}` : ''
+    await expect.poll(consoleLines).toEqual([text + frames])
   })
 })
 

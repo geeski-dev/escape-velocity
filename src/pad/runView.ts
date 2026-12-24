@@ -18,6 +18,8 @@ export type RunStatus =
 export interface ConsoleEntry {
   level: ConsoleLevel
   text: string
+  /** Shown under the text: where in the user's file the entry's error was, as `solution.ts:3:9`. */
+  frames: string[]
 }
 
 /** Entries that arrived one after another, all logged during the same test or all during none. */
@@ -38,8 +40,11 @@ export interface TestRow {
   message: string | null
   /** A failed assertion's expected and actual values. */
   detail: string | null
-  /** What the test threw. Null unless it failed that way. */
-  error: RunError | null
+  /**
+   * Shown after the message and detail: where in the user's file the test's error was thrown, as
+   * `solution.ts:3:9`. Empty unless the test failed because code threw.
+   */
+  frames: string[]
 }
 
 /** What the test output panel shows. */
@@ -83,7 +88,9 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
         event.errors.map(compileErrorEntry),
       )
     case 'console':
-      return withEntries(view, event.testName, [{ level: event.level, text: event.text }])
+      return withEntries(view, event.testName, [
+        { level: event.level, text: event.text, frames: frameLines(event.error) },
+      ])
     case 'load error':
       // Live after a throw too: the sandbox outlives it, so timers the file had already set still report.
       return withEntries(
@@ -105,7 +112,7 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'uncaught':
       return withEntries(view, null, [errorEntry(event.error)])
     case 'output capped':
-      return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE }])
+      return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE, frames: [] }])
     case 'tests done':
       return { ...view, status: 'live' }
     case 'stopped':
@@ -138,26 +145,27 @@ function withRows(panel: TestOutputView, change: (rows: TestRow[]) => TestRow[])
 }
 
 function testRow(name: string, label: TestLabel | null): TestRow {
-  return { name, label, message: null, detail: null, error: null }
+  return { name, label, message: null, detail: null, frames: [] }
 }
 
 function reportedRow(event: TestEvent): TestRow {
   if (event.result === 'passed') return testRow(event.name, 'passed')
   const { name, message, detail, error } = event
-  return { name, label: 'failed', message, detail, error }
+  return { name, label: 'failed', message, detail, frames: frameLines(error) }
 }
 
 /**
  * Whether a row's message is the hidden test's own wording: the message it gave
  * `expect`. A failed assertion has a detail only when the runner found that
- * message at the start of chai's text and cut it off.
+ * message at the start of chai's text and cut it off, and a test that threw never
+ * has one.
  *
  * Any other message holds text from the user's code. A test that threw shows the
  * error's name and message. An assertion with no noted message shows chai's whole
  * text, with the user's values in it.
  */
-export function hasNotedMessage({ message, detail, error }: TestRow): boolean {
-  return message !== null && error === null && detail !== null
+export function hasNotedMessage({ message, detail }: TestRow): boolean {
+  return message !== null && detail !== null
 }
 
 /**
@@ -194,7 +202,17 @@ function withEntries(view: RunView, testName: string | null, added: ConsoleEntry
 }
 
 function errorEntry(error: RunError): ConsoleEntry {
-  return { level: 'error', text: errorLine(error) }
+  return { level: 'error', text: errorLine(error), frames: frameLines(error) }
+}
+
+/** Each frame of an error, as the pad shows it: `solution.ts:3:9`. None when there is no error. */
+function frameLines(error: RunError | null): string[] {
+  return error?.frames.map((frame) => placeText(frame.file, frame)) ?? []
+}
+
+/** A place in a file as the pad shows it, a frame or a compile error's: `solution.ts:3:9`. */
+function placeText(file: string, { line, column }: { line: number; column: number }): string {
+  return `${file}:${line}:${column}`
 }
 
 /**
@@ -202,6 +220,6 @@ function errorEntry(error: RunError): ConsoleEntry {
  * with as much of the place as the error has.
  */
 function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry {
-  const place = file && position ? `${file}:${position.line}:${position.column}` : file
-  return { level: 'error', text: place ? `${place}: ${text}` : text }
+  const place = file && position ? placeText(file, position) : file
+  return { level: 'error', text: place ? `${place}: ${text}` : text, frames: [] }
 }
