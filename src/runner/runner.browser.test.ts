@@ -134,6 +134,38 @@ describe('a Run', () => {
   })
 })
 
+describe('console methods other than the five levels', () => {
+  const consoleEvents = (events: RunEvent[]) => events.filter((event) => event.type === 'console')
+
+  it('shows dir, table and trace as log entries of their arguments', async () => {
+    const events = await runToTestsDone(`
+      console.dir({ a: 1 })
+      console.table(['row'])
+      console.trace('how I got here', 2)
+    `)
+
+    // The three texts are what the local Node 24.15's `util.format` returned for the same
+    // arguments, copied here on Dec 23 2026.
+    expect(consoleEvents(events)).toEqual([
+      log('{ a: 1 }'),
+      log("[ 'row' ]"),
+      log('how I got here 2'),
+    ])
+  })
+
+  it('shows nothing for any other method, and the Run goes on', async () => {
+    const events = await runToTestsDone(`
+      console.group('a group')
+      console.count('a counter')
+      console.assert(false, 'an assertion')
+      console.groupEnd()
+      console.log('after them')
+    `)
+
+    expect(consoleEvents(events)).toEqual([log('after them')])
+  })
+})
+
 describe('an Error in a console call', () => {
   it('is carried by the console event when it is the only argument', async () => {
     const { events } = start(`console.error(new TypeError('x is broken'))`)

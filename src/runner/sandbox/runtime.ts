@@ -14,7 +14,23 @@ import {
 } from './protocol'
 import { clock, expect, nameOfTestInProgress, registeredTests, runTests, test } from './testApi'
 
-const CONSOLE_LEVELS: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug']
+/**
+ * The console methods the pad's console shows, and the level each is shown at.
+ * `dir`, `table` and `trace` are shown as `log` entries of their arguments. Any
+ * other method is left alone, so it reaches DevTools only.
+ */
+const SHOWN_AS = {
+  log: 'log',
+  info: 'info',
+  warn: 'warn',
+  error: 'error',
+  debug: 'debug',
+  dir: 'log',
+  table: 'log',
+  trace: 'log',
+} satisfies Partial<Record<keyof Console, ConsoleLevel>>
+
+type ShownMethod = keyof typeof SHOWN_AS
 
 // Held before any user code runs, so reassigning `parent` can't cut the page off.
 const page = window.parent
@@ -30,8 +46,12 @@ function onRequest(request: MessageEvent<RunRequest>) {
     page.postMessage(message, '*')
   }
 
-  for (const level of CONSOLE_LEVELS) {
-    console[level] = (...args: unknown[]) => {
+  for (const method of Object.keys(SHOWN_AS) as ShownMethod[]) {
+    const level = SHOWN_AS[method]
+    const toDevTools = console[method].bind(console)
+    console[method] = (...args: unknown[]) => {
+      // The original arguments, so DevTools shows live objects that can be expanded.
+      toDevTools(...args)
       const alone = loneError(args)
       send({
         type: 'console',
