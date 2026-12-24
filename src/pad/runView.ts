@@ -83,7 +83,16 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
   switch (event.type) {
     case 'compile error':
       return withEntries(
-        { ...view, status: 'didNotCompile', testOutput: didNotRun('your code did not compile.') },
+        {
+          ...view,
+          // Still "did not compile" when only an export is missing: the line below says which.
+          status: 'didNotCompile',
+          testOutput: didNotRun(
+            event.errors.length > 0 && event.errors.every(({ missingExport }) => missingExport)
+              ? 'your file is missing an export the tests import. The console names it.'
+              : 'your code did not compile.',
+          ),
+        },
         null,
         event.errors.map(compileErrorEntry),
       )

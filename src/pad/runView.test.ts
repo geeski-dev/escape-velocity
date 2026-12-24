@@ -68,6 +68,16 @@ describe('the status', () => {
     ['live', 'the tests are done', [STARTED, LOADED, PLAN, TESTS_DONE]],
     ['live', 'the file threw while loading', [STARTED, LOAD_ERROR]],
     ['didNotCompile', 'the code did not compile', [{ type: 'compile error', errors: [] }]],
+    [
+      'didNotCompile',
+      'the code is missing an export the tests import',
+      [
+        {
+          type: 'compile error',
+          errors: [{ file: 'solution.ts', position: null, text: 'a', missingExport: true }],
+        },
+      ],
+    ],
     ['stoppedWhileLoading', 'the cutoff comes before the file has loaded', [STARTED, STOPPED]],
     ['stopped', 'the cutoff comes during the tests', [STARTED, LOADED, PLAN, STOPPED]],
     ['stopped', 'the cutoff comes after the tests', [STARTED, LOADED, PLAN, TESTS_DONE, STOPPED]],
@@ -132,11 +142,46 @@ describe('the test output panel', () => {
     expect(testOutputAfter(...events)).toEqual(message(''))
   })
 
+  const MISSING_EXPORT: CompileError = {
+    file: 'solution.ts',
+    position: null,
+    text: 'No export named a.',
+    missingExport: true,
+  }
+  const SYNTAX_ERROR: CompileError = {
+    file: 'solution.ts',
+    position: { line: 1, column: 7 },
+    text: 'Unexpected "="',
+    missingExport: false,
+  }
+  const MISSING_EXPORT_LINE =
+    'Tests did not run: your file is missing an export the tests import. The console names it.'
+
   it.each<[string, string, RunEvent[]]>([
     [
       'the code did not compile',
       'Tests did not run: your code did not compile.',
       [{ type: 'compile error', errors: [] }],
+    ],
+    [
+      'the code did not compile, for a reason that is not a missing export',
+      'Tests did not run: your code did not compile.',
+      [{ type: 'compile error', errors: [SYNTAX_ERROR] }],
+    ],
+    [
+      'one compile error is a missing export and another is not',
+      'Tests did not run: your code did not compile.',
+      [{ type: 'compile error', errors: [MISSING_EXPORT, SYNTAX_ERROR] }],
+    ],
+    [
+      'the one compile error is a missing export',
+      MISSING_EXPORT_LINE,
+      [{ type: 'compile error', errors: [MISSING_EXPORT] }],
+    ],
+    [
+      'every compile error is a missing export',
+      MISSING_EXPORT_LINE,
+      [{ type: 'compile error', errors: [MISSING_EXPORT, MISSING_EXPORT] }],
     ],
     [
       'the file threw while loading',
