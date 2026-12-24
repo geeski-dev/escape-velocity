@@ -192,6 +192,47 @@ describe('an Error anywhere else', () => {
       expect(consoleEntryText(callThatFreezesItsSecondError().args)).toBe(format(...forNode.args))
     })
   })
+
+  // Found by ticket 13's second code review. A frozen or sealed Error can't have its stack
+  // replaced, so the module prints its name and message itself.
+  describe('when its stack cannot be replaced', () => {
+    const cases: [string, (error: Error) => Error][] = [
+      ['frozen', Object.freeze],
+      ['sealed', Object.seal],
+    ]
+
+    it.each(cases)('is still shown as Node shows an error with no stack frames: %s', (_, fix) => {
+      const forNode = error()
+      forNode.stack = `${forNode.name}: ${forNode.message}`
+      const asNodePrintsIt = format({ err: forNode })
+
+      const text = consoleEntryText([{ err: fix(error()) }])
+
+      expect(text).toBe(asNodePrintsIt)
+      expect(text).toBe('{ err: [TypeError: x is not a function] }')
+    })
+
+    it.each(cases)('is shown that way after other values too: %s', (_, fix) => {
+      const forNode = error()
+      forNode.stack = `${forNode.name}: ${forNode.message}`
+      const asNodePrintsIt = format('failed', { code: 7 }, forNode)
+
+      const text = consoleEntryText(['failed', { code: 7 }, fix(error())])
+
+      expect(text).toBe(asNodePrintsIt)
+      expect(text).toContain('[TypeError: x is not a function]')
+    })
+
+    it.each(cases)('is left with the stack it had: %s', (_, fix) => {
+      const fixed = fix(error())
+      const stackBefore = fixed.stack
+
+      consoleEntryText([{ err: fixed }])
+
+      expect(fixed.stack).toBe(stackBefore)
+      expect(stackBefore).toContain('\n    at ')
+    })
+  })
 })
 
 describe('an entry longer than 10,000 characters', () => {
@@ -256,24 +297,6 @@ describe('a value whose formatting throws', () => {
   it('falls back for each argument of the call, joined by spaces', () => {
     expect(consoleEntryText(['before', throwsWhenFormatted(), 3, revokedProxy()])).toBe(
       `before [object Object] 3 ${UNPRINTABLE}`,
-    )
-  })
-
-  it('never shows a raw stack, even for an Error whose stack cannot be replaced', () => {
-    const frozen = Object.freeze(new TypeError('x is not a function'))
-
-    const text = consoleEntryText([{ err: frozen }])
-
-    expect(text).not.toMatch(/\n\s+at /)
-    expect(text).toBe('[object Object]')
-  })
-
-  it('shows such an Error by its name and message when it comes after other values', () => {
-    const frozen = Object.freeze(new TypeError('x is not a function'))
-    const value = () => ({ code: 7 })
-
-    expect(consoleEntryText(['failed', value(), frozen])).toBe(
-      `failed ${format(value())} TypeError: x is not a function`,
     )
   })
 

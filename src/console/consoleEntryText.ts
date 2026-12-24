@@ -99,12 +99,17 @@ function formatWithoutStacks(args: unknown[]): string {
     Object.defineProperty(Error.prototype, inspect.custom, {
       configurable: true,
       value(this: Error) {
+        const withoutFrames = nameAndMessage(this)
         const stackBefore = Object.getOwnPropertyDescriptor(this, 'stack')
-        Object.defineProperty(this, 'stack', {
+        const replaced = Reflect.defineProperty(this, 'stack', {
           configurable: true,
           writable: true,
-          value: nameAndMessage(this),
+          value: withoutFrames,
         })
+        // A frozen or sealed Error keeps its stack, so the formatter can't be left to print it.
+        // It is printed here, in Node's form for an Error with no stack frames. The formatter
+        // shows a string returned from here as it is.
+        if (!replaced) return `[${withoutFrames}]`
         putBack.push(() => {
           if (stackBefore) Object.defineProperty(this, 'stack', stackBefore)
           else Reflect.deleteProperty(this, 'stack')

@@ -608,6 +608,10 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - A raw stack can still show in the console in two cases. Found by ticket 13's code review, and each run through the console entry text module in Node 24.15 on Dec 23 2026:
   - A nested Error that has an inspect method of its own, or whose class does (`Symbol.for('nodejs.util.inspect.custom')`). The module finds Errors through that method, and the Error's own comes first.
   - A nested Error with a null prototype, or one from another realm (made with `node:vm` for the check). Neither inherits from the sandbox's `Error.prototype`, which is where the module puts its method.
+- A nested Error that is frozen or sealed prints as its name and message alone, `{ err: [TypeError: x] }`, and loses the rest of what Node prints for it. Its stack can't be replaced, so the console entry text module prints it itself and the formatter never sees it. Found by ticket 13's second code review, and each run through the module in Node 24.15 on Dec 23 2026:
+  - Its own properties: Node prints `[TypeError: x] { code: 'E_BROKEN' }`.
+  - Its `cause`: Node prints `[Error: outer] { [cause]: [TypeError: inner] }`.
+  - The class name Node gives an Error of a subclass that sets no name: Node prints `[MyError: x]`, the module `[Error: x]`.
 - The console cap covers only the eight console methods the pad's console shows: `log`, `info`, `warn`, `error`, `debug`, `dir`, `table` and `trace`. Any other method is neither counted nor stopped, so a loop of `console.count` or `console.group` can still flood DevTools. Read from the sandbox runtime in ticket 13's code review; not run.
 - The 10,000-character cut can split an emoji. It cuts by UTF-16 code unit, so a character that takes two can lose its second half, and the entry then ends in a broken character before the marker. Run in Node 24.15 on Dec 23 2026.
 - A revoked proxy prints the placeholder, `[unprintable value]`, where Node prints `<Revoked Proxy>`. Node can see inside a proxy and the package can't, so the package's `format` throws. Run in Node 24.15 on Dec 23 2026.
