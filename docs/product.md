@@ -286,7 +286,7 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 - Hidden tests use a small hand-rolled `test()` with chai's `expect`, and `@sinonjs/fake-timers` behind `clock`.
 
 **Known issues the spike found**, with the feature each belongs to:
-- Runtime errors don't point at the user's lines yet. "Errors show the line number" needs source maps (feature 1).
+- Runtime errors didn't point at the user's lines. Done in feature 1 (`pad-run-ts` ticket 14): the page maps each stack frame to `solution.ts` through the compiler's source map.
 - Type errors pass silently, because esbuild only strips types. `typecheck` needs a separate checker (feature 2).
 - Keyboard focus is blocked in the sandboxed iframe unless it has `allow="focus-without-user-activation"`. With that set, the iframe takes focus from the editor during a Run and must hand it back (feature 2).
 - user-event hangs while the fake clock is installed unless a small shim is added (feature 2).
