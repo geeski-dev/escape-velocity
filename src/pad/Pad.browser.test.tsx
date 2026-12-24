@@ -567,7 +567,7 @@ describe('a file without the export the hidden test imports', () => {
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['solution.ts: No export named `debounce`.'])
+    await expect.poll(consoleLines).toEqual(['solution.ts: No export named debounce.'])
     expect(status().element().textContent).toBe('Did not compile')
   })
 })

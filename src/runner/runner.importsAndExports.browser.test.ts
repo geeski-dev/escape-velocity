@@ -34,7 +34,7 @@ describe('an import of a package the problem does not allow', () => {
       {
         file: 'solution.ts',
         position: { line: 1, column: 21 },
-        text: 'This problem does not provide the package `left-pad`.',
+        text: 'This problem does not provide the package left-pad.',
       },
     ])
   })
@@ -47,7 +47,7 @@ describe('an import of a package the problem does not allow', () => {
     const errors = await compileErrors(`import '${imported}'\n`, NO_TESTS)
 
     expect(errors).toEqual([
-      expect.objectContaining({ text: `This problem does not provide the package \`${named}\`.` }),
+      expect.objectContaining({ text: `This problem does not provide the package ${named}.` }),
     ])
   })
 })
@@ -77,7 +77,7 @@ describe('the test API', () => {
       {
         file: 'solution.ts',
         position: { line: 1, column: 22 },
-        text: 'This problem does not provide the package `pad:test`.',
+        text: 'This problem does not provide the package pad:test.',
       },
     ])
   })
@@ -127,7 +127,7 @@ describe("a user's file that lacks the export the hidden test imports", () => {
     const errors = await compileErrors(code, oneTestProblem)
 
     expect(errors).toEqual([
-      { file: 'solution.ts', position: null, text: 'No export named `remind`.' },
+      { file: 'solution.ts', position: null, text: 'No export named remind.' },
     ])
   })
 
@@ -143,8 +143,8 @@ describe("a user's file that lacks the export the hidden test imports", () => {
     const errors = await compileErrors('', importsTwo)
 
     expect(errors.map(({ text }) => text)).toEqual([
-      'No export named `first`.',
-      'No export named `second`.',
+      'No export named first.',
+      'No export named second.',
     ])
   })
 })

@@ -99,7 +99,7 @@ function compileError(message: esbuild.Message): CompileError {
 function missingExportError({ text }: esbuild.Message): CompileError | undefined {
   const name = missingExportName(text, USER_FILE_SOURCE)
   if (name === undefined) return undefined
-  return { file: USER_FILE, position: null, text: `No export named \`${name}\`.` }
+  return { file: USER_FILE, position: null, text: `No export named ${name}.` }
 }
 
 /** esbuild names a file in a namespace `namespace:path`. */
@@ -167,7 +167,7 @@ function importRule(allowedImports: string[]): esbuild.Plugin {
         if (!isPackageImport(path)) return undefined
         const importedPackage = packageName(path)
         if (allowedImports.includes(importedPackage)) return undefined
-        const text = `This problem does not provide the package \`${importedPackage}\`.`
+        const text = `This problem does not provide the package ${importedPackage}.`
         return { errors: [{ text }] }
       })
     },
