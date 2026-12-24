@@ -30,6 +30,7 @@ it('ends a Run with a compile error that says the compiler failed', async () => 
           file: null,
           position: null,
           text: expect.stringMatching(/^The compiler failed unexpectedly: .*WebAssembly/),
+          missingExport: false,
         },
       ],
     },

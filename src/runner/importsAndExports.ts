@@ -1,7 +1,8 @@
 /**
- * Reads import paths and esbuild's messages for the compiler's two rules: the
- * import rule and the missing-export rule. No I/O.
+ * Reads import paths, the hidden test's imports and a file's exports for the
+ * compiler's two rules: the import rule and the missing-export rule. No I/O.
  */
+import { parse, type AnyNode, type Expression, type Literal, type PrivateIdentifier } from 'acorn'
 
 /**
  * Whether an import names a URL: with no scheme (`//…`), with any scheme and
@@ -25,26 +26,89 @@ export function packageName(importPath: string): string {
 }
 
 /**
- * The name an esbuild message says a file doesn't export, or undefined when the
- * message says anything else. The file is given as esbuild names it, with its
- * namespace: `pad:solution.ts`.
+ * The names a file exports, from esbuild's metafile: its input's format and its
+ * output's export list, when the file is built alone in the `esm` format.
  *
- * The two wordings are esbuild 0.28.2's. The name sits between their two parts.
+ * The only way to export a name is `export`. esbuild reads a file as CommonJS
+ * when it mentions `module` or `exports`, has a top-level `this`, calls `eval`
+ * directly, or uses `export =`, and then lists a `default` of its own making.
+ * Such a file exports nothing. An empty file has no format, and no exports.
  */
-export function missingExportName(text: string, file: string): string | undefined {
-  const wordings = [
-    // An error, when the file exports other names.
-    { before: `No matching export in "${file}" for import "`, after: '"' },
-    // A warning, when the file exports nothing or is empty.
-    {
-      before: 'Import "',
-      after: `" will always be undefined because the file "${file}" has no exports`,
-    },
-  ]
-  for (const { before, after } of wordings) {
-    if (text.startsWith(before) && text.endsWith(after)) {
-      return text.slice(before.length, text.length - after.length)
+export function exportedNames(format: 'cjs' | 'esm' | undefined, exports: string[]): string[] {
+  return format === 'esm' ? exports : []
+}
+
+/**
+ * The names a module reads from the module it imports as `importPath`, once
+ * each, in the order they first appear. `source` is JavaScript: TypeScript is
+ * stripped first.
+ */
+export function importedNames(source: string, importPath: string): string[] {
+  const program = parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
+  const names = new Set<string>()
+  // The local names of the namespace imports: what is read from each is imported.
+  const namespaces = new Set<string>()
+  const add = (name: string | undefined) => name !== undefined && names.add(name)
+
+  for (const statement of program.body) {
+    if (statement.type !== 'ImportDeclaration' || statement.source.value !== importPath) continue
+    for (const specifier of statement.specifiers) {
+      if (specifier.type === 'ImportDefaultSpecifier') add('default')
+      else if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(specifier.local.name)
+      else add(nameOf(specifier.imported))
     }
   }
-  return undefined
+
+  const isNamespace = (node: AnyNode | null | undefined) =>
+    node?.type === 'Identifier' && namespaces.has(node.name)
+
+  // Scopes are not followed, so a local variable that shadows a namespace's name is read as it.
+  visit(program, (node) => {
+    // `solution.remind` and `solution['remind']`.
+    if (node.type === 'MemberExpression' && isNamespace(node.object)) {
+      add(keyName(node.computed, node.property))
+    }
+    // `const { remind } = solution`.
+    if (node.type === 'VariableDeclarator' && isNamespace(node.init) && node.id.type === 'ObjectPattern') {
+      for (const property of node.id.properties) {
+        if (property.type !== 'Property') continue
+        add(keyName(property.computed, property.key))
+      }
+    }
+  })
+  return [...names]
+}
+
+/**
+ * The name a key reads: `remind` in `solution.remind`, `solution['remind']` and
+ * `{ remind }`. A computed key that isn't a string can't be known before it runs.
+ */
+function keyName(computed: boolean, key: Expression | PrivateIdentifier): string | undefined {
+  return computed ? stringValue(key) : nameOf(key)
+}
+
+/** The name an identifier or a string spells: `remind` or `'remind me'`. */
+function nameOf(node: Expression | PrivateIdentifier | Literal): string | undefined {
+  if (node.type === 'Identifier') return node.name
+  return stringValue(node)
+}
+
+/** The value of a string literal; undefined for anything else, which can't be known before it runs. */
+function stringValue(node: Expression | PrivateIdentifier): string | undefined {
+  return node.type === 'Literal' && typeof node.value === 'string' ? node.value : undefined
+}
+
+/** Calls `onNode` with every node of the tree, parents before their children, in source order. */
+function visit(value: unknown, onNode: (node: AnyNode) => void): void {
+  if (Array.isArray(value)) {
+    for (const item of value) visit(item, onNode)
+    return
+  }
+  if (!isNode(value)) return
+  onNode(value)
+  for (const child of Object.values(value)) visit(child, onNode)
+}
+
+function isNode(value: unknown): value is AnyNode {
+  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string'
 }

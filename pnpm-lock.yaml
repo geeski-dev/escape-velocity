@@ -194,6 +194,9 @@ importers:
       '@sinonjs/fake-timers':
         specifier: 15.5.0
         version: 15.5.0
+      acorn:
+        specifier: 8.19.2
+        version: 8.19.2
       chai:
         specifier: 6.3.0
         version: 6.3.0

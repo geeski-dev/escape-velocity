@@ -24,6 +24,14 @@ async function compileErrors(code: string, problem: RunProblem): Promise<Compile
 
 afterEach(discardRuns)
 
+/** The missing-export rule's error: against the user's file, with no place in it. */
+const missingExport = (text: string): CompileError => ({
+  file: 'solution.ts',
+  position: null,
+  text,
+  missingExport: true,
+})
+
 describe('an import of a package the problem does not allow', () => {
   it('gives a compile error that names the package, and no sandbox', async () => {
     // The import is used: esbuild drops a TypeScript import whose names are never read.
@@ -35,6 +43,7 @@ describe('an import of a package the problem does not allow', () => {
         file: 'solution.ts',
         position: { line: 1, column: 21 },
         text: 'This problem does not provide the package left-pad.',
+        missingExport: false,
       },
     ])
   })
@@ -78,6 +87,7 @@ describe('the test API', () => {
         file: 'solution.ts',
         position: { line: 1, column: 22 },
         text: 'This problem does not provide the package pad:test.',
+        missingExport: false,
       },
     ])
   })
@@ -93,6 +103,7 @@ describe('the hidden test', () => {
         file: 'solution.ts',
         position: { line: 1, column: 8 },
         text: 'Could not resolve "./hidden-test"',
+        missingExport: false,
       },
     ])
   })
@@ -112,6 +123,7 @@ describe("the user's file", () => {
         file: 'hidden-test.ts',
         position: { line: 1, column: 8 },
         text: 'Could not resolve "./solution.ts"',
+        missingExport: false,
       },
     ])
   })
@@ -127,7 +139,24 @@ describe("a user's file that lacks the export the hidden test imports", () => {
     const errors = await compileErrors(code, oneTestProblem)
 
     expect(errors).toEqual([
-      { file: 'solution.ts', position: null, text: 'No export named remind.' },
+      missingExport('No export named remind.'),
+    ])
+  })
+
+  // Ticket 17's known cases: each compiled, and failed at run time, before it.
+  it.each([
+    ['assigns to `module.exports`', `function remind() {}\nmodule.exports = { remind }\n`],
+    ['assigns to `exports`', `function remind() {}\nexports.remind = remind\n`],
+    ['only reads `typeof module`', `function remind() {}\nconsole.log(typeof module)\n`],
+    ['has a top-level `this`', `function remind() {}\nconsole.log(this)\n`],
+    ['calls `eval` directly', `function remind() {}\neval('1')\n`],
+    ['ends in `export = remind`', `function remind() {}\nexport = remind\n`],
+    ['ends in `export = { remind }`', `function remind() {}\nexport = { remind }\n`],
+  ])('gives a compile error that names the export, when it %s', async (_, code) => {
+    const errors = await compileErrors(code, oneTestProblem)
+
+    expect(errors).toEqual([
+      missingExport('No export named remind.'),
     ])
   })
 
@@ -149,6 +178,45 @@ describe("a user's file that lacks the export the hidden test imports", () => {
   })
 })
 
+describe('a hidden test that imports the default export', () => {
+  const importsDefault: RunProblem = {
+    ...NO_TESTS,
+    hiddenTestSource: `
+      import remind from './solution'
+
+      remind()
+    `,
+  }
+
+  it.each([
+    ['is empty', ''],
+    ['exports nothing', `function remind() {}\nconsole.log('ready')\n`],
+    ['exports only other names', `export function remind() {}\n`],
+  ])("gives a compile error when the user's file %s", async (_, code) => {
+    const errors = await compileErrors(code, importsDefault)
+
+    expect(errors).toEqual([missingExport('No default export.')])
+  })
+})
+
+describe('a hidden test that reads an export from a namespace import', () => {
+  it("gives a compile error that names the export, when the user's file lacks it", async () => {
+    const readsFromNamespace: RunProblem = {
+      ...NO_TESTS,
+      hiddenTestSource: `
+        import * as solution from './solution'
+
+        solution.remind()
+      `,
+    }
+    const errors = await compileErrors(`export function remindMe() {}\n`, readsFromNamespace)
+
+    expect(errors).toEqual([
+      missingExport('No export named remind.'),
+    ])
+  })
+})
+
 describe('an import of a URL', () => {
   it.each([
     ['with no scheme', '//esm.sh/left-pad'],
@@ -164,6 +232,7 @@ describe('an import of a URL', () => {
         file: 'solution.ts',
         position: { line: 1, column: 21 },
         text: `Imports from a URL are not allowed: ${url}`,
+        missingExport: false,
       },
     ])
   })

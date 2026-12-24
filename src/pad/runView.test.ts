@@ -308,17 +308,22 @@ describe('the console', () => {
   it.each<[string, CompileError, string]>([
     [
       'the file, line and column',
-      { file: 'solution.ts', position: { line: 2, column: 16 }, text: 'Unexpected "="' },
+      {
+        file: 'solution.ts',
+        position: { line: 2, column: 16 },
+        text: 'Unexpected "="',
+        missingExport: false,
+      },
       'solution.ts:2:16: Unexpected "="',
     ],
     [
       'the file alone when it has no position',
-      { file: 'solution.ts', position: null, text: 'no such export' },
+      { file: 'solution.ts', position: null, text: 'no such export', missingExport: true },
       'solution.ts: no such export',
     ],
     [
       'only its text when it has no file',
-      { file: null, position: null, text: 'The compiler failed' },
+      { file: null, position: null, text: 'The compiler failed', missingExport: false },
       'The compiler failed',
     ],
   ])('shows a compile error with %s', (_, error, text) => {
@@ -386,7 +391,12 @@ describe('the console', () => {
 describe("the summary of the console's errors", () => {
   const summaryAfter = (...events: RunEvent[]) => consoleErrorSummary(consoleAfter(...events))
 
-  const compileError = (text: string): CompileError => ({ file: 'solution.ts', position: null, text })
+  const compileError = (text: string): CompileError => ({
+    file: 'solution.ts',
+    position: null,
+    text,
+    missingExport: false,
+  })
 
   it.each<[string, string, RunEvent[]]>([
     ['', 'the console is empty', []],

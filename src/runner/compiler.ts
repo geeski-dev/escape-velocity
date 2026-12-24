@@ -1,7 +1,13 @@
 // The package's `browser` entry is CommonJS, so the ESM build is named outright
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
-import { isPackageImport, isURLImport, missingExportName, packageName } from './importsAndExports'
+import {
+  exportedNames,
+  importedNames,
+  isPackageImport,
+  isURLImport,
+  packageName,
+} from './importsAndExports'
 import type { CompileError, RunInput } from './runner'
 import {
   BUILD_NAMESPACE,
@@ -46,6 +52,9 @@ export type Compiled = { script: string; sourceMap: string } | { errors: Compile
  */
 export async function compile(input: CompileInput): Promise<Compiled> {
   try {
+    // Before the bundle, which would build a file esbuild reads as CommonJS without a word.
+    const missingExports = await missingExportErrors(input)
+    if (missingExports.length > 0) return { errors: missingExports }
     const result = await esbuild.build({
       entryPoints: [HIDDEN_TEST_FILE],
       bundle: true,
@@ -60,11 +69,8 @@ export async function compile(input: CompileInput): Promise<Compiled> {
       sourcemap: 'external',
       sourcesContent: false,
       // In this order: the import rule sees only what is not one of the build's own files.
-      plugins: [inMemoryFiles(input), importRule(input.allowedImports)],
+      plugins: [inMemoryFiles(input, HIDDEN_TEST_FILE), importRule(input.allowedImports)],
     })
-    // A user's file with no exports at all still builds: esbuild only warns.
-    const missingExports = result.warnings.flatMap((warning) => missingExportError(warning) ?? [])
-    if (missingExports.length > 0) return { errors: missingExports }
     const output = (extension: string) =>
       result.outputFiles.find(({ path }) => path.endsWith(`${SCRIPT_URL}${extension}`))!.text
     return { script: output(''), sourceMap: output('.map') }
@@ -78,28 +84,68 @@ function isBuildFailure(error: unknown): error is esbuild.BuildFailure {
   return error instanceof Error && Array.isArray((error as Partial<esbuild.BuildFailure>).errors)
 }
 
-function compileError(message: esbuild.Message): CompileError {
-  const { text, location } = message
-  const missingExport = missingExportError(message)
-  if (missingExport) return missingExport
-  if (!location) return { file: USER_FILE, position: null, text }
+function compileError({ text, location }: esbuild.Message): CompileError {
+  if (!location) return { file: USER_FILE, position: null, text, missingExport: false }
   return {
     file: withoutNamespace(location.file),
     position: { line: location.line, column: columnInCharacters(location) },
     text,
+    missingExport: false,
   }
 }
 
 /**
- * The runner's own error for a broken contract, when that is what esbuild's
- * message reports: the hidden test imports a name the user's file doesn't
- * export. esbuild's position and text point into the hidden test, so neither
- * is shown.
+ * The missing-export rule: an error for each name the hidden test imports that
+ * the user's file doesn't export, in the order the hidden test first reads them.
+ * It is the runner's own error, with no place: the import is in the hidden test,
+ * which the user never sees.
  */
-function missingExportError({ text }: esbuild.Message): CompileError | undefined {
-  const name = missingExportName(text, USER_FILE_SOURCE)
-  if (name === undefined) return undefined
-  return { file: USER_FILE, position: null, text: `No export named ${name}.` }
+async function missingExportErrors(input: CompileInput): Promise<CompileError[]> {
+  const imported = importedNames(await withoutTypes(input.hiddenTestSource), USER_FILE_IMPORT)
+  if (imported.length === 0) return []
+  const exported = await userFileExports(input)
+  return imported
+    .filter((name) => !exported.includes(name))
+    .map((name) => ({
+      file: USER_FILE,
+      position: null,
+      text: name === 'default' ? 'No default export.' : `No export named ${name}.`,
+      missingExport: true,
+    }))
+}
+
+/**
+ * The hidden test as JavaScript. esbuild also drops an import whose names are
+ * never read, as it does in the bundle, so neither treats one as imported.
+ */
+async function withoutTypes(hiddenTestSource: string): Promise<string> {
+  const { code } = await esbuild.transform(hiddenTestSource, {
+    loader: 'ts',
+    sourcefile: HIDDEN_TEST_FILE,
+    logLevel: 'silent',
+  })
+  return code
+}
+
+/**
+ * The names the user's file exports, from esbuild's metafile. It is built alone,
+ * in the esm format, so the metafile lists its own exports. A failure throws, as
+ * the bundle's would.
+ */
+async function userFileExports(input: CompileInput): Promise<string[]> {
+  const { metafile } = await esbuild.build({
+    entryPoints: [USER_FILE],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    logLevel: 'silent',
+    metafile: true,
+    plugins: [inMemoryFiles(input, USER_FILE), importRule(input.allowedImports)],
+  })
+  const output = Object.values(metafile.outputs).find(
+    ({ entryPoint }) => entryPoint === USER_FILE_SOURCE,
+  )!
+  return exportedNames(metafile.inputs[USER_FILE_SOURCE].format, output.exports)
 }
 
 /** esbuild names a file in a namespace `namespace:path`. */
@@ -118,12 +164,15 @@ function columnInCharacters({ lineText, column }: esbuild.Location): number {
 }
 
 /**
- * Serves the build's files from memory: the page has no file system. It finds
- * the user's file and the test API for the hidden test alone. It finds nothing
+ * Serves the build's files from memory, starting at `entryPoint`: the page has
+ * no file system. It finds the user's file and the test API for the hidden test alone. It finds nothing
  * for the user's file, and leaves the rejecting to what comes next: `importRule`
  * rejects the test API, and esbuild a path to a file.
  */
-function inMemoryFiles({ code, hiddenTestSource }: CompileInput): esbuild.Plugin {
+function inMemoryFiles(
+  { code, hiddenTestSource }: CompileInput,
+  entryPoint: string,
+): esbuild.Plugin {
   const files: Record<string, string> = {
     [USER_FILE]: code,
     [HIDDEN_TEST_FILE]: hiddenTestSource,
@@ -136,7 +185,7 @@ function inMemoryFiles({ code, hiddenTestSource }: CompileInput): esbuild.Plugin
     name: 'in-memory-files',
     setup(build) {
       build.onResolve({ filter: /.*/ }, ({ path, importer, kind }) => {
-        if (kind === 'entry-point') return inMemory(HIDDEN_TEST_FILE)
+        if (kind === 'entry-point') return inMemory(entryPoint)
         if (importer !== HIDDEN_TEST_FILE) return undefined
         if (path === USER_FILE_IMPORT) return inMemory(USER_FILE)
         if (path === TEST_API_MODULE) return inMemory(TEST_API_MODULE)

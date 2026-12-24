@@ -94,3 +94,13 @@ repo's `DECISIONS.md`.
   - Found in ticket 13 (Dec 23 2026): the package has no option that leaves an Error's stack out. To keep raw stacks off the console, the console entry text module replaces each Error's stack with its name and message while a call is formatted, and puts it back afterwards.
 - **Rejected alternative:** a hand-written formatter matching Node only for one-line values (the grill's first answer, reversed on Dec 19).
 - **Revisit when:** the package falls behind Node in a way the user notices, or the runtime's size becomes a problem.
+
+## D10 — The missing-export rule compares real exports with the hidden test's imports
+- **Date / status:** 2026-12-24 / accepted
+- **Decision:** the compiler finds a missing export before it bundles. It builds the user's file alone and takes its export list from esbuild's metafile, counting none when esbuild reads the file as CommonJS. It strips the hidden test's TypeScript with esbuild and reads the names it imports from `./solution` with acorn (8.19.2, a new dependency): named and default imports, and a namespace import's reads and destructuring. Each imported name the file doesn't export is a compile error.
+- **Why:** ticket 17. Matching the prose of esbuild's messages missed a default import, a namespace read and every file esbuild reads as CommonJS, and an esbuild upgrade that rewords a message would reopen the gap. esbuild's metafile lists a file's exports but not the names another file imports.
+- **Cost:** one more dependency in the page's bundle; one more esbuild build and one transform per Run.
+  - Some reads from a namespace import aren't followed. Each compiles, and a missing export read that way fails at run time: a computed key (`solution[k]`), aliasing, destructuring in an assignment or a parameter's default, spread, `Reflect.get`, `import('./solution')` and `require`.
+  - A local variable with the namespace's name makes the rule report a missing export for a correct solution, because scopes aren't followed. It depends on how the hidden test is written, and the problem's own reference-solution test would fail first.
+- **Rejected alternative:** a list of imported names in each problem's data, kept honest by a Node test using TypeScript's compiler API; pointing the hidden test at a stand-in with the real export list and reading esbuild's messages by id and location (still reads messages, and a missing-export error has no id).
+- **Revisit when:** esbuild's metafile lists the names a file imports, or a hidden test needs a computed namespace read.

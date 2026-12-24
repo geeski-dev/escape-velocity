@@ -82,7 +82,14 @@ describe("JSU-1's hidden tests, through the runner", () => {
       .toEqual([
         {
           type: 'compile error',
-          errors: [{ file: 'solution.ts', position: null, text: 'No export named debounce.' }],
+          errors: [
+            {
+              file: 'solution.ts',
+              position: null,
+              text: 'No export named debounce.',
+              missingExport: true,
+            },
+          ],
         },
       ])
   })
