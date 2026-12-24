@@ -216,13 +216,17 @@ function startSandbox(
   iframe.style.display = 'none'
   iframe.srcdoc = SANDBOX_DOCUMENT
 
-  const onMessage = (message: MessageEvent<unknown>) => {
-    if (message.source !== iframe.contentWindow) return
+  // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
+  // holds a window message until the sending script yields, so a log made just before a
+  // loop that never ends would be lost; a port's message is delivered at once. Only this
+  // Run's iframe is given the other port, so nothing else can post on this one.
+  const { port1: fromSandbox, port2: toPage } = new MessageChannel()
+  fromSandbox.onmessage = (message: MessageEvent<unknown>) => {
     const data = message.data as Partial<SandboxMessage> | null
+    // A second check, kept from before the port: no test can reach it now (ticket 15).
     if (data?.runId !== runId || !data.event) return
     listener(withFrames(data.event, framesOf))
   }
-  window.addEventListener('message', onMessage)
 
   // Once only: if user code navigates the sandbox, the script must not follow it.
   iframe.addEventListener(
@@ -230,7 +234,7 @@ function startSandbox(
     () => {
       const request: RunRequest = { runId, ...run }
       // The sandbox's origin is opaque, so no target origin can be named.
-      iframe.contentWindow?.postMessage(request, '*')
+      iframe.contentWindow?.postMessage(request, '*', [toPage])
     },
     { once: true },
   )
@@ -238,7 +242,9 @@ function startSandbox(
   document.body.append(iframe)
 
   return () => {
-    window.removeEventListener('message', onMessage)
+    // Without a handler, a message already on its way is dropped when it arrives.
+    fromSandbox.onmessage = null
+    fromSandbox.close()
     iframe.remove()
   }
 }

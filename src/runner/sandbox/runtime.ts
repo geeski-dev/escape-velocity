@@ -34,18 +34,21 @@ const SHOWN_AS = {
 
 type ShownMethod = keyof typeof SHOWN_AS
 
-// Held before any user code runs, so reassigning `parent` can't cut the page off.
+// The only window the request is taken from. Events go back on the port it carries.
 const page = window.parent
 
 function onRequest(request: MessageEvent<RunRequest>) {
   if (request.source !== page) return
   window.removeEventListener('message', onRequest)
   const { runId, script, requires } = request.data
+  const [toPage] = request.ports
+  // Bound before any user code runs, so replacing `MessagePort.prototype.postMessage`
+  // can neither cut the page off nor hand user code the port.
+  const postToPage = toPage.postMessage.bind(toPage)
 
   const send = (event: SandboxEvent) => {
     const message: SandboxMessage = { runId, event }
-    // The sandbox's origin is opaque, so no target origin can be named.
-    page.postMessage(message, '*')
+    postToPage(message)
   }
 
   // Held before any user code runs, like the methods below, so the notice still reaches DevTools.

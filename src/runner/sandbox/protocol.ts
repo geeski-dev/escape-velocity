@@ -1,6 +1,9 @@
 import type { Capability, RunError, RunEvent } from '../runner'
 
-/** Page to sandbox, sent once, when the sandbox document has loaded. */
+/**
+ * Page to sandbox, sent once, when the sandbox document has loaded. It carries
+ * the Run's port, on which the sandbox sends every `SandboxMessage`.
+ */
 export interface RunRequest {
   runId: string
   /** The compiled script, ready to evaluate. */
@@ -79,7 +82,7 @@ export type SandboxEvent = Sent<
 /** The "test" event as the sandbox sends it. */
 export type SandboxTestEvent = Extract<SandboxEvent, { type: 'test' }>
 
-/** Sandbox to page. */
+/** Sandbox to page, on the Run's port. */
 export interface SandboxMessage {
   runId: string
   event: SandboxEvent

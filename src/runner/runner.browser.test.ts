@@ -32,14 +32,21 @@ function imageLoads(url: string) {
   })
 }
 
-/** Records what the Run's sandbox posts to the page, so a test can replay it. */
+/**
+ * Records what a Run's sandbox sends the page, so a test can replay it. It listens
+ * on the page's end of every channel made while it records, which in these tests
+ * is only the runner's.
+ */
 function recordSandboxMessages() {
   const payloads: unknown[] = []
-  const record = (message: MessageEvent) => {
-    if (message.source === sandboxes()[0]?.contentWindow) payloads.push(message.data)
+  const RealMessageChannel = window.MessageChannel
+  window.MessageChannel = class extends RealMessageChannel {
+    constructor() {
+      super()
+      this.port1.addEventListener('message', (message) => payloads.push(message.data))
+    }
   }
-  window.addEventListener('message', record)
-  return { payloads, stop: () => window.removeEventListener('message', record) }
+  return { payloads, stop: () => (window.MessageChannel = RealMessageChannel) }
 }
 
 /** Resolves once every message already posted to the page has been delivered. */
@@ -498,8 +505,6 @@ describe('the cutoff', () => {
 })
 
 describe('a file stuck in an infinite loop', () => {
-  // Nothing is logged first: Chromium hands a sandbox's messages to the page only
-  // once the running script yields, and this one never does.
   const stuck = `while (true) {}`
 
   it('is stopped at the cutoff with no "loaded", and the page stays responsive', async () => {
@@ -534,6 +539,43 @@ describe('a file stuck in an infinite loop', () => {
       ...NO_TESTS_RAN,
     ])
     expect(sandboxes()).toHaveLength(1)
+  })
+
+  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
+  it.skip('still reports a log made just before the loop', async () => {
+    const { events } = start(`console.log('before'); while (true) {}`, NO_TESTS, 300)
+
+    await expect.poll(() => events).toContainEqual(STOPPED)
+
+    expect(events).toEqual([{ type: 'started' }, log('before'), STOPPED])
+  })
+})
+
+describe('a microtask that never ends', () => {
+  const stuckMicrotask = `Promise.resolve().then(() => { while (true) {} })`
+
+  // "plan" goes out with "loaded", before any microtask the file queued can run.
+  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
+  it.skip('does not take "loaded" with it', async () => {
+    const { events } = start(stuckMicrotask, NO_TESTS, 300)
+
+    await expect.poll(() => events).toContainEqual(STOPPED)
+
+    expect(events).toEqual([{ type: 'started' }, LOADED, { type: 'plan', tests: [] }, STOPPED])
+  })
+
+  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
+  it.skip('does not take a "load error" with it', async () => {
+    const code = `${stuckMicrotask}\nthrow new Error('x')`
+    const { events } = start(code, NO_TESTS, 300)
+
+    await expect.poll(() => events).toContainEqual(STOPPED)
+
+    expect(events).toEqual([
+      { type: 'started' },
+      loadError('Error', 'x', [frameAt(code, 'new Error')]),
+      STOPPED,
+    ])
   })
 })
 
@@ -607,37 +649,61 @@ describe('discarding a Run', () => {
 })
 
 describe('messages to the page', () => {
-  it("are ignored unless they come from the Run's sandbox, even with its identifier", async () => {
+  it("are ignored when posted to the page's window, even with the Run's identifier", async () => {
     const recording = recordSandboxMessages()
     const events = await runToTestsDone(`console.log('once')`)
 
     recording.stop()
     expect(recording.payloads).not.toHaveLength(0)
 
-    // The same payloads, identifier included, but posted by the page itself.
+    // The same payloads, identifier included, but posted to the page's window by the page itself.
     for (const payload of recording.payloads) window.postMessage(payload, '*')
     await pageMessagesDelivered()
 
     expect(events).toEqual([{ type: 'started' }, log('once'), { type: 'loaded' }, ...NO_TESTS_RAN])
   })
 
-  it("are ignored unless they carry the Run's identifier, even from its sandbox", async () => {
+  it("can't come from another Run's sandbox, even with that Run's identifier", async () => {
     const recording = recordSandboxMessages()
     const first = start(`console.log('from the first Run')`)
     await expect.poll(() => first.events).toContainEqual(TESTS_DONE)
     recording.stop()
     expect(recording.payloads).not.toHaveLength(0)
+    const heardByFirst = [...first.events]
 
-    // The second Run's own sandbox replays the first Run's payloads, then logs.
+    // The second Run's sandbox replays the first Run's payloads to the page's window, and
+    // tries to put them on its own port by taking over the method every send goes through.
     const second = start(`
-      for (const payload of ${JSON.stringify(recording.payloads)}) parent.postMessage(payload, '*')
+      const payloads = ${JSON.stringify(recording.payloads)}
+      for (const payload of payloads) parent.postMessage(payload, '*')
+      const post = MessagePort.prototype.postMessage
+      MessagePort.prototype.postMessage = function (...args) {
+        for (const payload of payloads) post.call(this, payload)
+        return post.apply(this, args)
+      }
       console.log('from the second Run')
     `)
     await expect.poll(() => second.events).toContainEqual(TESTS_DONE)
+    await pageMessagesDelivered()
 
+    expect(first.events).toEqual(heardByFirst)
     expect(second.events).toEqual([
       { type: 'started' },
       log('from the second Run'),
+      { type: 'loaded' },
+      ...NO_TESTS_RAN,
+    ])
+  })
+
+  it("still arrive when user code replaces the port's postMessage", async () => {
+    const events = await runToTestsDone(`
+      MessagePort.prototype.postMessage = () => {}
+      console.log('still heard')
+    `)
+
+    expect(events).toEqual([
+      { type: 'started' },
+      log('still heard'),
       { type: 'loaded' },
       ...NO_TESTS_RAN,
     ])
