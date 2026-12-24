@@ -2,7 +2,8 @@
  * The Run view: turns the runner's events into what the pad shows of a Run, in
  * its status line, test output panel and console (spec, "What the panels show").
  */
-import { errorLine } from '../runner/runError'
+import { OUTPUT_CAPPED_NOTICE } from '../console/outputCap'
+import { errorLine } from '../runner/errorLine'
 import type { CompileError, ConsoleLevel, RunError, RunEvent, TestEvent } from '../runner/runner'
 
 export type RunStatus =
@@ -103,6 +104,8 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
       }
     case 'uncaught':
       return withEntries(view, null, [errorEntry(event.error)])
+    case 'output capped':
+      return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE }])
     case 'tests done':
       return { ...view, status: 'live' }
     case 'stopped':

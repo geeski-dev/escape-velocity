@@ -85,3 +85,12 @@ repo's `DECISIONS.md`.
 - **Cost:** nothing validates the data at run time.
 - **Rejected alternative:** Zod schemas for manifests now.
 - **Revisit when:** problems or attempts are loaded from a file, a database or a network call.
+
+## D7 — Console output is formatted by `node-inspect-extracted`
+- **Date / status:** 2026-12-19 / accepted
+- **Decision:** the console's entry text comes from `node-inspect-extracted`'s `format`, so it matches what Node prints. No hand-written formatter.
+- **Why:** output should look like the terminal the user knows. A hand-written formatter would differ from Node wherever Node wraps a value, and Node wraps any array of more than six items.
+- **Cost:** one more dependency inside the sandbox runtime; its known limits (Promise state, WeakMap and WeakSet contents); it may trail the local Node's formatting.
+  - Found in ticket 13 (Dec 23 2026): the package has no option that leaves an Error's stack out. To keep raw stacks off the console, the console entry text module replaces each Error's stack with its name and message while a call is formatted, and puts it back afterwards.
+- **Rejected alternative:** a hand-written formatter matching Node only for one-line values (the grill's first answer, reversed on Dec 19).
+- **Revisit when:** the package falls behind Node in a way the user notices, or the runtime's size becomes a problem.

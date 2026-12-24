@@ -4,7 +4,8 @@
  */
 import { install, type Clock } from '@sinonjs/fake-timers'
 import { AssertionError, config, expect as chaiExpect } from 'chai'
-import { errorLine, isInstance, runError } from '../runError'
+import { errorLine } from '../errorLine'
+import { isInstance, runError } from '../runError'
 import type { Capability, TestEvent, TestOutcome } from '../runner'
 import { failedAssertion } from './failedAssertion'
 
