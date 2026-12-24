@@ -525,15 +525,13 @@ describe('a file stuck in an infinite loop', () => {
   it('does not hold up the next Run', async () => {
     // Endless, unlike the others: nothing here cuts it off, and it must still be stuck when
     // the second Run is done.
-    const first = start(`while (true) {}`)
-    await expect.poll(() => first.events).toContainEqual({ type: 'started' })
-    // The sandbox can't say it is spinning, so give it time to load and get stuck.
-    await wait(100)
+    const first = start(`console.log('about to get stuck'); while (true) {}`)
+    await expect.poll(() => first.events).toContainEqual(log('about to get stuck'))
 
     const second = start(`console.log('running again')`)
     await expect.poll(() => second.events).toContainEqual(TESTS_DONE)
 
-    expect(first.events).toEqual([{ type: 'started' }])
+    expect(first.events).toEqual([{ type: 'started' }, log('about to get stuck')])
     expect(second.events).toEqual([
       { type: 'started' },
       log('running again'),
