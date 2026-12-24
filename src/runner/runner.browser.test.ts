@@ -668,15 +668,15 @@ describe('messages to the page', () => {
     expect(recording.payloads).not.toHaveLength(0)
     const heardByFirst = [...first.events]
 
-    // The second Run's sandbox replays the first Run's payloads to the page's window, and
-    // tries to put them on its own port by taking over the method every send goes through.
+    // The second Run's file replays the first Run's payloads to the page's window, and on its
+    // own Run's port, which it can read from the request while it loads. The page hears those
+    // on the port, so only the identifier they carry can tell it they are not this Run's.
     const second = start(`
       const payloads = ${JSON.stringify(recording.payloads)}
-      for (const payload of payloads) parent.postMessage(payload, '*')
-      const post = MessagePort.prototype.postMessage
-      MessagePort.prototype.postMessage = function (...args) {
-        for (const payload of payloads) post.call(this, payload)
-        return post.apply(this, args)
+      const [port] = window.event.ports
+      for (const payload of payloads) {
+        parent.postMessage(payload, '*')
+        port.postMessage(payload)
       }
       console.log('from the second Run')
     `)

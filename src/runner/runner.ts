@@ -219,11 +219,12 @@ function startSandbox(
   // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
   // holds a window message until the sending script yields, so a log made just before a
   // loop that never ends would be lost; a port's message is delivered at once. Only this
-  // Run's iframe is given the other port, so nothing else can post on this one.
+  // Run's iframe is given the other port, so no other Run can post on this one.
   const { port1: fromSandbox, port2: toPage } = new MessageChannel()
   fromSandbox.onmessage = (message: MessageEvent<unknown>) => {
     const data = message.data as Partial<SandboxMessage> | null
-    // A second check, kept from before the port: no test can reach it now (ticket 15).
+    // User code can take its Run's port and post anything on it (O11). This drops a message
+    // that doesn't carry this Run's identifier, such as one replayed from an earlier Run.
     if (data?.runId !== runId || !data.event) return
     listener(withFrames(data.event, framesOf))
   }
