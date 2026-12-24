@@ -3,7 +3,7 @@
  * Built into one script by the `sandbox-runtime` plugin in `vite.config.ts`
  * and inlined in the iframe's `srcdoc`. Nothing here may fetch.
  */
-import { temporaryConsoleText } from '../../console/temporaryConsoleText'
+import { consoleEntryText, loneError } from '../../console/consoleEntryText'
 import { runError } from '../runError'
 import type { ConsoleLevel } from '../runner'
 import {
@@ -31,9 +31,15 @@ function onRequest(request: MessageEvent<RunRequest>) {
   }
 
   for (const level of CONSOLE_LEVELS) {
-    console[level] = (...values: unknown[]) => {
-      const text = values.map(temporaryConsoleText).join(' ')
-      send({ type: 'console', level, text, testName: nameOfTestInProgress() })
+    console[level] = (...args: unknown[]) => {
+      const alone = loneError(args)
+      send({
+        type: 'console',
+        level,
+        text: consoleEntryText(args),
+        testName: nameOfTestInProgress(),
+        error: alone && runError(alone),
+      })
     }
   }
 

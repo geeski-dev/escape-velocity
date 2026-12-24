@@ -1,6 +1,6 @@
 /** What the runner's and the pad's tests share. Nothing in the app imports this. */
 import { beforeAll, expect } from 'vitest'
-import type { RunEvent, RunHandle, Runner, RunProblem } from './runner'
+import type { ConsoleLevel, RunEvent, RunHandle, Runner, RunProblem } from './runner'
 
 /** A problem with no tests: its hidden test only loads the user's file. */
 export const NO_TESTS: RunProblem = {
@@ -11,13 +11,18 @@ export const NO_TESTS: RunProblem = {
 
 export const TESTS_DONE: RunEvent = { type: 'tests done' }
 
-/** A `console.log` call. It carries the name of a test only if one was in progress. */
-export const log = (text: string, testName: string | null = null): RunEvent => ({
-  type: 'console',
-  level: 'log',
-  text,
-  testName,
-})
+/**
+ * A console call that was not given an Error alone. It carries the name of a
+ * test only if one was in progress.
+ */
+export const logged = (
+  level: ConsoleLevel,
+  text: string,
+  testName: string | null = null,
+): RunEvent => ({ type: 'console', level, text, testName, error: null })
+
+/** A `console.log` call that was not given an Error alone. */
+export const log = (text: string, testName: string | null = null) => logged('log', text, testName)
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

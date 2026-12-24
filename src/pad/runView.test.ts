@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CompileError, RunEvent } from '../runner/runner'
-import { log } from '../runner/testHelpers'
+import { log, logged } from '../runner/testHelpers'
 import {
   afterEvent,
   consoleErrorSummary,
@@ -248,7 +248,7 @@ describe('the console', () => {
         STARTED,
         log('one'),
         LOADED,
-        { type: 'console', level: 'warn', text: 'two', testName: null },
+        logged('warn', 'two'),
       ),
     ).toEqual([
       {
@@ -320,9 +320,6 @@ describe('the console', () => {
 
 describe("the summary of the console's errors", () => {
   const summaryAfter = (...events: RunEvent[]) => consoleErrorSummary(consoleAfter(...events))
-
-  const logged = (level: 'warn' | 'error', text: string, testName: string | null = null) =>
-    ({ type: 'console', level, text, testName }) satisfies RunEvent
 
   const compileError = (text: string): CompileError => ({ file: 'solution.ts', position: null, text })
 

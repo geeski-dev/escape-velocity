@@ -60,8 +60,17 @@ export type TestOutcome =
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
   | { type: 'started' }
-  /** `testName` is the test that was in progress at the call, or null when none was. */
-  | { type: 'console'; level: ConsoleLevel; text: string; testName: string | null }
+  /**
+   * `testName` is the test that was in progress at the call, or null when none was.
+   * `error` is the Error the call was given as its only argument, or null for any other call.
+   */
+  | {
+      type: 'console'
+      level: ConsoleLevel
+      text: string
+      testName: string | null
+      error: RunError | null
+    }
   | { type: 'load error'; error: RunError }
   | { type: 'loaded' }
   /** The names of the hidden tests, in the order they were registered and will run. */

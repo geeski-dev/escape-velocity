@@ -298,14 +298,15 @@ describe('a test that fails because code threw', () => {
       }
     `)
 
-    // The temporary formatting prints an object as JSON.
+    // As the console would print the object, which is as Node prints it. The text is what the
+    // local Node 24.15's `util.format` returned for `{ code: 7 }`, copied here on Dec 23 2026.
     expect(result).toEqual({
       type: 'test',
       name: REMINDS,
       result: 'failed',
-      message: '{"code":7}',
+      message: '{ code: 7 }',
       detail: null,
-      error: { name: '', message: '{"code":7}', frames: [] },
+      error: { name: '', message: '{ code: 7 }', frames: [] },
     })
   })
 

@@ -1,3 +1,4 @@
+import { format } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { runError } from './runError'
 
@@ -24,10 +25,19 @@ describe('what user code threw', () => {
     expect(runError(undefined)).toEqual({ name: '', message: 'undefined', frames: [] })
   })
 
+  it('gives that text as the console would print the value, which is as Node prints it', () => {
+    const thrown = () => ({ code: 7, tried: ['a', 'b'] })
+    expect(runError(thrown())).toEqual({ name: '', message: format(thrown()), frames: [] })
+  })
+
   describe('never throws, whatever was thrown', () => {
-    it('an error whose message has no text form', () => {
+    it('an error whose message is not a string', () => {
       const error = Object.assign(new Error('replaced'), { message: Object.create(null) })
-      expect(runError(error)).toEqual({ name: 'Error', message: '{}', frames: [] })
+      expect(runError(error)).toEqual({
+        name: 'Error',
+        message: format(Object.create(null)),
+        frames: [],
+      })
     })
 
     it('an error whose message throws when read', () => {

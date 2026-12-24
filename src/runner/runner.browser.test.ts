@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type RunEvent } from './runner'
-import { log, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
+import { log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
 
 const runner = createRunner()
 
@@ -91,10 +91,10 @@ describe('a Run', () => {
     expect(events).toEqual([
       { type: 'started' },
       log('a log'),
-      { type: 'console', level: 'info', text: 'some info', testName: null },
-      { type: 'console', level: 'warn', text: 'a warning', testName: null },
-      { type: 'console', level: 'error', text: 'an error', testName: null },
-      { type: 'console', level: 'debug', text: 'a debug line', testName: null },
+      logged('info', 'some info'),
+      logged('warn', 'a warning'),
+      logged('error', 'an error'),
+      logged('debug', 'a debug line'),
       { type: 'loaded' },
       ...NO_TESTS_RAN,
     ])
@@ -110,11 +110,19 @@ describe('a Run', () => {
     expect(events).toContainEqual(log('42'))
   })
 
-  it('prints the values of one console call on one line, in the temporary formatting', async () => {
-    const { events } = start(`console.log('point', 3, { x: 1, y: [2, null] }, undefined)`)
+  // The pure module's tests check the formatting against Node itself. These two texts are what
+  // the local Node 24.15 printed for the same calls, copied here on Dec 23 2026: a browser test
+  // can't ask Node. Node wraps an array of more than six items, which is what tells its
+  // formatting from any other.
+  it('prints the values of a console call as Node does', async () => {
+    const { events } = start(`
+      console.log('point', 3, { x: 1, y: [2, null] }, undefined)
+      console.log([1, 2, 3, 4, 5, 6, 7])
+    `)
 
     await expect.poll(() => events).toContainEqual(LOADED)
-    expect(events).toContainEqual(log('point 3 {"x":1,"y":[2,null]} undefined'))
+    expect(events).toContainEqual(log('point 3 { x: 1, y: [ 2, null ] } undefined'))
+    expect(events).toContainEqual(log('[\n  1, 2, 3, 4,\n  5, 6, 7\n]'))
   })
 
   it('still reports a log from a real timer that fires after "loaded"', async () => {
@@ -123,6 +131,48 @@ describe('a Run', () => {
     const late = log('late')
     await expect.poll(() => events).toContainEqual(late)
     expect(events).toEqual([{ type: 'started' }, { type: 'loaded' }, ...NO_TESTS_RAN, late])
+  })
+})
+
+describe('an Error in a console call', () => {
+  it('is carried by the console event when it is the only argument', async () => {
+    const { events } = start(`console.error(new TypeError('x is broken'))`)
+
+    await expect.poll(() => events).toContainEqual(LOADED)
+    expect(events).toContainEqual({
+      type: 'console',
+      level: 'error',
+      text: 'TypeError: x is broken',
+      testName: null,
+      error: { name: 'TypeError', message: 'x is broken', frames: [] },
+    })
+  })
+
+  // The two texts are Node's form for an error with no stack frames (spec, "Console entry text").
+  it('is not carried when it is inside an object or after a string, and no stack is shown', async () => {
+    const { events } = start(`
+      console.log({ err: new TypeError('x is broken') })
+      console.log('failed', new TypeError('x is broken'))
+    `)
+
+    await expect.poll(() => events).toContainEqual(LOADED)
+    expect(events.filter((event) => event.type === 'console')).toEqual([
+      log('{ err: [TypeError: x is broken] }'),
+      log('failed [TypeError: x is broken]'),
+    ])
+  })
+
+  // Ticket 14 reads an Error's stack to find its frames, so printing one must not cost it its stack.
+  it('still has its own stack after it is printed', async () => {
+    const { events } = start(`
+      const error = new TypeError('x is broken')
+      const stackBefore = error.stack
+      console.log({ error })
+      console.log(stackBefore.includes('\\n    at '), error.stack === stackBefore)
+    `)
+
+    await expect.poll(() => events).toContainEqual(LOADED)
+    expect(events).toContainEqual(log('true true'))
   })
 })
 
@@ -185,13 +235,15 @@ describe('a file that throws while loading', () => {
     await expect.poll(() => events).toContainEqual(loadError('', 'only a string'))
   })
 
-  it('still reports an error whose message has no text form', async () => {
+  it('still reports an error whose message is not a string', async () => {
     const { events } = start(`
       throw Object.assign(new Error('replaced'), { message: Object.create(null) })
     `)
 
-    // The message is an empty object, which the temporary formatting prints as JSON.
-    await expect.poll(() => events).toContainEqual(loadError('Error', '{}'))
+    // The message is an object with no prototype. The text is the local Node 24.15's for one.
+    await expect
+      .poll(() => events)
+      .toContainEqual(loadError('Error', '[Object: null prototype] {}'))
   })
 })
 

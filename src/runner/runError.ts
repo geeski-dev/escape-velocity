@@ -1,4 +1,4 @@
-import { temporaryConsoleText, UNPRINTABLE } from '../console/temporaryConsoleText'
+import { consoleEntryText, UNPRINTABLE } from '../console/consoleEntryText'
 import type { RunError } from './runner'
 
 /**
@@ -14,7 +14,7 @@ export function runError(thrown: unknown): RunError {
       frames: [],
     }
   }
-  return { name: '', message: temporaryConsoleText(thrown), frames: [] }
+  return { name: '', message: consoleEntryText([thrown]), frames: [] }
 }
 
 /** `instanceof` for a value user code threw. A proxy can make the plain operator throw. */
@@ -28,7 +28,7 @@ export function isInstance<T>(thrown: unknown, type: new (...args: never[]) => T
 
 function textOf(read: () => unknown): string {
   try {
-    return temporaryConsoleText(read())
+    return consoleEntryText([read()])
   } catch {
     return UNPRINTABLE
   }
