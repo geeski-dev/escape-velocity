@@ -61,6 +61,8 @@ The import rule reads a URL as if it were a path or a package. Both cases were r
 - **A URL import:** "Imports from a URL are not allowed: " and the URL.
 - **No backticks in the runner's own messages.** Seen in the ticket 13 demo: the pad's console showed "solution.ts: No export named `debounce`." with the backticks as typed.
 - **"Did not compile" for valid code that lacks an export:** the status stays, and the test output panel's line says an export is missing. Seen in the same demo: with the function commented out, the panel said the code did not compile, which read as untrue.
+- **Namespace reads the rule follows (Dec 24 2026, after the PR's code review):** `solution.x`, `solution['x']` and `const { x } = solution`. Every other read from a namespace import is left in the spec's "Known gaps", because hidden tests import by name or by default. This limits the first and fourth criteria above.
+- **What the URL rule covers (Dec 24 2026, after the PR's code review):** also a `data:` URL, and `http:` or `https:` with no slashes, such as `https:esm.sh/left-pad`.
 
 **Notes:**
 
