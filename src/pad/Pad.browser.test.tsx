@@ -639,6 +639,18 @@ describe('the cutoff', () => {
     ).toBeVisible()
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
   })
+
+  // Skipped: waits for the stopped-sandbox ticket (ticket 15, Notes, "The stuck-sandbox leak").
+  it.skip('still shows a log made just before the file got stuck', async () => {
+    await padWithCode(`${referenceSolution}\nconsole.log('before')\nwhile (true) {}`, quickRunner)
+
+    press('Run')
+
+    await expect
+      .element(status())
+      .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
+    expect(consoleLines()).toEqual(['before'])
+  })
 })
 
 describe('the Clear button', () => {
