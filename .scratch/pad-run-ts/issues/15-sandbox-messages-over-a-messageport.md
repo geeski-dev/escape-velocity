@@ -63,9 +63,9 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
     - Pad: "shows the message of a failed assertion, then its detail as a quieter line" (twice), "shows no detail when a test failed because code threw, and then where in the file it threw" (twice), "sit under that test's name, apart from the ones made during none" (once).
     - Runner: "can't come from another Run's sandbox, even with that Run's identifier" (twice), "before it has compiled means it never starts" (twice), "silences events its sandbox had already posted" (once).
   - **The check on the cause.** The four tests stayed skipped, and plain `node` processes spinning in a loop stood in for the extra stuck Runs, from 14 s to 24 s. With four: 2 of 2 green. With eight, which with the 7 stuck renderers is more than the 11 cores: 2 of 2 green. Each run took about 20 s.
-  - **So:** the suite fails with the four extra stuck Runs and passes without them, but the same or more load from other processes did not make it fail. The next entry has a mechanism that fits.
+  - **So:** the suite fails with the four extra stuck Runs and passes without them, but the same or more load from other processes did not make it fail. The next entry has a mechanism that seemed to fit; the traced run after it did not show it.
   - **Limits.** The stand-ins are not Chromium processes, and macOS may schedule them differently. The first two un-skipped runs had uneven sampling, so the renderer counts come from the other two, sampled better; those runs, and the stand-in runs, added a JSON reporter to `pnpm test`.
-- **Can a new sandbox land in a stuck one's process? Yes, when Chromium is at its renderer process limit (measured Dec 23 2026).** It then never starts, and its Run ends as if its own file were stuck. That this is what breaks the suite is not shown.
+- **Can a new sandbox land in a stuck one's process? Yes, when Chromium is at its renderer process limit (measured Dec 23 2026).** It then never starts, and its Run ends as if its own file were stuck. The traced suite run below failed without it.
   - **Method.** One stuck Run in the test browser (Chromium build 1260, headless), then a normal Run of JSU-1's reference solution in the same pad, at once after "stopped" or 12 s later. Five trials of each case, each in a fresh browser. The limit was forced with `--renderer-process-limit=1`; the switch is in this build. Chromium's own `navigation` trace gave the process each sandbox was put in.
 
     | Limit | Normal Run started | Stuck renderer | Normal sandbox's process | Normal Run |
@@ -77,8 +77,18 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 
   - One pilot trial each with the limit at 2 and at 3, started at once, failed like the limit of 1. The process was not read from the trace for those.
   - **Renderer counts from `ps`.** Limit 1, at once: 3 before, 3 after, and no new process during the Run. In the other cases one new process appeared. The counts alone don't prove sharing: Chromium keeps a spare renderer ready, so a sandbox can start in a process that was already there. The trace is the evidence.
+- **Is that what breaks the suite? Not in the run that was traced (Dec 23 2026).** No sandbox in it shared a process.
+  - **Method.** One full `pnpm test` with the four tests un-skipped (not committed), at Chromium's default process limit. A throwaway preload file, not in the repo, added Chromium's startup-trace flags when Playwright launched the browser, for the `navigation` category; the repo's config was not changed. Each sandbox was matched to its test by the test file in its parent page's URL and by time, and `ps` was sampled about every 0.5 s.
+  - **Every sandbox had its own process.** 156 sandboxes, 156 processes: 132 made new, 24 the spare, none reused. Ten were stuck ones, all ten alive at once at the peak.
+  - **The run failed: 1 test of 361, in 25.3 s.** That makes 5 of 5 un-skipped runs. The test was "labels the test the cutoff stopped "timed out" and the later ones "not run"" in `Pad.browser.test.tsx`, which had not failed before.
+    - Its sandbox was put in a new process, which had held no other sandbox, stuck or not.
+    - The test's own code is a stuck file, so that process did get stuck, but on its own Run.
+  - **Sandboxes were slow to start in that stretch.** From being given a process to the sandbox document loading took a median of 0.04 s to 0.08 s between 8 s and 14 s into the run, and 0.24 s to 0.49 s between 16 s and 20 s, with 0.89 s the longest.
+  - **Likely cause of this failure, an inference.** The test uses the pad tests' 500 ms cutoff. Its sandbox took 0.40 s to load its document, which left about 0.1 s to run the file and report the plan. If the cutoff came first, the rows never appear, and the test saw none.
+  - **Limits.** One run with one failure. The ten earlier failures were not traced, so sharing is not ruled out for them. No skipped run was traced, so the slow starts have nothing to be compared with but the same run's earlier part.
 - **Not checked.**
-  - Whether the suite itself puts a new sandbox in a stuck one's process. It fits: in both timed runner failures the only event was "started", which the page emits. But no suite run was traced. The number of renderers doesn't settle it, because more than 120 were alive in that stretch with the four tests skipped too, and those runs pass.
+  - Whether slow starts explain the other failures. The runner's tests use longer cutoffs or none, but their waits give up after about a second.
+  - Why sandboxes start slowly in that stretch, when the stand-in processes did not make the suite fail.
   - What the limit is when none is set, and whether the pad in everyday use ever reaches it.
   - What ends the process after about 10 s, why removing the iframe doesn't, or any way to stop it sooner.
   - The old code in desktop Chrome, Chrome started by hand without Playwright, and pressing Run again before a stuck Run reaches the cutoff.
