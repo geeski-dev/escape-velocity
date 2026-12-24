@@ -268,7 +268,12 @@ describe('a syntax error', () => {
       {
         type: 'compile error',
         errors: [
-          { file: 'solution.ts', position: { line: 2, column: 16 }, text: 'Unexpected "="' },
+          {
+            file: 'solution.ts',
+            position: { line: 2, column: 16 },
+            text: 'Unexpected "="',
+            missingExport: false,
+          },
         ],
       },
     ])
@@ -285,7 +290,12 @@ describe('a syntax error', () => {
       {
         type: 'compile error',
         errors: [
-          { file: 'solution.ts', position: { line: 2, column: 34 }, text: 'Unexpected "="' },
+          {
+            file: 'solution.ts',
+            position: { line: 2, column: 34 },
+            text: 'Unexpected "="',
+            missingExport: false,
+          },
         ],
       },
     ])

@@ -567,8 +567,11 @@ describe('a file without the export the hidden test imports', () => {
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['solution.ts: No export named `debounce`.'])
+    await expect.poll(consoleLines).toEqual(['solution.ts: No export named debounce.'])
     expect(status().element().textContent).toBe('Did not compile')
+    const line =
+      'Tests did not run: your file is missing an export the tests import. The console names it.'
+    expect(testOutputLine(line).element()).toBeVisible()
   })
 })
 

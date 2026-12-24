@@ -4,11 +4,11 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms follow `GLOSSARY.md`.
 
-This ticket is not in the spec. It comes from ticket 06's code review and the review of its PR (spec, "Known gaps"). The open questions below are the human's to settle before it is `ready-for-agent`.
+This ticket is not in the spec. It comes from ticket 06's code review and the review of its PR (spec, "Known gaps"). Its open questions were settled by Grant on Dec 23 2026. The answers are under "Decided" below and are folded into the criteria.
 
 **It must land before feature 2's first problem** (`pad-react-preview`). React components are usually default exports, and a default import is the first case below.
 
@@ -39,25 +39,34 @@ The import rule reads a URL as if it were a path or a package. Both cases were r
 
 - [ ] Whenever the hidden test imports a name the user's file doesn't export, the Run gives the missing-export compile error for that name, and no sandbox is made. This holds however the file is written, not only for the known cases.
 - [ ] Each known case is first shown through the runner, in Chromium, as a test that fails. If one does not reproduce in the browser, stop and tell the human.
-- [ ] A hidden test that imports the default export gives the missing-export compile error when the user's file has no default export: an empty file, one that exports nothing, and one that exports only other names.
+- [ ] A hidden test that imports the default export gives the missing-export compile error when the user's file has no default export: an empty file, one that exports nothing, and one that exports only other names. Its text is "No default export."
 - [ ] A hidden test that reads an export from a namespace import gives the missing-export compile error when the user's file lacks that export.
 - [ ] A user's file with no exports gives the missing-export compile error for each name the hidden test imports, when it mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`.
+- [ ] The rule reads the user's file's real export list from the compiler and compares it with what the hidden test imports. It no longer matches the prose of esbuild's messages.
+- [ ] The only way to export a name is `export`. A file that sets `module.exports = { remind }`, or ends in `export = { remind }`, does not export `remind` and gives the missing-export compile error, though today both compile and run.
 - [ ] Every missing export is reported as ticket 06's are: against `solution.ts`, with no line or column, in the runner's own text, and with no position or text from the hidden test.
-- [ ] An import of a URL, with or without `https:` in front, is a compile error at the import's own line and column, and no sandbox is made. Its text names the whole URL, not `https:`.
-- [ ] The cases ticket 06 covers still pass unchanged.
+- [ ] The runner's own messages use no backticks, because the pad's console shows text as written. "No export named debounce." and "This problem does not provide the package lodash." replace the backticked forms in the code, its tests and the spec.
+- [ ] When every compile error of a Run is a missing export, the test output panel reads "Tests did not run: your file is missing an export the tests import. The console names it." The status stays "Did not compile". A compile error says whether it is a missing export, and the Run view goes by that, never by the error's text.
+- [ ] An import of a URL, with or without `https:` in front, is a compile error at the import's own line and column, and no sandbox is made. Its text is "Imports from a URL are not allowed: " followed by the URL as the user wrote it.
+- [ ] The cases ticket 06 covers still pass, changed only by the wording above.
 - [ ] The spec is updated: the missing-export lines in "Compiler", and the entry in "Known gaps" is removed.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
 
-**Open questions for the human:**
+**Decided (Grant, Dec 23 2026):**
 
-- **How the rule finds a missing export.** Two routes:
-  - Read the user's file's real export list from the compiler, and compare it with what the hidden test imports. The rule then no longer depends on esbuild's messages. How esbuild exposes a file's exports was not looked up.
-  - Keep matching esbuild's messages, but by their `id` and not their prose. Ticket 06's review saw no message at all for a default import of an empty file, or for a file that mentions `module` or `exports`. So this route alone may not be able to close them, and it can only ever cover the ways of writing a file that esbuild reports.
-- The text for a missing default export. Ticket 06's text is "No export named `remind`."; "No export named `default`." would be accurate and odd.
-- The text for a URL import. A starting point: "This problem does not provide `https://esm.sh/left-pad`."
-- Should a user's file that sets `module.exports = { remind }`, or ends in `export = { remind }`, count as exporting `remind`? Today both compile and the hidden test's import works (run in Node, as above).
+- **How the rule finds a missing export:** from the file's real export list, not from esbuild's messages. How esbuild exposes a file's exports was not looked up, so look it up first.
+  - **Stop-and-tell.** If esbuild can't give a file's export list, stop and tell the human before choosing another route.
+- **`module.exports` and `export =`:** neither counts as exporting a name. One clear rule: use `export`.
+- **A missing default export:** "No default export."
+- **A URL import:** "Imports from a URL are not allowed: " and the URL.
+- **No backticks in the runner's own messages.** Seen in the ticket 13 demo: the pad's console showed "solution.ts: No export named `debounce`." with the backticks as typed.
+- **"Did not compile" for valid code that lacks an export:** the status stays, and the test output panel's line says an export is missing. Seen in the same demo: with the function commented out, the panel said the code did not compile, which read as untrue.
+- **Namespace reads the rule follows (Dec 24 2026, after the PR's code review):** `solution.x`, `solution['x']` and `const { x } = solution`. Every other read from a namespace import is left in the spec's "Known gaps", because hidden tests import by name or by default. This limits the first and fourth criteria above.
+- **What the URL rule covers (Dec 24 2026, after the PR's code review):** also a `data:` URL, and `http:` or `https:` with no slashes, such as `https:esm.sh/left-pad`.
 
 **Notes:**
 
 - From ticket 06's code review: the rule recognises a missing export by the prose of esbuild 0.28.2's two messages (`missingExportName` in `src/runner/importsAndExports.ts`), so an esbuild upgrade that rewords either one silently reopens the hand-check failure from ticket 06. The warning carries `id: "import-is-undefined"`, seen in the browser during ticket 06. The error's `id` was not checked.
 - The review also found that a disallowed import whose names are never read compiles, because esbuild drops a TypeScript import nothing uses. It is harmless and is not part of this ticket.
+- Top-level code in a file that lacks an export never runs, because no sandbox is made. That is by design; the new test output line is what tells the user why.
+- Tickets 13 and 14 are merged. A compile error still shows in the console as `solution.ts: ` and the text, and has no frames.

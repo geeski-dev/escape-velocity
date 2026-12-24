@@ -220,11 +220,16 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
 
 - esbuild-wasm runs in the page and bundles the user's file with the hidden test into one script. Compile errors come back with file, line and column.
 - The user's file is named `solution.ts` in every message the user sees.
-- Imports are resolved from an in-memory set of files. A package import is allowed only if it is the test API (hidden test only) or is on the manifest's allowed list. Anything else is a compile error whose text names the package.
-- A missing `debounce` export is a compile error whose text names the export. It has two forms inside esbuild, and the runner reports both the same way:
-  - The file exports other names but not `debounce`: esbuild reports an error itself.
-  - The file exports nothing, or is empty: esbuild builds it and only warns that the import will always be undefined (per esbuild's changelog; not run here, so the two fixtures in the runner tests are the check). The runner turns that warning, for any name the hidden test imports from the user's file, into the compile error.
-- That compile error is reported against `solution.ts` with no line or column, and its text is the runner's own (for example "No export named `debounce`."). The text leaves the file name out because the console puts it in front, so the pad shows "solution.ts: No export named `debounce`.". esbuild's own position and text point into the hidden test, so they are not shown.
+- Imports are resolved from an in-memory set of files. A package import is allowed only if it is the test API (hidden test only) or is on the manifest's allowed list. Anything else is a compile error whose text names the package, for example "This problem does not provide the package lodash."
+- An import of a URL is a compile error at the import's own line and column: one with no scheme (`//…`), one with any scheme and `//` (`https://…`), and one with `http:`, `https:` or `data:` and no slashes (`https:esm.sh/x`, `data:text/javascript,…`). Its text is "Imports from a URL are not allowed: " and the URL as written (ticket 17).
+- **The missing-export rule.** When the hidden test imports a name the user's file doesn't export, that is a compile error that names it, and no sandbox is made. This holds for a named import, a default import, and a name read from a namespace import as `solution.x`, `solution['x']` or `const { x } = solution`. Other reads from a namespace import are not followed (see "Known gaps"). The compiler checks it before it bundles, by comparing two lists (ticket 17, `DECISIONS.md` D10):
+  - What the user's file exports: it is built alone in the esm format, and esbuild's metafile lists its exports.
+  - What the hidden test imports from `./solution`: esbuild strips its TypeScript and lowers it to ES2022, so that acorn can read a file with a decorator, and acorn reads its named and default imports, and each name read or destructured from a namespace import.
+- **The only way to export a name is `export`.** esbuild reads a file as CommonJS when it mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or uses `export =`. Such a file exports nothing, so `module.exports = { debounce }` and `export = { debounce }` don't export `debounce`. An empty file exports nothing too.
+- When the user's file also fails to build on its own, only that error shows, and not the missing export.
+- The error is reported against `solution.ts` with no line or column, because the import is in the hidden test. Its text is the runner's own: "No export named debounce." or, for a default import, "No default export." The console puts the file name in front, so the pad shows "solution.ts: No export named debounce.".
+- A compile error says whether it is a missing export. The Run view goes by that, never by the error's text.
+- The runner's own messages use no backticks, because the pad's console shows text as written.
 - The compiler also produces a source map, which the page uses to map stack frames (see "Stack frames").
 
 ### Sandbox
@@ -295,6 +300,7 @@ Test output panel:
 |---|---|
 | Before the first Run | "Run to see results" |
 | Compile error | "Tests did not run: your code did not compile." |
+| Compile error, every one of them a missing export | "Tests did not run: your file is missing an export the tests import. The console names it." The status stays "Did not compile". |
 | Load error | "Tests did not run: your file threw an error while loading." |
 | Stopped while the file was still loading | "Tests did not run: your file did not finish loading before the sandbox was stopped." |
 | Plan arrived | A flat list in plan order with a summary, "N of M passed" |
@@ -393,10 +399,12 @@ Proposed under the dependency rule. The human runs each install. Each ticket tha
 | `@monaco-editor/react`, `monaco-editor` | 4.7.0, 0.58.0 | The editor, bundled locally | Monaco's own API with no wrapper | Slice 3 |
 | `node-inspect-extracted` | 3.3.6 | Console output that matches Node's, including arrays of more than six items | A hand-written formatter: it would differ from Node wherever Node wraps a value | Slice 4 |
 | `@jridgewell/trace-mapping` | 0.3.31 | Maps stack frames to the user's lines | About 60 hand-written lines | Slice 5 |
+| `acorn` | 8.19.2 | Reads the names the hidden test imports, for the missing-export rule (ticket 17, D10) | A list of imported names in each problem's data; reading esbuild's messages | Ticket 17 |
 
 - `@vitest/browser-playwright` must match the installed Vitest exactly (5.1.2).
 - Playwright needs a one-time Chromium download, which the human runs.
 - `node-inspect-extracted` has no dependencies of its own, is MIT-licensed, ships its own types and exports `inspect`, `format` and `formatWithOptions` (from its registry entry and README).
+- `acorn` 8.19.2 has no dependencies of its own, is MIT-licensed and ships its own types (from its `package.json`). It was already in the lockfile through ESLint. The human installed it on Dec 24 2026.
 - chai 6.3.0 ships no types and no `@types/chai` 6.x exists. Vitest 5.1.2 declares this same pair. The changelog was not compared line by line; the type-checked hidden test and the Chromium run are the check.
 
 ### Config changes that need the human's approval
@@ -608,9 +616,16 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
   - The pad stayed usable. The next Run paused on `debugger;` again, was resumed within about 2 s, printed all its logs and ended "Sandbox stopped after 5 s".
   - Checked by hand again on Dec 24 2026, after ticket 15, with two logs before `debugger;` and one after. The two before it showed in the pad's console and in DevTools, though the pause lasted to the cutoff. Resumed within 5 s, the file went on and the third log showed too. With DevTools closed Chrome doesn't pause, and all three showed.
   - Ticket 16 adds a debug Run with no cutoff and corrects the status text.
-- The missing-export rule doesn't catch every missing export. Whenever the hidden test imports a name the user's file doesn't export, that should be a compile error naming it, however the file is written. Some cases still compile and fail at run time instead. Ticket 17 closes them.
-  - Known cases, as examples and not the whole list: a default import, a namespace import, and a user's file with no exports that mentions `module` or `exports`, has a top-level `this`, calls `eval` directly, or ends in `export = remind`. Ticket 17 says exactly when each one fails.
-  - Found by ticket 06's code review and the review of its PR, by running esbuild-wasm 0.28.2 in Node. None was run in the browser.
+- The missing-export rule doesn't follow every read from a namespace import. Each of these compiles, and a missing export read that way fails at run time. Found by ticket 17's code review, by running each through the rule and esbuild-wasm 0.28.2 in Node on Dec 24 2026; none was run through the runner:
+  - a read with a computed key, such as `solution[name]`
+  - aliasing the namespace, such as `const t = solution` and then `t.remind`
+  - destructuring it in an assignment, `({ remind } = solution)`, or in a parameter's default, `function f({ remind } = solution)`
+  - spreading it, `{ ...solution }`
+  - `Reflect.get(solution, 'remind')`
+  - `import('./solution')` and `require('./solution')`
+- A local variable with the same name as a namespace import makes the rule report a missing export for a correct solution. The rule doesn't follow scopes, so what is read from that variable counts as imported. It happens only if the hidden test is written that way, and the problem's own test of its reference solution would fail first. Found by reading the code in ticket 17; not run.
+- Once a problem provides packages, the user-file build that the missing-export rule makes needs them too, as the bundle does.
+- A decorator in the hidden test or in the user's file fails at load with "SyntaxError: Invalid or unexpected token", because Chromium can't read it and the bundle isn't lowered. Targeting ES2022 in the bundle fixes it, but it would lower the user's code on every Run. Found by ticket 17's code review. Each case was run through the runner in Chromium on Dec 24 2026, as it is and with that target tried; the target was not kept.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
 - The test output panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.

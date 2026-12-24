@@ -16,6 +16,7 @@
     "@jridgewell/trace-mapping": "0.3.31",
     "@monaco-editor/react": "4.7.0",
     "@sinonjs/fake-timers": "15.5.0",
+    "acorn": "8.19.2",
     "chai": "6.3.0",
     "esbuild-wasm": "0.28.2",
     "monaco-editor": "0.58.0",

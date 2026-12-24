@@ -17,6 +17,11 @@ export interface CompileError {
   /** Both counted from 1, as an editor shows them. Null when the error has no place in the file. */
   position: { line: number; column: number } | null
   text: string
+  /**
+   * Whether the error is that the user's file lacks an export the hidden test imports.
+   * The pad goes by this, never by the text.
+   */
+  missingExport: boolean
 }
 
 /** A place in the user's file. */
@@ -192,7 +197,7 @@ function errorText(error: unknown): string {
  */
 function compilerFailure(error: unknown): Compiled {
   const text = `The compiler failed unexpectedly: ${errorText(error)}`
-  return { errors: [{ file: null, position: null, text }] }
+  return { errors: [{ file: null, position: null, text, missingExport: false }] }
 }
 
 const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
