@@ -86,7 +86,20 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
   - **Sandboxes were slow to start in that stretch.** From being given a process to the sandbox document loading took a median of 0.04 s to 0.08 s between 8 s and 14 s into the run, and 0.24 s to 0.49 s between 16 s and 20 s, with 0.89 s the longest.
   - **Likely cause of this failure, an inference.** The test uses the pad tests' 500 ms cutoff. Its sandbox took 0.40 s to load its document, which left about 0.1 s to run the file and report the plan. If the cutoff came first, the rows never appear, and the test saw none.
   - **Limits.** One run with one failure. The ten earlier failures were not traced, so sharing is not ruled out for them. No skipped run was traced, so the slow starts have nothing to be compared with but the same run's earlier part.
+- **Does the renderer exit once its loop ends by itself? No, it still stays for about 10 s, but idle (measured Dec 23 2026).** The experiment of giving the stuck-Run tests loops that end was stopped here, before any test was changed.
+  - **Method.** One Run in the pad in the test browser (Chromium build 1260, headless, Playwright's default flags), under the pad's own 5 s cutoff. The file looped at the top level for 6, 7 or 8 s, so its loop ended after the cutoff had removed the iframe. Two trials each, and one with an endless loop, each in a fresh browser. `ps` was sampled about every 0.1 s.
+
+    | Loop | Ended after the stop, about | Renderer first seen idle | Renderer gone |
+    |---|---|---|---|
+    | 6 s | 0.6 s | 0.95 s, 0.94 s | 9.91 s, 9.89 s |
+    | 7 s | 1.6 s | 1.98 s, 1.99 s | 9.89 s, 9.92 s |
+    | 8 s | 2.6 s | 3.04 s, 3.05 s | 9.95 s, 9.92 s |
+    | endless | never | never | 9.83 s |
+
+  - The end of each loop is worked out from the click on Run, so it comes out a little early.
+  - So the time the process stays does not depend on the loop. What a loop that ends does change is the CPU: the core is free as soon as the loop is over.
 - **Not checked.**
+  - Whether an idle leftover renderer slows sandbox starts or fails the suite as a busy one might. No suite run was made with loops that end.
   - Whether slow starts explain the other failures. The runner's tests use longer cutoffs or none, but their waits give up after about a second.
   - Why sandboxes start slowly in that stretch, when the stand-in processes did not make the suite fail.
   - What the limit is when none is set, and whether the pad in everyday use ever reaches it.
