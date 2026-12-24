@@ -246,9 +246,9 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
     DevTools reported that the request violated `default-src 'none'`, with `connect-src` falling back to it.
 - **The sandbox and the policy are never loosened to make something pass.** If the policy breaks the runner, work stops, the human is told, and the policy is deferred to feature 3.
 - The sandbox sends every event on a `MessagePort` of the current Run's own, not to the page's window (ticket 15). Chromium holds a window message until the sending script yields, so a log made just before a loop that never ends was lost; a port's message is delivered at once.
-  - Each Run makes a `MessageChannel`. The page keeps one port and transfers the other to the Run's iframe with the request, so only that iframe can post on it. The page listens on no window message, and closes its port when the Run is discarded or stopped.
-  - The sandbox binds the port's `postMessage` before any user code runs, so user code can neither take the port nor stop the sandbox's messages by replacing `MessagePort.prototype.postMessage`.
-  - The page still accepts a message only if it carries the current Run's identifier. That check is kept from before the port, and no test can reach it now: with the port held as above, nothing but the runtime can post on it.
+  - Each Run makes a `MessageChannel`. The page keeps one port and transfers the other to the Run's iframe with the request, so no other Run can post on it. The page listens on no window message, and closes its port when the Run is discarded or stopped.
+  - The sandbox binds the port's `postMessage` before any user code runs, so user code can't stop the sandbox's messages by replacing `MessagePort.prototype.postMessage`. That doesn't keep the port from user code: a file can read it from `window.event` while it loads (see "Known gaps").
+  - The page accepts a message on the port only if it carries the current Run's identifier, so messages replayed from an earlier Run are ignored. It doesn't stop a file forging events for its own Run, because the file can read the identifier too.
 - The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".
 
 ### Inside a Run
@@ -594,6 +594,8 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 **Known gaps carried forward.**
 
 - User code can forge a pass (O11).
+  - While a file loads, it can read its Run's port and identifier from `window.event`, because the sandbox evaluates it inside the listener that received the request. It can then forge any event of its own Run, or close the port, which silences the Run: nothing more arrives until "stopped". Found by ticket 15's code review; confirmed through the runner on Dec 24 2026.
+  - The identifier could be read the same way before the port, so forging is not new. Closing the port is.
 - Only Chromium is checked; an infinite loop is only known to be survivable there.
 - The sandbox runtime is re-parsed on every Run.
 - No top-level `await` in user code, because the compiled script is not a module.

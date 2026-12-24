@@ -42,8 +42,10 @@ function onRequest(request: MessageEvent<RunRequest>) {
   window.removeEventListener('message', onRequest)
   const { runId, script, requires } = request.data
   const [toPage] = request.ports
-  // Bound before any user code runs, so replacing `MessagePort.prototype.postMessage`
-  // can neither cut the page off nor hand user code the port.
+  // Bound before any user code runs, so replacing `MessagePort.prototype.postMessage` can't
+  // cut the page off. It doesn't keep the port from user code: the file is evaluated below,
+  // inside this listener, so while it loads it can read the port and the Run's identifier from
+  // `window.event`. It can then forge events, or close the port and silence its own Run (O11).
   const postToPage = toPage.postMessage.bind(toPage)
 
   const send = (event: SandboxEvent) => {
