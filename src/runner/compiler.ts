@@ -115,12 +115,20 @@ async function missingExportErrors(input: CompileInput): Promise<CompileError[]>
 }
 
 /**
- * The hidden test as JavaScript. esbuild also drops an import whose names are
- * never read, as it does in the bundle, so neither treats one as imported.
+ * The newest syntax acorn is given. esbuild lowers what is newer, and acorn
+ * 8.19.2 can't read some of that: a decorator, or an `accessor` field.
+ */
+const TARGET_ACORN_READS = 'es2022'
+
+/**
+ * The hidden test as JavaScript that acorn can read. esbuild also drops an
+ * import whose names are never read, as it does in the bundle, so neither
+ * treats one as imported.
  */
 async function withoutTypes(hiddenTestSource: string): Promise<string> {
   const { code } = await esbuild.transform(hiddenTestSource, {
     loader: 'ts',
+    target: TARGET_ACORN_READS,
     sourcefile: HIDDEN_TEST_FILE,
     logLevel: 'silent',
   })

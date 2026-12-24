@@ -217,6 +217,43 @@ describe('a hidden test that reads an export from a namespace import', () => {
   })
 })
 
+describe('a hidden test that uses a decorator', () => {
+  // acorn can't read a decorator, so the compiler lowers the hidden test before acorn reads it.
+  const usesDecorator: RunProblem = {
+    ...NO_TESTS,
+    hiddenTestSource: `
+      import { remind } from './solution'
+
+      const unchanged = (value: unknown) => value
+
+      @unchanged
+      class Reminder {
+        go() {
+          remind()
+        }
+      }
+
+      new Reminder().go()
+    `,
+  }
+
+  it("gives a compile error that names the export, when the user's file lacks it", async () => {
+    const errors = await compileErrors('', usesDecorator)
+
+    expect(errors).toEqual([missingExport('No export named remind.')])
+  })
+
+  // Only the compiler's part is checked. The bundle is not lowered, and Chromium can't read a
+  // decorator, so the sandbox then fails to load the script.
+  it("compiles and makes a sandbox, when the user's file has the export", async () => {
+    const { events } = start(`export function remind() {}\n`, usesDecorator)
+
+    await expect.poll(() => events).not.toHaveLength(0)
+
+    expect(events[0]).toEqual({ type: 'started' })
+  })
+})
+
 describe('an import of a URL', () => {
   it.each([
     ['with no scheme', '//esm.sh/left-pad'],
