@@ -31,3 +31,18 @@ Spec: `.scratch/pad-run-ts/spec.md`. Section names below refer to it. Terms foll
 - **Stop-and-tell.** If a message on the port does not arrive before a hang in the test browser, or the sandbox or the policy would have to be loosened, stop and tell the human.
 - `DECISIONS.md` D1 says results return by `postMessage`. A port's `postMessage` still fits that wording, so no new entry is expected; say so if the build shows otherwise.
 - Blocked by 04 so that it is built under the network policy.
+
+**The stuck-sandbox leak (found Dec 23 2026, while building this ticket).** The ticket is parked on it: built and committed, but not pushed, and the branch merges only once the four skipped tests run.
+
+- **What.** When a Run's file is stuck in a loop, the cutoff removes its iframe but the loop doesn't stop. The sandbox's renderer process keeps one core busy until the browser closes. The port did not cause this: the old code does the same.
+- **How it was measured.** A throwaway browser test, not in the repo, made four Runs of `console.log('b'); while (true) {}` one after another, each with a 300 ms cutoff, waited for each "stopped", then waited 8 s more. Meanwhile a shell loop sampled `ps -Ao pid,time,command`, kept only Playwright's Chromium renderers (`ms-playwright` and `type=renderer` in the command) and logged each one's CPU time.
+  - An earlier pass sampled `%CPU` instead, every 0.5 s, counting renderers above 50%. macOS gives `%CPU` as a decaying average, so the CPU-time pass is the one to trust; both showed the same thing.
+- **Numbers, new code (this ticket's runner).** From 6 s to 12 s after the run began, after all four Runs had stopped, four renderers each gained about 2 s of CPU time every 2 s, so each was using a full core. One of them went 2.92 s, 4.96 s, 7.01 s, 9.06 s. The `%CPU` pass showed four renderers above 50% for the whole 8 s wait, and none once the browser closed.
+- **Numbers, old code (`runner.ts` and `runtime.ts` as before this ticket).** One CPU-time sample, 8 s in (the next came after the browser had closed): four renderers at 5.8 s to 6.7 s each, the same as the new code at that point. The `%CPU` pass matched the new code's.
+- **What it does to `pnpm test`.** This machine has 11 cores. Before this ticket the suite made 8 stuck Runs (1 line used by 2 tests in `runner.browser.test.ts`, 2 in `runner.hiddenTests.browser.test.ts`, 4 in `Pad.browser.test.tsx`), and this ticket adds 4, making 12.
+  - Old code: 3 of 3 full runs green, 19.2 s to 20.9 s.
+  - New code with the four tests: 2 of 2 full runs failed, 3 tests each, different tests each time (two pad tests of the test output panel, "discarding a Run … when the next Run starts", "an error that nothing catches", and the new "does not take a load error" test). One run took 27.1 s. The two ticket files alone, run twice: one failure ("the Clear button"), then green.
+  - New code with the four tests skipped: 2 of 2 full runs green, 18.8 s and 18.9 s.
+  - That the leaked cores cause the failures is an inference from the skip run. Nothing else was tried.
+- **Not checked.** Whether desktop Chrome does the same, so that a stuck Run in the real pad leaves a core busy until the tab closes. Whether Chromium ever kills the process (it was only watched for 8 s). Why removing the iframe doesn't stop it, or any way to stop it.
+- **Skipped until then.** Three runner tests (a log made just before the loop, and the two "a microtask that never ends" tests) and one pad test (a log made just before the file got stuck). Each was seen to fail on the old code on its assertion, and to pass on the new code when its own file ran.
