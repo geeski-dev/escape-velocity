@@ -1,7 +1,7 @@
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRunner, START_LIMIT_MS, type RunEvent, type RunHandle } from './runner'
-import { sandboxDocument } from './sandbox/sandboxDocument'
+import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import {
   DID_NOT_START,
   log,
@@ -113,7 +113,7 @@ function aliveAfter(ms: number) {
     window.addEventListener = (type, listener, options) =>
       add(type, type === 'message' ? (event) => setTimeout(() => listener(event), ${ms}) : listener, options)
   }`
-  return sandboxDocument(`${holdRequests}\n${sandboxRuntimeSource}`)
+  return buildSandboxDocument(`${holdRequests}\n${sandboxRuntimeSource}`)
 }
 
 describe('a sandbox that comes alive late', () => {

@@ -2,7 +2,7 @@ import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
 import { compile, startCompiler, type Compiled } from './compiler'
 import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
-import { sandboxDocument } from './sandbox/sandboxDocument'
+import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import { stackFrames } from './stackFrames'
 
 /** What "prepare" reports once the compiler has stopped preparing. */
@@ -180,10 +180,10 @@ export function createRunner({
     ) {
       discardCurrentRun()
       let discarded = false
-      let removeSandboxAndCutoff = () => {}
+      let removeSandboxAndTimers = () => {}
       const discard = () => {
         discarded = true
-        removeSandboxAndCutoff()
+        removeSandboxAndTimers()
       }
       discardCurrentRun = discard
 
@@ -202,7 +202,7 @@ export function createRunner({
           let cutoff: ReturnType<typeof setTimeout> | undefined
           // Ends the Run if the sandbox made below doesn't say it is alive in time.
           const startLimit = setTimeout(() => {
-            removeSandboxAndCutoff()
+            removeSandboxAndTimers()
             listener({ type: 'did not start' })
           }, startLimitMs)
           const removeSandbox = startSandbox(sandboxDocument, { script, requires }, sourceMap, (event) => {
@@ -221,7 +221,7 @@ export function createRunner({
             // After the cutoff is set, so a listener that discards on "started" clears it.
             listener(event)
           })
-          removeSandboxAndCutoff = () => {
+          removeSandboxAndTimers = () => {
             clearTimeout(startLimit)
             clearTimeout(cutoff)
             removeSandbox()
@@ -246,7 +246,7 @@ function compilerFailure(error: unknown): Compiled {
   return { errors: [{ file: null, position: null, text, missingExport: false }] }
 }
 
-const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
+const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
 
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
@@ -254,7 +254,7 @@ const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
  * function that removes the sandbox and silences it.
  */
 function startSandbox(
-  srcdoc: string,
+  sandboxDocument: string,
   run: Omit<RunRequest, 'runId'>,
   sourceMap: string,
   listener: RunListener,
@@ -266,7 +266,7 @@ function startSandbox(
   // so it can't reach the page's document or storage.
   iframe.setAttribute('sandbox', 'allow-scripts')
   iframe.style.display = 'none'
-  iframe.srcdoc = srcdoc
+  iframe.srcdoc = sandboxDocument
 
   // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
   // holds a window message until the sending script yields, so a log made just before a

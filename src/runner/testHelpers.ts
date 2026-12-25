@@ -10,7 +10,7 @@ import {
   type RunProblem,
 } from './runner'
 import { USER_FILE } from './sandbox/protocol'
-import { sandboxDocument } from './sandbox/sandboxDocument'
+import { buildSandboxDocument } from './sandbox/sandboxDocument'
 
 /**
  * The start limit the runner's tests run under. Shorter than the app's, so that a
@@ -31,7 +31,7 @@ export const RUN_WAIT_MS = TEST_START_LIMIT_MS + CUTOFF_MS + 1_000
 export const pollRun = <T>(read: () => T) => expect.poll(read, { timeout: RUN_WAIT_MS })
 
 /** A sandbox document with no runtime, so the sandbox never says it is alive. */
-export const NEVER_ALIVE_DOCUMENT = sandboxDocument('')
+export const NEVER_ALIVE_DOCUMENT = buildSandboxDocument('')
 
 export const DID_NOT_START: RunEvent = { type: 'did not start' }
 

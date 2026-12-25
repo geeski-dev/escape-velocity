@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { sandboxDocument } from './sandboxDocument'
+import { buildSandboxDocument } from './sandboxDocument'
 
 // Chromium's HTML parser is the judge here, which is why this isn't a Node test.
 it('runs a runtime whose source holds text that would end or swallow an inline script', async () => {
@@ -8,7 +8,7 @@ it('runs a runtime whose source holds text that would end or swallow an inline s
 
   const iframe = document.createElement('iframe')
   iframe.setAttribute('sandbox', 'allow-scripts')
-  iframe.srcdoc = sandboxDocument(runtimeSource)
+  iframe.srcdoc = buildSandboxDocument(runtimeSource)
   const received: unknown[] = []
   const record = (message: MessageEvent) => {
     if (message.source === iframe.contentWindow) received.push(message.data)
