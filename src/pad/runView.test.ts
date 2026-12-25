@@ -355,6 +355,7 @@ describe('the test output panel', () => {
     })
 
     it('leaves the console as it was', () => {
+      // THREE_TESTS's first item is STARTED, already given before the log.
       const shown: RunView = debugViewAfter(STARTED, log('one'), ...THREE_TESTS.slice(1), log('a', 'adds'))
 
       expect(afterStop(shown).consoleGroups).toEqual(shown.consoleGroups)

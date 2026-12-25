@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
-import { DEFINE_GET_STUCK, frameAt, pollRun, wait } from '../runner/testHelpers'
+import { DEFINE_GET_STUCK, frameAt, pollRun, sandboxes, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
   asShown,
@@ -250,7 +250,7 @@ describe('a Run', () => {
 
     expect(status().element().textContent).toBe('Running…')
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
-    // Not "your file did not finish loading": it had.
+    // The file had loaded, so this is not the still-loading status.
     expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
   })
 
@@ -294,11 +294,11 @@ describe('a Run', () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
     await pollRun(consoleLines).toEqual(['here'])
-    expect(document.querySelectorAll('iframe')).toHaveLength(1)
+    expect(sandboxes()).toHaveLength(1)
 
     unmountPad()
 
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 })
 
@@ -652,7 +652,7 @@ describe('the cutoff', () => {
         'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       ).element(),
     ).toBeVisible()
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 
   it('still shows a log made just before the file got stuck', async () => {
@@ -677,7 +677,7 @@ describe('a Debug Run', () => {
     await wait(800)
     expect(status().element().textContent).toBe(DEBUG_RUN_STATUS)
     expect(consoleLines()).toEqual(['done'])
-    expect(document.querySelectorAll('iframe')).toHaveLength(1)
+    expect(sandboxes()).toHaveLength(1)
   })
 
   it('shows Stop while its sandbox is alive, and Stop removes it at once', async () => {
@@ -690,7 +690,7 @@ describe('a Debug Run', () => {
     press('Stop')
 
     expect(status().element().textContent).toBe('Stopped by you')
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
     expect(stopButton().query()).toBeNull()
     const heard = consoleLines().length
     await wait(40)
@@ -729,7 +729,7 @@ describe('a Debug Run', () => {
 
     await pollRun(consoleLines).toEqual(['loaded'])
     await expect.element(status()).toHaveTextContent(nextStatus)
-    expect(document.querySelectorAll('iframe')).toHaveLength(1)
+    expect(sandboxes()).toHaveLength(1)
     expect(stopButton().query() !== null).toBe(nextStatus === DEBUG_RUN_STATUS)
   })
 
@@ -760,7 +760,7 @@ describe('a sandbox that does not start', () => {
 
     await expect.element(status()).toHaveTextContent('The sandbox did not start. Press Run to try again.')
     expect(testOutputLine('Tests did not run: the sandbox did not start.').element()).toBeVisible()
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 })
 
