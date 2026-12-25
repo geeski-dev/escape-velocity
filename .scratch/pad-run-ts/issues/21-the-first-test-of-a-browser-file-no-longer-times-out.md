@@ -79,7 +79,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 *Proof*
 
 - [x] 60 plain `pnpm test` runs in a row pass, and the count is recorded in the ticket. 60 of 60, Dec 24 2026 (Notes).
-- [ ] Beyond the count: the suite passes 10 times in a row while eight spinning `node` processes load the machine, and again with a temporary delay of 1.5 s added before each sandbox is made. Record both. Remove the delay afterwards.
+- [x] Beyond the count: the suite passes 10 times in a row while eight spinning `node` processes load the machine, and again with a temporary delay of 1.5 s added before each sandbox is made. Record both. Remove the delay afterwards. Spinning: 10 of 10. Delay: 3 of 3, after the human moved it to after the iframe loads and cut the runs to three (Notes).
 - [ ] Any failed run's whole output is saved first, as `CLAUDE.md` now says.
 
 *Docs*
@@ -130,3 +130,5 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
     - 26 are pad tests, in `Pad.browser`, `Pad.collapse`, `Pad.draft` and `Pad.layout`. Each is a plain `expect.poll` on the pad's console or test rows, with its 1-second default, that ran out with nothing shown. This ticket moved only the runner's tests onto `pollRun`; the pad's tests have 38 such waits.
     - 2 are the new tests "is ended by discarding its Run while it waits" and "is ended by the next Run while it waits". Their start limit is 300 ms, so under a delay before the iframe is made the Run ends as "did not start" before any iframe exists, and their wait for one runs out. A real slow start makes the iframe at once, so they don't fail that way without the probe.
     - Every runner test of a Run passed under the delay.
+  - After that, on Dec 24 2026: the pad tests' Run waits moved onto `pollRun` (`68eff7b`, 37 of their 38 `expect.poll` calls; the editor-squiggle wait keeps its own 5 s). The human moved the probe's delay to where a real slow start puts it.
+  - 1.5 s delay after each sandbox's iframe loads, before the page sends the request, so the iframe exists and "started" is late (temporary, through `scheduler.postTask`; removed afterwards): 3 runs, 3 passed, 417 of 417 tests each, 85.3 s to 85.8 s a run, the extra time all the delay's.
