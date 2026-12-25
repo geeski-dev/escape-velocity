@@ -15,6 +15,8 @@ export type RunStatus =
   | 'stopped'
   | 'stoppedWhileLoading'
   | 'didNotStart'
+  | 'debugging'
+  | 'stoppedByYou'
 
 export interface ConsoleEntry {
   level: ConsoleLevel
@@ -30,12 +32,12 @@ export interface ConsoleGroup {
   entries: ConsoleEntry[]
 }
 
-export type TestLabel = 'passed' | 'failed' | 'timed out' | 'not run'
+export type TestLabel = 'passed' | 'failed' | 'running' | 'cut off' | 'stopped' | 'not run'
 
 /** One hidden test, as a row of the test output panel. */
 export interface TestRow {
   name: string
-  /** Null until the test has a result or the cutoff has come. */
+  /** "running" while the test is in progress. Null while it waits its turn. */
   label: TestLabel | null
   /** Why it failed. Null unless it did. */
   message: string | null
@@ -59,6 +61,8 @@ export type TestOutputView =
   | { type: 'results'; summary: string; rows: TestRow[] }
 
 export interface RunView {
+  /** Whether this is a Debug Run: one with no cutoff, which lasts until the user stops it. */
+  debug: boolean
   status: RunStatus
   testOutput: TestOutputView
   /** In the order the entries arrived. A test that logs again after an ungrouped entry has a second group. */
@@ -67,6 +71,7 @@ export interface RunView {
 
 /** Before the first Run. */
 export const NO_RUN: RunView = {
+  debug: false,
   status: 'idle',
   testOutput: { type: 'message', text: 'Run to see results', summary: '' },
   consoleGroups: [],
@@ -74,9 +79,25 @@ export const NO_RUN: RunView = {
 
 /** From the moment Run is pressed until the Run's first event. */
 export const RUN_PRESSED: RunView = {
+  debug: false,
   status: 'loading',
   testOutput: { type: 'message', text: '', summary: '' },
   consoleGroups: [],
+}
+
+/** From the moment Debug is pressed until the Debug Run's first event. */
+export const DEBUG_RUN_PRESSED: RunView = { ...RUN_PRESSED, debug: true }
+
+/**
+ * What the pad shows once the user has pressed Stop, which only a Debug Run has.
+ * The panel gets no line of its own: only its unfinished rows change.
+ */
+export function afterStop(view: RunView): RunView {
+  return {
+    ...view,
+    status: 'stoppedByYou',
+    testOutput: withRows(view.testOutput, (rows) => labelUnfinished(rows, 'stopped')),
+  }
 }
 
 /** What the pad shows once a Run's event has arrived. */
@@ -104,19 +125,26 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'load error':
       // Live after a throw too: the sandbox outlives it, so timers the file had already set still report.
       return withEntries(
-        { ...view, status: 'live', testOutput: didNotRun('your file threw an error while loading.') },
+        {
+          ...view,
+          status: alive(view, 'live'),
+          testOutput: didNotRun('your file threw an error while loading.'),
+        },
         null,
         [errorEntry(event.error)],
       )
     case 'loaded':
-      return { ...view, status: 'testing' }
+      return { ...view, status: alive(view, 'testing') }
     case 'plan':
-      return { ...view, testOutput: results(event.tests.map((name) => testRow(name, null))) }
+      return {
+        ...view,
+        testOutput: results(withTestInProgress(event.tests.map((name) => testRow(name, null)))),
+      }
     case 'test':
       return {
         ...view,
         testOutput: withRows(view.testOutput, (rows) =>
-          rows.map((row) => (row.name === event.name ? reportedRow(event) : row)),
+          withTestInProgress(rows.map((row) => (row.name === event.name ? reportedRow(event) : row))),
         ),
       }
     case 'uncaught':
@@ -124,7 +152,7 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'output capped':
       return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE, frames: [] }])
     case 'tests done':
-      return { ...view, status: 'live' }
+      return { ...view, status: alive(view, 'live') }
     case 'stopped':
       // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
       if (view.status === 'loading') {
@@ -134,9 +162,14 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
           testOutput: didNotRun('your file did not finish loading before the sandbox was stopped.'),
         }
       }
-      return { ...view, status: 'stopped', testOutput: withRows(view.testOutput, labelUnfinished) }
+      return {
+        ...view,
+        status: 'stopped',
+        testOutput: withRows(view.testOutput, (rows) => labelUnfinished(rows, 'cut off')),
+      }
     case 'started':
-      return view
+      // An ordinary Run stays "loading" until its file has loaded.
+      return view.debug ? { ...view, status: 'debugging' } : view
     case 'did not start':
       // Not the user's file: its sandbox never came up, so none of it ran.
       return { ...view, status: 'didNotStart', testOutput: didNotRun('the sandbox did not start.') }
@@ -193,12 +226,29 @@ export function consoleErrorSummary(groups: ConsoleGroup[]): string {
   return errors === 1 ? '1 error' : `${errors} errors`
 }
 
-/** At the cutoff: tests run in order, so the first without a result is the one that was stopped. */
-function labelUnfinished(rows: TestRow[]): TestRow[] {
-  const stoppedAt = rows.findIndex((row) => row.label === null)
-  return rows.map((row, index) =>
-    row.label === null ? testRow(row.name, index === stoppedAt ? 'timed out' : 'not run') : row,
-  )
+/**
+ * The status of a Run whose sandbox is alive. A Debug Run's is "debugging" throughout,
+ * for as long as its sandbox lives: from "started" until the user stops it.
+ */
+function alive(view: RunView, status: RunStatus): RunStatus {
+  return view.debug ? 'debugging' : status
+}
+
+/**
+ * The rows with the test in progress labelled "running". Tests run in order from the
+ * plan on, so it is the first without a result. None is once every test has reported.
+ */
+function withTestInProgress(rows: TestRow[]): TestRow[] {
+  const inProgress = rows.findIndex((row) => row.label === null)
+  return rows.map((row, index) => (index === inProgress ? testRow(row.name, 'running') : row))
+}
+
+/** At the end of a Run: the test in progress gets `label`, and the ones after it "not run". */
+function labelUnfinished(rows: TestRow[], label: 'cut off' | 'stopped'): TestRow[] {
+  return rows.map((row) => {
+    if (row.label === 'running') return testRow(row.name, label)
+    return row.label === null ? testRow(row.name, 'not run') : row
+  })
 }
 
 /**

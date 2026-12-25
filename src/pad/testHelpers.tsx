@@ -23,11 +23,13 @@ export const runner: Runner = {
 
 /**
  * The same runner with a short cutoff, so a test sees a Run through to its stop
- * without waiting 5 seconds. The pad's status still says "5 s": it never sets the cutoff.
+ * without waiting 5 seconds. The pad's status still says "5 s": it never sets the
+ * cutoff of an ordinary Run. A Debug Run keeps the none the pad gives it.
  */
 export const quickRunner: Runner = {
   prepare: () => runner.prepare(),
-  run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
+  run: (input, listener) =>
+    runner.run({ ...input, cutoffMs: input.cutoffMs === null ? null : 500 }, listener),
 }
 
 const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
@@ -98,6 +100,8 @@ export function padContainer() {
 /** The element Monaco takes typing from. It has focus when the editor does. */
 export const editorInput = () => page.getByRole('textbox', { name: 'Code' })
 export const runButton = () => page.getByRole('button', { name: 'Run' })
+export const debugButton = () => page.getByRole('button', { name: 'Debug' })
+export const stopButton = () => page.getByRole('button', { name: 'Stop' })
 export const status = () => page.getByRole('status')
 
 // The four panels, each a titled box.
