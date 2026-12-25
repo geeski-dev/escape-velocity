@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
-import { DEFINE_GET_STUCK, frameAt, pollRun, wait } from '../runner/testHelpers'
+import { DEFINE_GET_STUCK, frameAt, pollRun, sandboxes, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
   asShown,
@@ -11,6 +11,7 @@ import {
   consoleGroups,
   consoleLines,
   consoleLog,
+  debugButton,
   editorInput,
   editorPanel,
   editorText,
@@ -29,6 +30,7 @@ import {
   setUpPadTests,
   SHOWN_NAMES,
   status,
+  stopButton,
   testOutputLine,
   testOutputPanel,
   testRows,
@@ -41,6 +43,10 @@ import {
 
 /** A file that loads, and whose `debounce` gets stuck when the first hidden test calls it. */
 const STUCK_DEBOUNCE = `${DEFINE_GET_STUCK}\nexport function debounce() { getStuck() }`
+
+const DEBUG_RUN_STATUS = 'Debug Run: no cutoff. Press Stop to end it.'
+const LIVE_STATUS = 'Sandbox live: listening for late output'
+const STILL_LOADING_STATUS = 'Stopped after 5 s: your file was still running or paused'
 
 setUpPadTests()
 
@@ -209,6 +215,16 @@ describe('the Run control', () => {
 
     await expect.element(runButton()).toBeEnabled()
   })
+
+  it('has a Debug button beside it, disabled until the compiler is ready, and no Stop button', async () => {
+    mountPad()
+
+    expect(debugButton().element()).toBeDisabled()
+    expect(stopButton().query()).toBeNull()
+
+    await expect.element(debugButton()).toBeEnabled()
+    expect(stopButton().query()).toBeNull()
+  })
 })
 
 describe('a Run', () => {
@@ -234,7 +250,7 @@ describe('a Run', () => {
 
     expect(status().element().textContent).toBe('Running…')
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
-    // Not "your file did not finish loading": it had.
+    // The file had loaded, so this is not the still-loading status.
     expect(status().element().textContent).toBe('Sandbox stopped after 5 s')
   })
 
@@ -278,11 +294,11 @@ describe('a Run', () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
     await pollRun(consoleLines).toEqual(['here'])
-    expect(document.querySelectorAll('iframe')).toHaveLength(1)
+    expect(sandboxes()).toHaveLength(1)
 
     unmountPad()
 
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 })
 
@@ -423,22 +439,23 @@ describe('the test output panel', () => {
     expect(testOutputLine('Run to see results').element()).toBeVisible()
   })
 
-  it('lists the tests by name alone until they report', async () => {
+  it('labels the test in progress "running", and the ones waiting their turn not at all', async () => {
     await padWithCode(STUCK_DEBOUNCE, quickRunner)
 
     press('Run')
 
-    await pollRun(testRows).toEqual(SHOWN_NAMES.map((name) => [name]))
+    const [first, ...rest] = SHOWN_NAMES
+    await pollRun(testRows).toEqual([[first, 'running'], ...rest.map((name) => [name])])
   })
 
-  it('labels the test the cutoff stopped "timed out" and the later ones "not run"', async () => {
+  it('labels the test the cutoff stopped "cut off" and the later ones "not run"', async () => {
     await padWithCode(STUCK_DEBOUNCE, quickRunner)
 
     press('Run')
 
     const [first, ...rest] = SHOWN_NAMES
     await pollRun(testRows)
-      .toEqual([[first, 'timed out'], ...rest.map((name) => [name, 'not run'])])
+      .toEqual([[first, 'cut off'], ...rest.map((name) => [name, 'not run'])])
   })
 
   it('shows the message of a failed assertion, then its detail as a quieter line', async () => {
@@ -624,20 +641,18 @@ describe('the cutoff', () => {
     await expect.element(status()).toHaveTextContent('Sandbox stopped after 5 s')
   })
 
-  it('says the file did not finish loading when it was still loading', async () => {
+  it('says the file was still running or paused when it had not finished loading', async () => {
     await padWithCode(`${referenceSolution}\n${DEFINE_GET_STUCK}\ngetStuck()`, quickRunner)
 
     press('Run')
 
-    await expect
-      .element(status())
-      .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
+    await expect.element(status()).toHaveTextContent(STILL_LOADING_STATUS)
     expect(
       testOutputLine(
         'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       ).element(),
     ).toBeVisible()
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 
   it('still shows a log made just before the file got stuck', async () => {
@@ -645,10 +660,95 @@ describe('the cutoff', () => {
 
     press('Run')
 
-    await expect
-      .element(status())
-      .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
+    await expect.element(status()).toHaveTextContent(STILL_LOADING_STATUS)
     expect(consoleLines()).toEqual(['before'])
+  })
+})
+
+describe('a Debug Run', () => {
+  it('runs as a Run does but has no cutoff, and says so', async () => {
+    // Under the short cutoff: an ordinary Run of this would be stopped at 500 ms.
+    await padWithCode(`${referenceSolution}\nconsole.log('done')`, quickRunner)
+
+    press('Debug')
+
+    await expect.element(status()).toHaveTextContent(DEBUG_RUN_STATUS)
+    await pollRun(testRows).toEqual(ALL_PASSED)
+    await wait(800)
+    expect(status().element().textContent).toBe(DEBUG_RUN_STATUS)
+    expect(consoleLines()).toEqual(['done'])
+    expect(sandboxes()).toHaveLength(1)
+  })
+
+  it('shows Stop while its sandbox is alive, and Stop removes it at once', async () => {
+    await padWithCode(`${referenceSolution}\nsetInterval(() => console.log('tick'), 5)`)
+
+    press('Debug')
+    await expect.element(stopButton()).toBeVisible()
+    await pollRun(consoleLines).toContain('tick')
+
+    press('Stop')
+
+    expect(status().element().textContent).toBe('Stopped by you')
+    expect(sandboxes()).toHaveLength(0)
+    expect(stopButton().query()).toBeNull()
+    const heard = consoleLines().length
+    await wait(40)
+    expect(consoleLines()).toHaveLength(heard)
+  })
+
+  it('shows no Stop when its code did not compile', async () => {
+    await padWithCode('const broken = = 2')
+
+    press('Debug')
+
+    await expect.element(status()).toHaveTextContent('Did not compile')
+    expect(stopButton().query()).toBeNull()
+  })
+
+  it('shows no Stop during an ordinary Run', async () => {
+    await padWithCode(`${referenceSolution}\nconsole.log('done')`)
+
+    press('Run')
+    expect(stopButton().query()).toBeNull()
+
+    await expect.element(status()).toHaveTextContent(LIVE_STATUS)
+    expect(stopButton().query()).toBeNull()
+  })
+
+  it.each<[string, () => unknown, string]>([
+    ['an ordinary Run', () => press('Run'), LIVE_STATUS],
+    ['the Run shortcut', () => userEvent.keyboard('{Control>}{Enter}{/Control}'), LIVE_STATUS],
+    ['another Debug Run', () => press('Debug'), DEBUG_RUN_STATUS],
+  ])('is discarded by %s', async (_, startNext, nextStatus) => {
+    await padWithCode(`${referenceSolution}\nconsole.log('loaded')`)
+    press('Debug')
+    await pollRun(consoleLines).toEqual(['loaded'])
+
+    await startNext()
+
+    await pollRun(consoleLines).toEqual(['loaded'])
+    await expect.element(status()).toHaveTextContent(nextStatus)
+    expect(sandboxes()).toHaveLength(1)
+    expect(stopButton().query() !== null).toBe(nextStatus === DEBUG_RUN_STATUS)
+  })
+
+  it('labels the test it was stopped in "stopped" and the later ones "not run", and adds no line', async () => {
+    await padWithCode(STUCK_DEBOUNCE)
+    press('Debug')
+    const [first, ...rest] = SHOWN_NAMES
+    await pollRun(testRows).toEqual([[first, 'running'], ...rest.map((name) => [name])])
+
+    press('Stop')
+
+    const rows = [[first, 'stopped'], ...rest.map((name) => [name, 'not run'])]
+    expect(testRows()).toEqual(rows)
+    // Every line of the panel: its summary, then the rows.
+    const lines = testOutputPanel()
+      .getByRole('paragraph')
+      .elements()
+      .map((line) => line.textContent)
+    expect(lines).toEqual(['0 of 8 passed', ...rows.flat()])
   })
 })
 
@@ -660,7 +760,7 @@ describe('a sandbox that does not start', () => {
 
     await expect.element(status()).toHaveTextContent('The sandbox did not start. Press Run to try again.')
     expect(testOutputLine('Tests did not run: the sandbox did not start.').element()).toBeVisible()
-    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    expect(sandboxes()).toHaveLength(0)
   })
 })
 

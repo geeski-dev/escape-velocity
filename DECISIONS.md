@@ -112,3 +112,13 @@ repo's `DECISIONS.md`.
 - **Cost:** a Run can last up to the start limit plus the cutoff, 15 s, before it ends. One more event in the Run interface. A file can still post events on its own Run's port (O11), but not restart the cutoff.
 - **Rejected alternative:** longer test waits alone (they hide a slow start and leave the pad's cutoff and its message wrong); counting the cutoff from the iframe's `load` event (it comes before the runtime has taken the request, and a sandbox that never runs its script still loads).
 - **Revisit when:** ticket 20 handles the process-limit case by retrying, or a sandbox that starts healthy takes over 1 s.
+
+## D12 — A Debug Run has no cutoff
+- **Date / status:** 2026-12-24 / accepted (decided in ticket 16's triage)
+- **Decision:** a Run started with `cutoffMs: null` has no cutoff. Its sandbox lives until the Run is discarded: by Stop, by the next Run, or by the pad going away. It keeps the start limit. Only the Debug button starts one.
+  - This narrows D11: its "up to 15 s" holds for an ordinary Run only. The rest of D11 stands.
+  - D1 stands: the page stays responsive through a looping Debug Run, shown by ticket 16's runner test and hand check.
+- **Why:** ticket 16. A breakpoint can be held for longer than 5 s.
+- **Cost:** a looping Debug Run keeps a core busy until Stop or the next Run, and for about 10 s after. While paused, DevTools shows the hidden tests (the spec's "Known gaps").
+- **Rejected alternative:** a switch that changes what Run does, because left on it would give every Run no cutoff.
+- **Revisit when:** `modes-timer` decides whether Ascension offers a Debug Run (O5).

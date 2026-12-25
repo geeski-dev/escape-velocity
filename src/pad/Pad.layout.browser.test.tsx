@@ -8,6 +8,7 @@ import {
   columns,
   consoleLines,
   consolePanel,
+  debugButton,
   editorPanel,
   editorText,
   mountedEditor,
@@ -16,8 +17,10 @@ import {
   padWithEditor,
   press,
   problemPanel,
+  runButton,
   setUpPadTests,
   status,
+  stopButton,
   testOutputPanel,
   testRows,
 } from './testHelpers'
@@ -126,6 +129,21 @@ describe('the narrow layout', () => {
       for (const part of [problemPanel(), testOutputPanel(), consolePanel()]) {
         expect(tooWide(part)).toEqual([])
       }
+    })
+
+    it('puts Debug, and Stop during a Debug Run, in the top row with Run, above the panels', async () => {
+      await padWithCode(referenceSolution)
+
+      press('Debug')
+      await expect.element(stopButton()).toBeVisible()
+
+      const run = box(runButton())
+      for (const button of [debugButton(), stopButton()]) {
+        expect(box(button).top).toBe(run.top)
+        expect(box(button).left).toBeGreaterThan(run.right)
+        expect(box(button).bottom).toBeLessThan(box(problemPanel()).top)
+      }
+      await expectEveryPanelInView()
     })
   })
 

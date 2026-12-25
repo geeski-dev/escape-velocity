@@ -16,10 +16,13 @@ import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import {
   afterEvent,
+  afterStop,
   consoleErrorSummary,
+  DEBUG_RUN_PRESSED,
   NO_RUN,
   RUN_PRESSED,
   type RunStatus,
+  type RunView,
 } from './runView'
 import { TestOutputPanel } from './TestOutputPanel'
 
@@ -37,9 +40,15 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   didNotCompile: 'Did not compile',
   live: 'Sandbox live: listening for late output',
   stopped: `Sandbox stopped after ${CUTOFF_SECONDS} s`,
-  stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file did not finish loading`,
+  // Not "did not finish loading": a pause in the debugger leaves the sandbox just as silent.
+  stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file was still running or paused`,
   didNotStart: 'The sandbox did not start. Press Run to try again.',
+  debugging: 'Debug Run: no cutoff. Press Stop to end it.',
+  stoppedByYou: 'Stopped by you',
 }
+
+const BUTTON_CLASS =
+  'rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border'
 
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
   log: 'text-text',
@@ -73,12 +82,24 @@ export function Pad({ runner }: { runner: Runner }) {
     }
   }, [runner])
 
-  function startRun() {
-    setView(RUN_PRESSED)
+  /** Starts a Run, or a Debug Run when the view pressed is one: that has no cutoff. */
+  function start(pressed: RunView) {
+    setView(pressed)
+    const cutoffMs = pressed.debug ? null : CUTOFF_MS
+    const input = { code: code.current, ...toRunProblem(PROBLEM), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
-    currentRun.current = runner.run({ code: code.current, ...toRunProblem(PROBLEM) }, (event) => {
+    currentRun.current = runner.run(input, (event) => {
       setView((shown) => afterEvent(shown, event))
     })
+  }
+
+  const startRun = () => start(RUN_PRESSED)
+  const startDebugRun = () => start(DEBUG_RUN_PRESSED)
+
+  function stopDebugRun() {
+    // The Run hears nothing once discarded, so nothing can follow the stop.
+    currentRun.current?.discard()
+    setView(afterStop)
   }
 
   const runOnShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -109,10 +130,20 @@ export function Pad({ runner }: { runner: Runner }) {
             type="button"
             disabled={!canRun}
             onClick={startRun}
-            className="rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border"
+            className={BUTTON_CLASS}
           >
             {compiler.status === 'preparing' ? 'Preparing…' : 'Run'}
           </button>
+          {/* No shortcut: Cmd+Enter and Ctrl+Enter start an ordinary Run. */}
+          <button type="button" disabled={!canRun} onClick={startDebugRun} className={BUTTON_CLASS}>
+            Debug
+          </button>
+          {/* Only while a Debug Run's sandbox is alive. An ordinary Run ends itself at the cutoff. */}
+          {view.status === 'debugging' && (
+            <button type="button" onClick={stopDebugRun} className={BUTTON_CLASS}>
+              Stop
+            </button>
+          )}
           <p role="status" className="text-sm text-muted">
             {compiler.status === 'failed' ? (
               <>

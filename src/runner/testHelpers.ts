@@ -150,11 +150,12 @@ export function trackRuns(runner: Runner) {
 
   /**
    * Starts a Run of the user's code against a problem, under the tests' start
-   * limit, and collects what it emits. Tests of the cutoff pass a short one.
+   * limit, and collects what it emits. Tests of the cutoff pass a short one, and
+   * tests of a Debug Run pass null for none.
    * `ended` resolves at the Run's own end: "tests done", "stopped", "did not
    * start" or "compile error".
    */
-  function start(code: string, problem: RunProblem = NO_TESTS, cutoffMs?: number) {
+  function start(code: string, problem: RunProblem = NO_TESTS, cutoffMs?: number | null) {
     const events: RunEvent[] = []
     let end = () => {}
     const ended = new Promise<void>((resolve) => (end = resolve))

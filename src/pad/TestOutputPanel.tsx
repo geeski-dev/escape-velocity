@@ -5,7 +5,9 @@ import { hasNotedMessage, type TestLabel, type TestRow, type TestOutputView } fr
 const LABEL_COLOUR: Record<TestLabel, string> = {
   passed: 'text-pass',
   failed: 'text-fail',
-  'timed out': 'text-warn',
+  running: 'text-accent',
+  'cut off': 'text-warn',
+  stopped: 'text-muted',
   'not run': 'text-muted',
 }
 

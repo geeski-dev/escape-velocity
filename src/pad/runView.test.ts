@@ -4,10 +4,13 @@ import type { CompileError, RunEvent } from '../runner/runner'
 import { log, logged } from '../runner/testHelpers'
 import {
   afterEvent,
+  afterStop,
   consoleErrorSummary,
+  DEBUG_RUN_PRESSED,
   hasNotedMessage,
   NO_RUN,
   RUN_PRESSED,
+  type RunView,
   type TestOutputView,
 } from './runView'
 
@@ -24,6 +27,9 @@ const LOAD_ERROR: RunEvent = {
 
 /** What the pad shows once Run is pressed and these events have arrived. */
 const viewAfter = (...events: RunEvent[]) => events.reduce(afterEvent, RUN_PRESSED)
+
+/** What the pad shows once Debug is pressed and these events have arrived. */
+const debugViewAfter = (...events: RunEvent[]) => events.reduce(afterEvent, DEBUG_RUN_PRESSED)
 
 const consoleAfter = (...events: RunEvent[]) => viewAfter(...events).consoleGroups
 
@@ -86,6 +92,34 @@ describe('the status', () => {
     ['didNotStart', 'the sandbox did not start', [DID_NOT_START]],
   ])('is "%s" once %s', (status, _, events) => {
     expect(viewAfter(...events).status).toBe(status)
+  })
+
+  describe('in a Debug Run', () => {
+    it.each<[string, string, RunEvent[]]>([
+      ['loading', 'Debug is pressed', []],
+      ['debugging', 'the sandbox starts', [STARTED]],
+      ['debugging', 'the file has loaded', [STARTED, LOADED]],
+      [
+        'debugging',
+        'a test reports',
+        [STARTED, LOADED, PLAN, { type: 'test', name: 'adds', result: 'passed' }],
+      ],
+      ['debugging', 'the tests are done', [STARTED, LOADED, PLAN, TESTS_DONE]],
+      ['debugging', 'the file threw while loading', [STARTED, LOAD_ERROR]],
+      ['didNotCompile', 'the code did not compile', [{ type: 'compile error', errors: [] }]],
+      ['didNotStart', 'the sandbox did not start', [DID_NOT_START]],
+    ])('is "%s" once %s', (status, _, events) => {
+      expect(debugViewAfter(...events).status).toBe(status)
+    })
+
+    it.each<[string, RunEvent[]]>([
+      ['while the file loads', [STARTED]],
+      ['during the tests', [STARTED, LOADED, PLAN]],
+      ['after the tests', [STARTED, LOADED, PLAN, TESTS_DONE]],
+      ['after a load error', [STARTED, LOAD_ERROR]],
+    ])('is "stoppedByYou" once the user stops it %s', (_, events) => {
+      expect(afterStop(debugViewAfter(...events)).status).toBe('stoppedByYou')
+    })
   })
 })
 
@@ -205,19 +239,33 @@ describe('the test output panel', () => {
     expect(testOutputAfter(...events)).toEqual(message(text, 'Did not run'))
   })
 
-  it('lists the tests in plan order once the plan arrives, with no labels yet', () => {
+  it('lists the tests in plan order once the plan arrives, the first "running" and the rest with no label', () => {
     expect(testOutputAfter(...THREE_TESTS)).toEqual({
       type: 'results',
       summary: '0 of 3 passed',
-      rows: [row('adds', null), row('subtracts', null), row('divides', null)],
+      rows: [row('adds', 'running'), row('subtracts', null), row('divides', null)],
     })
   })
 
-  it('fills in each row as its test reports, and counts the ones that passed', () => {
+  it('fills in each row as its test reports, labels the next "running", and counts the ones that passed', () => {
     expect(testOutputAfter(...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED)).toEqual({
       type: 'results',
       summary: '1 of 3 passed',
-      rows: [row('adds', 'passed'), SUBTRACTS_ROW, row('divides', null)],
+      rows: [row('adds', 'passed'), SUBTRACTS_ROW, row('divides', 'running')],
+    })
+  })
+
+  it('has no row "running" once every test has reported', () => {
+    const done = [...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED, DIVIDES_THREW, TESTS_DONE]
+
+    expect(testOutputAfter(...done)).toMatchObject({
+      rows: [{ label: 'passed' }, { label: 'failed' }, { label: 'failed' }],
+    })
+  })
+
+  it('labels the test in progress "running" in a Debug Run too', () => {
+    expect(debugViewAfter(...THREE_TESTS, ADDS_PASSED).testOutput).toMatchObject({
+      rows: [{ label: 'passed' }, { label: 'running' }, { label: null }],
     })
   })
 
@@ -274,11 +322,43 @@ describe('the test output panel', () => {
     })
   })
 
-  it('labels the first test without a result "timed out" at the cutoff, and later ones "not run"', () => {
+  it('labels the test in progress "cut off" at the cutoff, and later ones "not run"', () => {
     expect(testOutputAfter(...THREE_TESTS, ADDS_PASSED, STOPPED)).toEqual({
       type: 'results',
       summary: '1 of 3 passed',
-      rows: [row('adds', 'passed'), row('subtracts', 'timed out'), row('divides', 'not run')],
+      rows: [row('adds', 'passed'), row('subtracts', 'cut off'), row('divides', 'not run')],
+    })
+  })
+
+  describe('when the user stops a Debug Run', () => {
+    const stoppedAfter = (...events: RunEvent[]) => afterStop(debugViewAfter(...events)).testOutput
+
+    it('labels the test in progress "stopped" and later ones "not run", with no line added', () => {
+      expect(stoppedAfter(...THREE_TESTS, ADDS_PASSED)).toEqual({
+        type: 'results',
+        summary: '1 of 3 passed',
+        rows: [row('adds', 'passed'), row('subtracts', 'stopped'), row('divides', 'not run')],
+      })
+    })
+
+    it('keeps every result once the tests are done', () => {
+      const done = [...THREE_TESTS, ADDS_PASSED, SUBTRACTS_FAILED, DIVIDES_THREW, TESTS_DONE]
+
+      expect(stoppedAfter(...done)).toEqual(testOutputAfter(...done))
+    })
+
+    it.each<[string, RunEvent[]]>([
+      ['before the plan has arrived', [STARTED, LOADED]],
+      ['after a load error', [STARTED, LOAD_ERROR]],
+    ])('changes nothing %s', (_, events) => {
+      expect(stoppedAfter(...events)).toEqual(debugViewAfter(...events).testOutput)
+    })
+
+    it('leaves the console as it was', () => {
+      // THREE_TESTS's first item is STARTED, already given before the log.
+      const shown: RunView = debugViewAfter(STARTED, log('one'), ...THREE_TESTS.slice(1), log('a', 'adds'))
+
+      expect(afterStop(shown).consoleGroups).toEqual(shown.consoleGroups)
     })
   })
 

@@ -63,6 +63,16 @@ describe('a sandbox that never comes alive', () => {
     expect(sandboxes()).toHaveLength(0)
   })
 
+  it('ends a Run with no cutoff the same way', async () => {
+    const events: RunEvent[] = []
+    handles.push(neverAlive.run({ ...NEVER_STARTS, cutoffMs: null }, (event) => events.push(event)))
+
+    await pollRun(() => events).toContainEqual(DID_NOT_START)
+
+    expect(events).toEqual([DID_NOT_START])
+    expect(sandboxes()).toHaveLength(0)
+  })
+
   it('waits 10,000 ms for it unless another start limit is passed in', async () => {
     // Only the page's timers are faked; no test waits out the real 10 seconds.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
