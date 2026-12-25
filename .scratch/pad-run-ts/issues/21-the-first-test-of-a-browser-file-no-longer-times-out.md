@@ -78,7 +78,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 
 *Proof*
 
-- [ ] 60 plain `pnpm test` runs in a row pass, and the count is recorded in the ticket.
+- [x] 60 plain `pnpm test` runs in a row pass, and the count is recorded in the ticket. 60 of 60, Dec 24 2026 (Notes).
 - [ ] Beyond the count: the suite passes 10 times in a row while eight spinning `node` processes load the machine, and again with a temporary delay of 1.5 s added before each sandbox is made. Record both. Remove the delay afterwards.
 - [ ] Any failed run's whole output is saved first, as `CLAUDE.md` now says.
 
@@ -123,3 +123,10 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
     - Runs 2 and 10: a Run with a 300 ms cutoff ended "started", "stopped", with no "load error" between: "expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(2) ]". Its sandbox did not report within 300 ms of its iframe being made.
     - Run 13: the same for "does not take "loaded" with it" ("expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(3) ]"), and "discarding a Run" timed out waiting for the second Run's log: "expected [ { type: 'started' } ] to deep equally contain { type: 'console', level: 'log', …(3) }".
   - So it is no longer only the first test of a file, and no longer about one run in fourteen. The 41 traced runs earlier the same day, on the same code, all passed.
+- **Proof, Dec 24 2026, on `db27317`** (the fix, the tests' waits and the docs, all committed):
+  - 60 plain `pnpm test` runs in a row: 60 passed, 417 of 417 tests each, 19.3 s to 19.9 s a run (mean 19.6 s).
+  - 10 runs with eight spinning `node` processes (each at about 100% of a core): 10 passed, 24.3 s to 25.4 s a run.
+  - 1.5 s delay before each sandbox is made (temporary, through `scheduler.postTask` so the fake-timer tests don't freeze it; removed afterwards): one check run, which failed 28 of 417 tests in 86.6 s. Output in `docs/private/trace-tools/failures/delay-check-1.txt`. The other 9 runs were not made.
+    - 26 are pad tests, in `Pad.browser`, `Pad.collapse`, `Pad.draft` and `Pad.layout`. Each is a plain `expect.poll` on the pad's console or test rows, with its 1-second default, that ran out with nothing shown. This ticket moved only the runner's tests onto `pollRun`; the pad's tests have 38 such waits.
+    - 2 are the new tests "is ended by discarding its Run while it waits" and "is ended by the next Run while it waits". Their start limit is 300 ms, so under a delay before the iframe is made the Run ends as "did not start" before any iframe exists, and their wait for one runs out. A real slow start makes the iframe at once, so they don't fail that way without the probe.
+    - Every runner test of a Run passed under the delay.
