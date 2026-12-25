@@ -66,7 +66,8 @@ export type TestOutcome =
  * user code runs; only the first is passed on. "output capped" comes in place
  * of the first "console" past the console cap. After "loaded" come "plan", one
  * "test" for each test in the plan, and "tests done". "stopped" comes at the
- * cutoff, wherever the Run has got to. Nothing follows "stopped".
+ * cutoff, wherever the Run has got to. Nothing follows "stopped". A Run with no
+ * cutoff never emits it.
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -128,8 +129,11 @@ export interface RunProblem {
 export interface RunInput extends RunProblem {
   /** The user's code, compiled as `solution.ts`. */
   code: string
-  /** Defaults to `CUTOFF_MS`. Tests pass a shorter one. */
-  cutoffMs?: number
+  /**
+   * Defaults to `CUTOFF_MS`. Tests pass a shorter one. Null for a Debug Run, which has no
+   * cutoff: its sandbox lives until the Run is discarded, and it never emits "stopped".
+   */
+  cutoffMs?: number | null
   /** Defaults to `START_LIMIT_MS`. Tests pass a shorter one. */
   startLimitMs?: number
 }
@@ -212,11 +216,14 @@ export function createRunner({
               if (alive) return
               alive = true
               clearTimeout(startLimit)
-              cutoff = setTimeout(() => {
-                // Silenced before "stopped" goes out, so nothing can follow it.
-                removeSandbox()
-                listener({ type: 'stopped' })
-              }, cutoffMs)
+              // A Debug Run has none: its sandbox lives until the Run is discarded.
+              if (cutoffMs !== null) {
+                cutoff = setTimeout(() => {
+                  // Silenced before "stopped" goes out, so nothing can follow it.
+                  removeSandbox()
+                  listener({ type: 'stopped' })
+                }, cutoffMs)
+              }
             }
             // After the cutoff is set, so a listener that discards on "started" clears it.
             listener(event)

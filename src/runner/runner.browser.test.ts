@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
-import { createRunner, type Frame, type RunEvent } from './runner'
+import { createRunner, type Frame, type RunEvent, type RunHandle } from './runner'
 import {
   DEFINE_GET_STUCK,
   frameAt,
@@ -551,6 +551,51 @@ describe('the cutoff', () => {
 
     vi.advanceTimersByTime(1)
     expect(events.at(-1)).toEqual(STOPPED)
+  })
+})
+
+describe('a Run with no cutoff', () => {
+  it('never emits "stopped": its sandbox lives until the Run is discarded', async () => {
+    // Only the page's timers are faked, so the test can look an hour ahead at once.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const events: RunEvent[] = []
+    // Not polled for: `expect.poll` moves faked timers forward each time it looks.
+    const handle = await new Promise<RunHandle>((loaded) => {
+      const input = { code: `console.log('running')`, ...NO_TESTS, cutoffMs: null }
+      const run = runner.run(input, (event) => {
+        events.push(event)
+        if (event.type === 'loaded') loaded(run)
+      })
+      keep(run)
+    })
+
+    vi.advanceTimersByTime(60 * 60 * 1_000)
+
+    expect(events).not.toContainEqual(STOPPED)
+    expect(sandboxes()).toHaveLength(1)
+    handle.discard()
+    expect(sandboxes()).toHaveLength(0)
+  })
+
+  it('leaves the page responsive while its file is stuck, and discarding it removes its sandbox', async () => {
+    // Stuck for 1.5 s after it loads. The log after it shows it had got unstuck.
+    const code = `${DEFINE_GET_STUCK}\ngetStuck()\nconsole.log('unstuck')`
+    const { events, handle } = start(code, NO_TESTS, null)
+    await pollRun(() => events).toContainEqual({ type: 'started' })
+
+    // A frozen page would run none of these while the sandbox spins.
+    let pageTicks = 0
+    const ticking = setInterval(() => pageTicks++, 10)
+    await wait(500)
+    clearInterval(ticking)
+
+    expect(pageTicks).toBeGreaterThan(10)
+    // Still stuck as the page was checked, and as the Run is discarded.
+    expect(events).not.toContainEqual(log('unstuck'))
+    expect(events).toEqual([{ type: 'started' }])
+    expect(sandboxes()).toHaveLength(1)
+    handle.discard()
+    expect(sandboxes()).toHaveLength(0)
   })
 })
 
