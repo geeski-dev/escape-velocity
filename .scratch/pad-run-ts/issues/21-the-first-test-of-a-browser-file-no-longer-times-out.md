@@ -52,7 +52,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 - [ ] No wait is made longer just to hide a slow start. If the fix changes how tests wait, a Run that really hangs must still fail, and fail by showing "stopped".
 - [ ] No test is skipped or removed, and no existing assertion changes.
 - [ ] If the fix needs a test config edit, say why and ask the human first.
-- [ ] Proposed, for the human to accept or strike: `CLAUDE.md` gains one line saying that when `pnpm test` fails, its whole output is saved before it is run again.
+- [x] Accepted Dec 24 2026, committed in `ca9e049`: `CLAUDE.md` gains one line saying that when `pnpm test` fails, its whole output is saved before it is run again.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If one `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
 
 **Notes:**
@@ -67,3 +67,22 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
   - All the failures seen so far were untraced: 3 of 32 runs on ticket 14's and ticket 15's branches. Untraced `main` passed 15 of 15 on Dec 24, but that was before ticket 15 merged.
   - Not shown, so the guess in "What ticket 15 found" is neither confirmed nor ruled out.
   - The pre-commit hook runs lint, typecheck and tests one after another, so the hook does not add load during the tests.
+- **Dec 24 2026, 60 plain `pnpm test` runs in a row: 20 failed.** Run on this branch after `ca9e049` (the CLAUDE.md line, no code change), one after another, with no other tests running. Each failed run's whole output is in `docs/private/trace-tools/failures/plain-<run>.txt`.
+  - Time per run in seconds (F = failed): 1 19.9 · 2 19.9F · 3 19.6 · 4 19.7 · 5 19.7 · 6 20.1 · 7 19.8 · 8 20.1 · 9 19.9 · 10 20.2F · 11 19.8 · 12 19.7 · 13 19.6F · 14 21.4 · 15 21.9F · 16 22.0F · 17 22.3 · 18 22.1F · 19 22.1 · 20 21.9 · 21 22.5 · 22 22.7F · 23 22.4F · 24 23.1F · 25 23.2F · 26 23.1 · 27 23.0 · 28 22.3 · 29 22.1 · 30 21.9F · 31 22.0 · 32 21.9F · 33 22.0 · 34 22.2F · 35 22.3F · 36 22.4F · 37 22.7F · 38 20.0 · 39 22.4 · 40 22.0F · 41 22.1 · 42 22.1 · 43 22.1 · 44 21.9F · 45 21.8 · 46 21.9F · 47 22.1 · 48 22.0 · 49 22.0 · 50 21.9 · 51 22.2 · 52 21.9 · 53 21.6 · 54 21.9 · 55 21.8 · 56 21.8 · 57 21.8 · 58 22.1 · 59 21.9 · 60 21.8F
+  - Runs 1 to 13 took 19.8 s on average and 3 failed. Runs 14 to 60 took 22.1 s and 17 failed. Those runs were slower; the cause was not measured. After the runs, a VS Code renderer was using about 1.1 cores.
+  - 37 tests failed in all. Failed tests, with the runs they failed in:
+    - `JSU-1.browser.test.ts`, "all pass for the reference solution", first test of its file: runs 15, 18, 25, 35, 36, 37, 40, 44, 60 (9).
+    - `runner.hiddenTests.browser.test.ts`, "emits "plan", a "test" for each test and "tests done", after "loaded"", first: 18, 22, 24, 25, 30, 32, 44, 46, 60 (9).
+    - `runner.stackFrames.browser.test.ts`, "of a load error are the lines in the user's file that threw", first: 16, 23, 34, 35, 44, 46 (6).
+    - `runner.browser.test.ts`, "a Run > emits "started", each console call, "loaded", then an empty "plan" and "tests done"", second test of its file and its first to make a Run: 16, 37, 46, 60 (4).
+    - `runner.hiddenTests.browser.test.ts`, "runs every test, in the order registered, even after one fails", second: 15, 36 (2).
+    - `runner.browser.test.ts`, "a Run > reports each console level", third: 15, 40 (2).
+    - `runner.stackFrames.browser.test.ts`, "of an error thrown in a test are every line in the user's file, in stack order, and none in the hidden test", second: 36 (1).
+    - `runner.browser.test.ts`, "a microtask that never ends > does not take a "load error" with it": 2, 10 (2).
+    - `runner.browser.test.ts`, "a microtask that never ends > does not take "loaded" with it": 13 (1).
+    - `runner.browser.test.ts`, "discarding a Run > happens when the next Run starts: the earlier sandbox is removed and silenced": 13 (1).
+  - Error text, by kind:
+    - Every failure in runs 15 to 60 is an `expect.poll` that ran out ("Matcher did not succeed in time") with the Run having received only "started": "expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }", or, in the stack-frame tests, "expected [ 'started' ] to include 'load error'" and "… to include 'test'".
+    - Runs 2 and 10: a Run with a 300 ms cutoff ended "started", "stopped", with no "load error" between: "expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(2) ]". Its sandbox did not report within 300 ms of its iframe being made.
+    - Run 13: the same for "does not take "loaded" with it" ("expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(3) ]"), and "discarding a Run" timed out waiting for the second Run's log: "expected [ { type: 'started' } ] to deep equally contain { type: 'console', level: 'log', …(3) }".
+  - So it is no longer only the first test of a file, and no longer about one run in fourteen. The 41 traced runs earlier the same day, on the same code, all passed.
