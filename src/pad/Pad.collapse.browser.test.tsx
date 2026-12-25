@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { pollRun } from '../runner/testHelpers'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
   ALL_PASSED,
@@ -50,7 +51,7 @@ async function editorFitsItsPanel() {
       editorLayout().height - (height - 2 - header.getBoundingClientRect().height),
     ].map(Math.abs)
   }
-  await expect.poll(() => Math.max(...offBy())).toBeLessThan(1)
+  await pollRun(() => Math.max(...offBy())).toBeLessThan(1)
 }
 
 /** Found by its text, which a hidden element still has. A role would not find it once hidden. */
@@ -215,7 +216,7 @@ describe('in the narrow layout', () => {
 
       press('Run')
 
-      await expect.poll(testRows).toEqual(ALL_PASSED)
+      await pollRun(testRows).toEqual(ALL_PASSED)
       // Its title, its Clear button and the entries it hides.
       expect(consolePanel().element().textContent).toBe('ConsoleClearall finea warning')
     })
@@ -248,8 +249,8 @@ describe('in the narrow layout', () => {
       }
     }
     press('Run')
-    await expect.poll(consoleLines).toEqual(['typed before any collapse'])
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(consoleLines).toEqual(['typed before any collapse'])
+    await pollRun(testRows).toEqual(ALL_PASSED)
   })
 })
 
@@ -270,7 +271,7 @@ describe('in the wide layout', () => {
 
     await page.viewport(1280, 800)
 
-    await expect.poll(columns).toBe(3)
+    await pollRun(columns).toBe(3)
     expect(toggles()).toEqual([])
     await expect.element(problemTitle()).toBeVisible()
     expect(consoleEntries()[0]).toBeVisible()
@@ -285,7 +286,7 @@ describe('in the wide layout', () => {
 
     await page.viewport(1182, 800)
 
-    await expect.poll(columns).toBe(2)
+    await pollRun(columns).toBe(2)
     expect(toggles()).toEqual(['Expand Problem', 'Expand Console', 'Expand Test output'])
     expect(box(problemPanel()).width).toBeLessThan(50)
     expect(box(consolePanel()).height).toBeLessThan(40)

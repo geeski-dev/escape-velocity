@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page, type Locator } from 'vitest/browser'
+import { pollRun } from '../runner/testHelpers'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
   ALL_PASSED,
@@ -236,12 +237,12 @@ describe('a change of layout', () => {
     ]) {
       await page.viewport(width, 800)
 
-      await expect.poll(columns).toBe(expected)
+      await pollRun(columns).toBe(expected)
       expect(mountedEditor()).toBe(editor)
       expect(editorText()).toBe(typed)
       press('Run')
-      await expect.poll(consoleLines).toEqual(['typed before the layout changed'])
-      await expect.poll(testRows).toEqual(ALL_PASSED)
+      await pollRun(consoleLines).toEqual(['typed before the layout changed'])
+      await pollRun(testRows).toEqual(ALL_PASSED)
     }
   })
 })

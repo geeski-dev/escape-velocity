@@ -4,6 +4,7 @@ import { page } from 'vitest/browser'
 import '../theme.css'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import { createRunner } from '../runner/runner'
+import { pollRun } from '../runner/testHelpers'
 import { monaco } from './monaco'
 import { Pad } from './Pad'
 
@@ -38,7 +39,7 @@ it('makes every request to its own origin, from mounting the pad through both Ru
     await expect.element(page.getByText('8 of 8 passed', { exact: true })).toBeVisible()
 
     // The editor's own worker, so that an empty list can't pass by a broken observer.
-    await expect.poll(() => requested.some((url) => url.includes('ts.worker'))).toBe(true)
+    await pollRun(() => requested.some((url) => url.includes('ts.worker'))).toBe(true)
   } finally {
     root.unmount()
     container.remove()
