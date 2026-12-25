@@ -82,9 +82,10 @@ export function Pad({ runner }: { runner: Runner }) {
     }
   }, [runner])
 
-  /** Starts a Run, or a Debug Run when there is no cutoff. */
-  function start(pressed: RunView, cutoffMs: number | null) {
+  /** Starts a Run, or a Debug Run when the view pressed is one: that has no cutoff. */
+  function start(pressed: RunView) {
     setView(pressed)
+    const cutoffMs = pressed.debug ? null : CUTOFF_MS
     const input = { code: code.current, ...toRunProblem(PROBLEM), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {
@@ -92,8 +93,8 @@ export function Pad({ runner }: { runner: Runner }) {
     })
   }
 
-  const startRun = () => start(RUN_PRESSED, CUTOFF_MS)
-  const startDebugRun = () => start(DEBUG_RUN_PRESSED, null)
+  const startRun = () => start(RUN_PRESSED)
+  const startDebugRun = () => start(DEBUG_RUN_PRESSED)
 
   function stopDebugRun() {
     // The Run hears nothing once discarded, so nothing can follow the stop.
