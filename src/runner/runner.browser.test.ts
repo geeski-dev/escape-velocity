@@ -4,10 +4,14 @@ import { createRunner, type Frame, type RunEvent } from './runner'
 import {
   DEFINE_GET_STUCK,
   frameAt,
+  LOADED,
   log,
   logged,
   NO_TESTS,
+  NO_TESTS_RAN,
   pollRun,
+  sandboxes,
+  STOPPED,
   TEST_START_LIMIT_MS,
   TESTS_DONE,
   trackRuns,
@@ -19,19 +23,10 @@ const runner = createRunner()
 // Every Run here is of the problem with no tests, unless a test says otherwise.
 const { start, runToTestsDone, keep, discardRuns } = trackRuns(runner)
 
-const LOADED: RunEvent = { type: 'loaded' }
-
-/** What follows "loaded" when the problem has no tests. */
-const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, { type: 'tests done' }]
-
-const STOPPED: RunEvent = { type: 'stopped' }
-
 const loadError = (name: string, message: string, frames: Frame[] = []): RunEvent => ({
   type: 'load error',
   error: { name, message, frames },
 })
-
-const sandboxes = () => document.querySelectorAll('iframe')
 
 /** Whether the page itself, outside any sandbox, can load an image. */
 function imageLoads(url: string) {

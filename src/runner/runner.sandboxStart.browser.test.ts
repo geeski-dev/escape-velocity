@@ -4,19 +4,18 @@ import { createRunner, START_LIMIT_MS, type RunEvent, type RunHandle } from './r
 import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import {
   DID_NOT_START,
+  LOADED,
   log,
   NEVER_ALIVE_DOCUMENT,
   NO_TESTS,
+  NO_TESTS_RAN,
   pollRun,
+  sandboxes,
+  SHORT_START_LIMIT_MS,
+  STOPPED,
   TEST_START_LIMIT_MS,
   wait,
 } from './testHelpers'
-
-const LOADED: RunEvent = { type: 'loaded' }
-const STOPPED: RunEvent = { type: 'stopped' }
-
-/** What follows "loaded" when the problem has no tests. */
-const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, { type: 'tests done' }]
 
 // Runners whose sandbox is not the real one, supplied at the runner's seam. Their Runs are
 // tracked here, not with `trackRuns`, whose warm-up Run needs a sandbox that works.
@@ -41,15 +40,20 @@ function sandboxMade() {
   })
 }
 
-const sandboxes = () => document.querySelectorAll('iframe')
-
 describe('a sandbox that never comes alive', () => {
   const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
+
+  /** A Run that never starts: its short start limit ends it, and its log is never heard. */
+  const NEVER_STARTS = {
+    code: `console.log('never heard')`,
+    ...NO_TESTS,
+    startLimitMs: SHORT_START_LIMIT_MS,
+  }
 
   it('ends its Run as "did not start" at the start limit, with nothing after it, and is removed', async () => {
     const events: RunEvent[] = []
     // A cutoff shorter than the start limit: it must not count while the sandbox is not alive.
-    const input = { code: `console.log('never heard')`, ...NO_TESTS, cutoffMs: 100, startLimitMs: 300 }
+    const input = { ...NEVER_STARTS, cutoffMs: 100 }
     handles.push(neverAlive.run(input, (event) => events.push(event)))
 
     await pollRun(() => events).toContainEqual(DID_NOT_START)
@@ -58,8 +62,6 @@ describe('a sandbox that never comes alive', () => {
     expect(events).toEqual([DID_NOT_START])
     expect(sandboxes()).toHaveLength(0)
   })
-
-  const NEVER = { code: `console.log('never heard')`, ...NO_TESTS, startLimitMs: 300 }
 
   it('waits 10,000 ms for it unless another start limit is passed in', async () => {
     // Only the page's timers are faked; no test waits out the real 10 seconds.
@@ -78,7 +80,7 @@ describe('a sandbox that never comes alive', () => {
 
   it('is ended by discarding its Run while it waits: nothing is heard, and it is removed', async () => {
     const events: RunEvent[] = []
-    const handle = neverAlive.run(NEVER, (event) => events.push(event))
+    const handle = neverAlive.run(NEVER_STARTS, (event) => events.push(event))
     handles.push(handle)
     await pollRun(() => sandboxes()).toHaveLength(1)
 
@@ -91,11 +93,11 @@ describe('a sandbox that never comes alive', () => {
 
   it('is ended by the next Run while it waits: the first Run hears nothing', async () => {
     const first: RunEvent[] = []
-    handles.push(neverAlive.run(NEVER, (event) => first.push(event)))
+    handles.push(neverAlive.run(NEVER_STARTS, (event) => first.push(event)))
     await pollRun(() => sandboxes()).toHaveLength(1)
 
     const second: RunEvent[] = []
-    handles.push(neverAlive.run(NEVER, (event) => second.push(event)))
+    handles.push(neverAlive.run(NEVER_STARTS, (event) => second.push(event)))
     await pollRun(() => second).toContainEqual(DID_NOT_START)
 
     expect(first).toEqual([])
@@ -145,7 +147,7 @@ describe('a sandbox that comes alive late', () => {
   it('is not heard once the start limit has ended its Run', async () => {
     const events: RunEvent[] = []
     // The start limit is half the 600 ms the sandbox takes to come alive.
-    const input = { code: `console.log('too late')`, ...NO_TESTS, startLimitMs: 300 }
+    const input = { code: `console.log('too late')`, ...NO_TESTS, startLimitMs: SHORT_START_LIMIT_MS }
     handles.push(late.run(input, (event) => events.push(event)))
 
     await pollRun(() => events).toContainEqual(DID_NOT_START)

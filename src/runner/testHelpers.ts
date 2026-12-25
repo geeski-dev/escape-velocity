@@ -33,7 +33,20 @@ export const pollRun = <T>(read: () => T) => expect.poll(read, { timeout: RUN_WA
 /** A sandbox document with no runtime, so the sandbox never says it is alive. */
 export const NEVER_ALIVE_DOCUMENT = buildSandboxDocument('')
 
+/**
+ * A start limit for a Run whose sandbox is not going to say it is alive in time,
+ * so its test sees "did not start" without waiting out a real limit.
+ */
+export const SHORT_START_LIMIT_MS = 300
+
 export const DID_NOT_START: RunEvent = { type: 'did not start' }
+
+export const LOADED: RunEvent = { type: 'loaded' }
+
+export const STOPPED: RunEvent = { type: 'stopped' }
+
+/** The sandboxes on the page now. The runner's are the only iframes its tests make. */
+export const sandboxes = () => document.querySelectorAll('iframe')
 
 /** A problem with no tests: its hidden test only loads the user's file. */
 export const NO_TESTS: RunProblem = {
@@ -43,6 +56,9 @@ export const NO_TESTS: RunProblem = {
 }
 
 export const TESTS_DONE: RunEvent = { type: 'tests done' }
+
+/** What follows "loaded" when the problem has no tests. */
+export const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, TESTS_DONE]
 
 /**
  * A console call that was not given an Error alone. It carries the name of a
@@ -89,17 +105,14 @@ export const DEFINE_GET_STUCK = `
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** After one of these, a Run of a problem has no results left to report. */
-const RESULTS_ARE_IN: RunEvent['type'][] = [
-  'compile error',
-  'did not start',
-  'load error',
-  'tests done',
-  'stopped',
-]
-
 /** After one of these, a Run emits nothing more that a test waits for. */
 const RUN_ENDS: RunEvent['type'][] = ['compile error', 'did not start', 'tests done', 'stopped']
+
+/**
+ * After one of these, a Run of a problem has no results left to report: at its end, or
+ * at a "load error", after which no test runs though the sandbox stays live to its cutoff.
+ */
+const RESULTS_ARE_IN: RunEvent['type'][] = [...RUN_ENDS, 'load error']
 
 /**
  * Makes one Run of the problem with no tests and returns what it emitted up to

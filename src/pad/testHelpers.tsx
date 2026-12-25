@@ -6,7 +6,7 @@ import { page, type Locator } from 'vitest/browser'
 import '../theme.css'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
-import { NEVER_ALIVE_DOCUMENT, TEST_START_LIMIT_MS } from '../runner/testHelpers'
+import { NEVER_ALIVE_DOCUMENT, SHORT_START_LIMIT_MS, TEST_START_LIMIT_MS } from '../runner/testHelpers'
 import { monaco } from './monaco'
 import { Pad } from './Pad'
 
@@ -38,7 +38,7 @@ const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
  */
 export const neverStartingRunner: Runner = {
   prepare: () => neverAlive.prepare(),
-  run: (input, listener) => neverAlive.run({ ...input, startLimitMs: 300 }, listener),
+  run: (input, listener) => neverAlive.run({ ...input, startLimitMs: SHORT_START_LIMIT_MS }, listener),
 }
 
 /** Text as the pad shows it: its code and bold spans without their marks. */
