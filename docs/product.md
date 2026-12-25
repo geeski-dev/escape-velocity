@@ -163,7 +163,7 @@ The content and its rules live in `docs/question-bank.md` (49 problems, 67 warmu
   - **Problem sets:** curated groups of related problems (e.g. "UI state", "async patterns", "binary search family"), ordered easiest first.
   - **Pick directly** from a set or the full bank.
   - Interleaved shuffles and the bank's mixed sets support the mixed-practice finding from the research.
-- **Warmups** are short, Orbit-only exercises that feed a problem (open decision O10). They overlap with building blocks; whether the two become one unit is open decision O16.
+- **Warmups** are short, Orbit-only exercises that feed a problem (open decision O10). Since Dec 25 they are one unit with building blocks (O16): a warmup becomes an Orbit building block with a block kind.
 - **Status:** the six seeds are `ready`. The rest load as `draft` and are tightened when each is implemented.
 
 ### How content is written (Dec 22, O13)
@@ -324,6 +324,7 @@ Grant confirmed these, and the sections above already reflect them. The first fo
 | O17 | **Dec 22.** A problem belongs to the Orbit pool or the Ascension pool, never both. Orbit is mostly short building blocks; Ascension is full problems, attempted cold. The same family can cross over, as different problems. See "Two pools". |
 | O18 | **Dec 22.** Build order: features 1, 2 and 3, then `modes-timer` (5), the new `shape-items` (8), `attempt-log` (6), `pad-interview-mode` (4) and `base-theme` (7). The existing plan stands and is built to the same standard; things only moved. Feature numbers stay fixed as names. |
 | O19 | **Dec 22.** Syntax themes follow the cosmic look and land with `base-theme`. VS Code themes are deferred, not cut. |
+| O16 | **Dec 25.** Building blocks and warmups are one unit. A warmup becomes an Orbit building block with a block kind; the bank's warmups move across later, as content work. The manifest field lands in `pad-run-ts` ticket 22. |
 
 ## Open decisions
 
@@ -341,7 +342,6 @@ Each has a proposed answer. Grant confirms or changes it; the doc is then edited
 | O12 | Does Ascension show hidden-test results on every Run, or only on Submit? | Not proposed yet. Decide in `modes-timer` (feature 5). | Raised Dec 19 in the `pad-run-ts` grill. The v0 pad shows results on every Run, which suits Orbit; a real interview may not show them at all. |
 | O14 | Is an Ascension problem used once, or retried inside the same Window? | Used once, as part of an Ascension set. The rule "progress means getting further inside the same Window" then compares different problems of the same kind and Window, with the same coldness tag. Settle in the `modes-timer` grill. | The product rules, the modes table ("one trial per attempt", O4) and the timer rules were written when a problem could be retried. The pool design of Dec 22 uses each Ascension problem once. |
 | O15 | How are no-code answers checked: a shape item, a data model said aloud, the time to the root cause of a planted bug? | Self-checked against a key shown after answering, with the time recorded. Model checking can replace it in v3. Settle in the `shape-items` grill. | These have no hidden tests, and the app has no AI before v3. Self-checking also sits beside the "No self-score" rule, which that grill must reconcile. |
-| O16 | Are building blocks and warmups one unit or two? | One. The bank's warmups become building blocks with a block kind. Settle when the manifest gains the pool fields (after ticket 08 of `pad-run-ts`). | Both are short, Orbit-only exercises that feed a full problem. |
 
 ## Open questions (carried from v0.2)
 
