@@ -53,6 +53,9 @@ function onRequest(request: MessageEvent<RunRequest>) {
     postToPage(message)
   }
 
+  // The sandbox's sign of life, sent before any user code runs: the page counts the cutoff from it.
+  send({ type: 'started' })
+
   // Held before any user code runs, like the methods below, so the notice still reaches DevTools.
   const warnInDevTools = console.warn.bind(console)
   /** How many calls this Run has made to the methods below. */

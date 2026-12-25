@@ -14,8 +14,8 @@ async function compileErrors(code: string, problem: RunProblem): Promise<Compile
   const { events } = start(code, problem)
   await expect.poll(() => events).not.toHaveLength(0)
 
-  // "started" is emitted in the same step that makes a sandbox, so a first event that is a
-  // compile error means none was made.
+  // A Run emits "compile error" in place of making a sandbox, so that event alone, with no
+  // iframe on the page, means none was made.
   expect(events).toEqual([{ type: 'compile error', errors: expect.any(Array) }])
   expect(document.querySelectorAll('iframe')).toHaveLength(0)
   const [event] = events

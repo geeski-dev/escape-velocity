@@ -1,7 +1,39 @@
 /** What the runner's and the pad's tests share. Nothing in the app imports this. */
 import { beforeAll, expect } from 'vitest'
-import type { ConsoleLevel, Frame, RunEvent, RunHandle, Runner, RunProblem } from './runner'
+import {
+  CUTOFF_MS,
+  type ConsoleLevel,
+  type Frame,
+  type RunEvent,
+  type RunHandle,
+  type Runner,
+  type RunProblem,
+} from './runner'
 import { USER_FILE } from './sandbox/protocol'
+import { sandboxDocument } from './sandbox/sandboxDocument'
+
+/**
+ * The start limit the runner's tests run under. Shorter than the app's, so that a
+ * Run whose sandbox never comes alive, then a whole cutoff, still end inside
+ * Vitest's 15-second limit for a browser test. A healthy sandbox has started in
+ * under 1 s in every measure so far (ticket 21).
+ */
+export const TEST_START_LIMIT_MS = 5_000
+
+/**
+ * How long a test waits for a Run's events: its sandbox's start, then a whole
+ * cutoff, and a margin. A Run that hangs is stopped at its cutoff, well inside
+ * this, so a test waiting on it fails by showing "stopped".
+ */
+export const RUN_WAIT_MS = TEST_START_LIMIT_MS + CUTOFF_MS + 1_000
+
+/** `expect.poll` under `RUN_WAIT_MS`, for an event a Run emits on its way. */
+export const pollRun = <T>(read: () => T) => expect.poll(read, { timeout: RUN_WAIT_MS })
+
+/** A sandbox document with no runtime, so the sandbox never says it is alive. */
+export const NEVER_ALIVE_DOCUMENT = sandboxDocument('')
+
+export const DID_NOT_START: RunEvent = { type: 'did not start' }
 
 /** A problem with no tests: its hidden test only loads the user's file. */
 export const NO_TESTS: RunProblem = {
@@ -58,7 +90,16 @@ export const DEFINE_GET_STUCK = `
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** After one of these, a Run of a problem has no results left to report. */
-const RESULTS_ARE_IN: RunEvent['type'][] = ['compile error', 'load error', 'tests done', 'stopped']
+const RESULTS_ARE_IN: RunEvent['type'][] = [
+  'compile error',
+  'did not start',
+  'load error',
+  'tests done',
+  'stopped',
+]
+
+/** After one of these, a Run emits nothing more that a test waits for. */
+const RUN_ENDS: RunEvent['type'][] = ['compile error', 'did not start', 'tests done', 'stopped']
 
 /**
  * Makes one Run of the problem with no tests and returns what it emitted up to
@@ -69,7 +110,8 @@ const RESULTS_ARE_IN: RunEvent['type'][] = ['compile error', 'load error', 'test
 export function runUntilResultsAreIn(runner: Runner, code: string) {
   return new Promise<RunEvent[]>((resolve) => {
     const events: RunEvent[] = []
-    const handle = runner.run({ code, ...NO_TESTS }, (event) => {
+    const input = { code, ...NO_TESTS, startLimitMs: TEST_START_LIMIT_MS }
+    const handle = runner.run(input, (event) => {
       events.push(event)
       if (!RESULTS_ARE_IN.includes(event.type)) return
       handle.discard()
@@ -94,23 +136,36 @@ export function trackRuns(runner: Runner) {
   })
 
   /**
-   * Starts a Run of the user's code against a problem and collects what it
-   * emits. Tests of the cutoff pass a short one.
+   * Starts a Run of the user's code against a problem, under the tests' start
+   * limit, and collects what it emits. Tests of the cutoff pass a short one.
+   * `ended` resolves at the Run's own end: "tests done", "stopped", "did not
+   * start" or "compile error".
    */
   function start(code: string, problem: RunProblem = NO_TESTS, cutoffMs?: number) {
     const events: RunEvent[] = []
-    const handle = runner.run({ code, ...problem, cutoffMs }, (event) => events.push(event))
+    let end = () => {}
+    const ended = new Promise<void>((resolve) => (end = resolve))
+    const input = { code, ...problem, cutoffMs, startLimitMs: TEST_START_LIMIT_MS }
+    const handle = runner.run(input, (event) => {
+      events.push(event)
+      if (RUN_ENDS.includes(event.type)) end()
+    })
     handles.push(handle)
-    return { events, handle }
+    return { events, handle, ended }
   }
 
   return {
     start,
 
-    /** Starts a Run and returns what it emitted, once its tests are done. */
+    /**
+     * Starts a Run and returns what it emitted, once its tests are done. It waits for
+     * the Run's own end, so a Run that hangs fails here by showing "stopped". If no end
+     * comes within `RUN_WAIT_MS`, it fails by showing what did.
+     */
     async runToTestsDone(code: string, problem?: RunProblem) {
-      const { events } = start(code, problem)
-      await expect.poll(() => events).toContainEqual(TESTS_DONE)
+      const { events, ended } = start(code, problem)
+      await Promise.race([ended, wait(RUN_WAIT_MS)])
+      expect(events).toContainEqual(TESTS_DONE)
       return events
     },
 

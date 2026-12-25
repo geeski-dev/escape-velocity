@@ -17,6 +17,7 @@ import {
   fillEditor,
   mountedEditor,
   mountPad,
+  neverStartingRunner,
   padContainer,
   padReadyToRun,
   padWithCode,
@@ -655,6 +656,18 @@ describe('the cutoff', () => {
       .element(status())
       .toHaveTextContent('Stopped after 5 s: your file did not finish loading')
     expect(consoleLines()).toEqual(['before'])
+  })
+})
+
+describe('a sandbox that does not start', () => {
+  it('says the sandbox did not start, not that the file did not finish loading', async () => {
+    await padWithCode(referenceSolution, neverStartingRunner)
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('The sandbox did not start. Press Run to try again.')
+    expect(testOutputLine('Tests did not run: the sandbox did not start.').element()).toBeVisible()
+    expect(document.querySelectorAll('iframe')).toHaveLength(0)
   })
 })
 

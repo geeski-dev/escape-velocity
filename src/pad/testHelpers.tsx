@@ -6,6 +6,7 @@ import { page, type Locator } from 'vitest/browser'
 import '../theme.css'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
+import { NEVER_ALIVE_DOCUMENT } from '../runner/testHelpers'
 import { monaco } from './monaco'
 import { Pad } from './Pad'
 
@@ -18,6 +19,17 @@ export const runner = createRunner()
 export const quickRunner: Runner = {
   prepare: () => runner.prepare(),
   run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
+}
+
+const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
+
+/**
+ * A runner whose sandbox never comes alive, with a short start limit, so a test
+ * sees a Run end as "did not start" without waiting the app's 10 seconds.
+ */
+export const neverStartingRunner: Runner = {
+  prepare: () => neverAlive.prepare(),
+  run: (input, listener) => neverAlive.run({ ...input, startLimitMs: 300 }, listener),
 }
 
 /** Text as the pad shows it: its code and bold spans without their marks. */

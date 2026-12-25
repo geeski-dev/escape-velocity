@@ -67,6 +67,7 @@ export type SandboxEvent = Sent<
     RunEvent,
     {
       type:
+        | 'started'
         | 'console'
         | 'load error'
         | 'loaded'

@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type Frame, type RunEvent } from './runner'
-import { DEFINE_GET_STUCK, frameAt, log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
+import {
+  DEFINE_GET_STUCK,
+  frameAt,
+  log,
+  logged,
+  NO_TESTS,
+  pollRun,
+  TEST_START_LIMIT_MS,
+  TESTS_DONE,
+  trackRuns,
+  wait,
+} from './testHelpers'
 
 const runner = createRunner()
 
@@ -491,6 +502,42 @@ describe('the cutoff', () => {
 
     // A timer can fire a fraction of a millisecond early by the page's clock.
     expect(heardAt.stopped! - heardAt.started!).toBeGreaterThanOrEqual(149)
+  })
+
+  // A file can reach its Run's port while it loads (spec, "Known gaps"), so it can post "started".
+  it('counts from the first "started" only: a file that posts another does not restart it', async () => {
+    // The second "started" goes out halfway through the cutoff. Kept, it would stop the Run at
+    // 1,500 ms or later; dropped, at 1,000 ms. The bound of 1,400 ms leaves 400 ms for a busy
+    // machine and 100 ms for the two messages to be delivered at different speeds.
+    const heard: { event: RunEvent; at: number }[] = []
+    const postsStartedAgain = `
+      const { runId } = window.event.data
+      const [port] = window.event.ports
+      setTimeout(() => {
+        port.postMessage({ runId, event: { type: 'started' } })
+        console.log('posted again')
+      }, 500)
+    `
+    const input = {
+      code: postsStartedAgain,
+      ...NO_TESTS,
+      cutoffMs: 1_000,
+      startLimitMs: TEST_START_LIMIT_MS,
+    }
+    keep(runner.run(input, (event) => heard.push({ event, at: performance.now() })))
+
+    await pollRun(() => heard.map(({ event }) => event)).toContainEqual(STOPPED)
+    // Long enough for a second "stopped" from a cutoff that had restarted.
+    await wait(600)
+
+    const at = (type: RunEvent['type']) => heard.filter(({ event }) => event.type === type).map(({ at }) => at)
+    // The log follows the second "started" on the port, so this shows it arrived before the stop.
+    expect(heard.map(({ event }) => event)).toContainEqual(log('posted again'))
+    expect(at('started')).toHaveLength(1)
+    expect(at('stopped')).toHaveLength(1)
+    // A timer can fire a fraction of a millisecond early by the page's clock.
+    expect(at('stopped')[0]! - at('started')[0]!).toBeGreaterThanOrEqual(999)
+    expect(at('stopped')[0]! - at('started')[0]!).toBeLessThan(1_400)
   })
 
   it('comes 5,000 ms after "started" unless another is passed in', async () => {

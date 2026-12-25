@@ -38,6 +38,7 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   live: 'Sandbox live: listening for late output',
   stopped: `Sandbox stopped after ${CUTOFF_SECONDS} s`,
   stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file did not finish loading`,
+  didNotStart: 'The sandbox did not start. Press Run to try again.',
 }
 
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
