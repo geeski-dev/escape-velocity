@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createRunner, type RunEvent, type RunProblem } from './runner'
 import { SCRIPT_URL } from './sandbox/protocol'
-import { frameAt, trackRuns } from './testHelpers'
+import { frameAt, pollRun, trackRuns } from './testHelpers'
 
 const { start, discardRuns } = trackRuns(createRunner())
 
@@ -9,7 +9,7 @@ afterEach(discardRuns)
 
 /** Waits for the Run's first event of this type. */
 async function first<T extends RunEvent['type']>(events: RunEvent[], type: T) {
-  await expect.poll(() => events.map((event) => event.type)).toContain(type)
+  await pollRun(() => events.map((event) => event.type)).toContain(type)
   return events.find((event): event is Extract<RunEvent, { type: T }> => event.type === type)!
 }
 

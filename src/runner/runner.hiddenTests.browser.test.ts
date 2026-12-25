@@ -4,7 +4,7 @@ import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type Frame, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { DEFINE_GET_STUCK, frameAt, log, trackRuns, wait } from './testHelpers'
+import { DEFINE_GET_STUCK, frameAt, log, pollRun, trackRuns, wait } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
@@ -453,8 +453,7 @@ describe('the clock', () => {
       oneTestProblem,
     )
 
-    await expect
-      .poll(() => consoleTexts(events))
+    await pollRun(() => consoleTexts(events))
       .toEqual(['in the test, real timers: false', 'after the test, real timers: true'])
   })
 
@@ -497,7 +496,7 @@ describe('a file that throws while loading', () => {
       error: { name: 'TypeError', message: 'x is broken', frames: [frameAt(code, 'new TypeError')] },
     }
 
-    await expect.poll(() => events).toContainEqual(loadError)
+    await pollRun(() => events).toContainEqual(loadError)
     await wait(40)
 
     expect(events).toEqual([{ type: 'started' }, loadError])
@@ -610,7 +609,7 @@ describe('a console call', () => {
       twoTests,
     )
 
-    await expect.poll(() => events).toContainEqual(log('late'))
+    await pollRun(() => events).toContainEqual(log('late'))
     expect(events.at(-2)).toEqual({ type: 'tests done' })
   })
 })
@@ -683,7 +682,7 @@ describe('an error that nothing catches', () => {
     const code = `${oneTestSolution}\nsetTimeout(() => { throw new Error('late') }, 30)`
     const { events } = start(code, oneTestProblem)
 
-    await expect.poll(() => events).toContainEqual(uncaught('Error', 'late', [frameAt(code, 'new Error')]))
+    await pollRun(() => events).toContainEqual(uncaught('Error', 'late', [frameAt(code, 'new Error')]))
     expect(events.at(-2)).toEqual({ type: 'tests done' })
   })
 
@@ -711,7 +710,7 @@ describe('an infinite loop inside a test', () => {
       300,
     )
 
-    await expect.poll(() => events).toContainEqual({ type: 'stopped' })
+    await pollRun(() => events).toContainEqual({ type: 'stopped' })
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -736,7 +735,7 @@ describe('an infinite loop inside a test', () => {
     }
     const { events } = start('', twoTests, 300)
 
-    await expect.poll(() => events).toContainEqual({ type: 'stopped' })
+    await pollRun(() => events).toContainEqual({ type: 'stopped' })
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },
@@ -754,7 +753,7 @@ describe('after "tests done"', () => {
       oneTestProblem,
     )
 
-    await expect.poll(() => events).toContainEqual(log('late'))
+    await pollRun(() => events).toContainEqual(log('late'))
     expect(events).toEqual([
       { type: 'started' },
       { type: 'loaded' },

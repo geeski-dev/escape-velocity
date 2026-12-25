@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import { createRunner, type CompileError, type RunProblem } from './runner'
-import { NO_TESTS, trackRuns } from './testHelpers'
+import { NO_TESTS, pollRun, trackRuns } from './testHelpers'
 
 const { start, discardRuns } = trackRuns(createRunner())
 
@@ -12,7 +12,7 @@ const { start, discardRuns } = trackRuns(createRunner())
  */
 async function compileErrors(code: string, problem: RunProblem): Promise<CompileError[]> {
   const { events } = start(code, problem)
-  await expect.poll(() => events).not.toHaveLength(0)
+  await pollRun(() => events).not.toHaveLength(0)
 
   // A Run emits "compile error" in place of making a sandbox, so that event alone, with no
   // iframe on the page, means none was made.
@@ -262,7 +262,7 @@ describe('a hidden test that uses a decorator', () => {
   it("compiles and makes a sandbox, when the user's file has the export", async () => {
     const { events } = start(`export function remind() {}\n`, usesDecorator)
 
-    await expect.poll(() => events).not.toHaveLength(0)
+    await pollRun(() => events).not.toHaveLength(0)
 
     expect(events[0]).toEqual({ type: 'started' })
   })
