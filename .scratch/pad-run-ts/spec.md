@@ -100,7 +100,7 @@ The pad keeps the user's draft in the browser, so a reload loses nothing.
 50. As the user, I want the sandbox stopped at the cutoff, 5 seconds after it starts, so that an infinite loop can't run forever.
 51. As the user, I want to see whether the sandbox is still live or has been stopped, so that missing late output is never a mystery.
 52. As the user, I want an infinite loop in my code to leave the page responsive, so that I can fix it and run again.
-53. As the user, I want the test that was running at the cutoff labelled "timed out" and the remaining tests "not run", so that I know where it stuck.
+53. As the user, I want the test that was running at the cutoff labelled "cut off" and the remaining tests "not run", so that I know where it stuck. (It read "timed out" until ticket 16; the glossary's Cutoff entry won.)
 54. As the user, I want a clear message when the cutoff comes before my file has finished loading, so that I can tell a stuck file from a normal Run.
 
 **Errors with line numbers**
@@ -196,6 +196,7 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 - **Prepare.** Starts the compiler on page load. Reports one of: preparing, ready, failed (with the error text).
 - **Run.** Takes the user's code, the problem's hidden test, its `requires`, its allowed imports, a cutoff and a start limit. Emits events to a listener. Returns a handle that discards the Run.
 - The **cutoff** is the point at which the runner removes a Run's sandbox. It is one named constant, 5,000 ms after the sandbox says it is alive ("started") by default, and can be passed in (ticket 21).
+- A **Debug Run** passes no cutoff (null). Its sandbox lives until the Run is discarded, and it never emits "stopped". It keeps the start limit (ticket 16).
 - The **start limit** is how long the runner waits, from making a Run's sandbox, for it to say it is alive. It is one named constant, 10,000 ms by default, and can be passed in. If it is reached first, the runner removes the sandbox and the Run ends with "did not start" (ticket 21).
 - Starting a Run discards any earlier Run: its sandbox is removed and its events are ignored from then on.
 
@@ -214,7 +215,7 @@ Events, in the order a normal Run emits them. The last column is the slice each 
 | uncaught | error | An uncaught error or unhandled rejection. It never carries a test name. | 2c |
 | output capped | nothing | The console cap was reached. Sent once. | 4 |
 | tests done | nothing | Every test has reported. The sandbox stays alive. | 2a |
-| stopped | nothing | The cutoff removed the sandbox. | 1b |
+| stopped | nothing | The cutoff removed the sandbox. A Debug Run never emits it. | 1b |
 
 An **error** carries a name, a message and a list of frames. A frame is a file name, line and column in the user's file (see "Stack frames"). Inside the runner, the sandbox sends an Error's raw stack text and the page maps it to frames; the raw stack never reaches a listener.
 
@@ -260,6 +261,7 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
   - Since ticket 21 the sandbox sends "started" itself, as its runtime takes the request and before any user code runs, and the page starts the cutoff when it hears it. Before, the page emitted it when it made the iframe, so the time a sandbox took to start, measured at 0.01 s to 0.89 s, came out of the cutoff.
   - The page passes on only the first "started" of a Run. A file can post another on its Run's port while it loads (see "Known gaps"); it is dropped and doesn't restart the cutoff.
   - Until "started" comes, the start limit runs instead. If it is reached, the page removes the iframe and emits "did not start". Discarding the Run, or starting the next one, ends the wait silently.
+  - A Debug Run has no cutoff, so nothing is started at "started" (ticket 16). Its iframe is removed only when the Run is discarded: by Stop, by the next Run, or by the pad going away. The start limit still runs until "started".
 
 ### Inside a Run
 
@@ -294,9 +296,17 @@ Run control and status:
 | Compiling, or running before the tests are done | "Run" (pressing restarts) | "Running…" |
 | The code did not compile, or the compiler failed unexpectedly | "Run" | "Did not compile" |
 | Tests done, or the file threw while loading; sandbox alive | "Run" | "Sandbox live: listening for late output" |
-| Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file did not finish loading" |
+| Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file was still running or paused" |
 | Stopped at the cutoff in any other case | "Run" | "Sandbox stopped after 5 s" |
 | The sandbox did not start within the start limit (ticket 21) | "Run" | "The sandbox did not start. Press Run to try again." |
+| A Debug Run whose sandbox is alive: from "started" until it is discarded (ticket 16) | "Run", and "Stop" | "Debug Run: no cutoff. Press Stop to end it." |
+| A Debug Run the user stopped (ticket 16) | "Run" | "Stopped by you" |
+
+- Until ticket 16 the status at the cutoff with the file still loading read "Stopped after 5 s: your file did not finish loading". The page can't tell a pause in the debugger from a loop: both leave the sandbox silent. So the text covers both.
+- **The Debug button** (ticket 16) sits beside Run in every state, and is disabled when Run is. Pressing it starts a Debug Run, which compiles and executes exactly as a Run does: only the cutoff differs. It has no keyboard shortcut. A Debug Run that has not yet started, or did not compile, or did not start, shows the same status as a Run would.
+- **The Stop button** shows only while a Debug Run's sandbox is alive. Pressing it discards the Run, which removes its sandbox at once. An ordinary Run ends itself at the cutoff, so it has no Stop.
+- Starting any Run, ordinary or Debug, discards a Debug Run, as it discards a Run.
+- In the narrow layout, Debug and Stop sit in the same top row as Run.
 
 - In slices 1a and 1b there are no tests, so "loaded" moves the status straight to "Sandbox live". That is what lets those demos tell a normal Run from a stuck one.
 
@@ -311,9 +321,13 @@ Test output panel:
 | Stopped while the file was still loading | "Tests did not run: your file did not finish loading before the sandbox was stopped." |
 | The sandbox did not start (ticket 21) | "Tests did not run: the sandbox did not start." |
 | Plan arrived | A flat list in plan order with a summary, "N of M passed" |
-| Stopped mid-tests | The first test without a result is "timed out"; later ones are "not run" |
+| Tests running, in any Run | The test in progress is "running"; rows still waiting their turn have no label (ticket 16) |
+| Stopped mid-tests | The test in progress is "cut off"; later ones are "not run" |
+| A Debug Run the user stopped mid-tests | The test in progress is "stopped"; later ones are "not run". No line is added to the panel (ticket 16) |
+| A Debug Run the user stopped before its plan arrived, or after a load error | Left as it was |
 
-- Test labels are exactly: passed, failed, timed out, not run.
+- Test labels are exactly: passed, failed, running, cut off, stopped, not run. Until ticket 16 "cut off" read "timed out", which the glossary's Cutoff entry rules out.
+- Tests run in order from the plan on, so the test in progress is the first without a result.
 - A failed test shows its message, then the detail as a secondary line when there is one, then frames when there are any.
 - A failed test's message is styled only when it is the hidden test's noted message. A thrown error's line and chai's whole text are shown as written (see "Inside a Run").
 - Pressing Run clears the previous results and the console at once.
@@ -373,7 +387,7 @@ Console:
 - The problem panel shows ID, title, difficulty, Target, Window, prompt, contract, the contract notes under the signature, and Core. It reads all of them from the manifest, never from the bank, and shows nothing else.
 - Monaco comes from the `monaco-editor` package bundled into the app, with its workers wired for Vite. Nothing loads from a CDN.
 - Editor settings: one file labelled `solution.ts`, TypeScript with strict checking, Monaco's built-in `vs-dark` theme, suggestions and hover on, minimap off.
-- Cmd+Enter and Ctrl+Enter start a Run from the editor and from anywhere else in the pad.
+- Cmd+Enter and Ctrl+Enter start a Run from the editor and from anywhere else in the pad. Always an ordinary Run: a Debug Run has no shortcut (ticket 16).
 - The draft is written to `localStorage` on every edit, under one key per problem ID. On load the pad shows the saved draft if one exists, including an empty one, and the starter otherwise.
 - "Reset to starter" asks for confirmation inside the page (no browser dialog). On confirm it puts the starter in the editor and removes the saved draft. The reset is one step in the editor's undo history: Cmd+Z brings the code back and saves it as the draft again. The Run shortcut does nothing while the confirmation is open.
 - If storage is unavailable or full, the pad keeps working and shows a small notice that the draft isn't being saved.
@@ -493,7 +507,7 @@ Drafts for the human to approve before they are committed. Dates are 2026-12-19,
 - Three user files each give a compile error that names `debounce` and carries no position in the hidden test: one that exports nothing, an empty one, and one that exports another name.
 - A failed assertion: the message is the hidden test's own, the detail is chai's text without it, and a long value in the detail is not cut (shown by the wrong solution that fails test 2).
 - A file that throws while loading gives a load error and no plan.
-- A file that finishes loading gives "loaded". An infinite loop at the top level, run with a short injected cutoff, gives "stopped" with no "loaded"; one placed inside a test gives the "timed out" and "not run" picture.
+- A file that finishes loading gives "loaded". An infinite loop at the top level, run with a short injected cutoff, gives "stopped" with no "loaded"; one placed inside a test gives the "cut off" and "not run" picture. A Run with no cutoff never gives "stopped", and a file stuck in it leaves the page responsive until the Run is discarded (ticket 16).
 - Console: each level arrives; a log before the tests, one after a test has settled and a late real-timer log after "tests done" carry no test name; a log inside a test carries that test's name; the cap sends one notice and then nothing.
 - An unhandled rejection and an error thrown in a real timer callback each give "uncaught" with no test name, and every test's result is the same as without them.
 - Errors in console calls (console slice): an Error logged on its own gives a console event that carries the error; an Error inside an object and one after a string carry none, and their text has no stack lines.
@@ -519,7 +533,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - If the package and the local Node disagree on a listed case, stop and tell the human. Don't edit the expected value or drop the case.
 - Console entry text, the exceptions: an Error on its own gives its name and message and no raw stack. An Error inside an object, inside an array and after a string gives what the local Node's `util.format` returns for the same arguments once each Error's stack is set to its name and message, so these expected strings aren't written by hand either. An over-long entry is cut; a value whose formatting throws falls back without throwing.
 - The temporary console formatting never throws on circular references, bigint, `undefined` or functions.
-- Run view: given event sequences, the test output panel and console content match the tables above, including compile error, load error, both cutoff cases (file still loading, and mid-tests), the status for each state, an uncaught event arriving while a test is in progress (every row unchanged, the test's group closed), and the cap notice.
+- Run view: given event sequences, the test output panel and console content match the tables above, including compile error, load error, both cutoff cases (file still loading, and mid-tests), the status for each state, an uncaught event arriving while a test is in progress (every row unchanged, the test's group closed), and the cap notice. A Debug Run's statuses, and what Stop does to the status and the rows (ticket 16).
 - Problem data: the starter's text contains the manifest's contract string exactly, ignoring whitespace; test names are unique.
 - Problem text helper: a code span and a bold span each render; text with neither is left as typed.
 
@@ -616,13 +630,17 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - No top-level `await` in user code, because the compiled script is not a module.
 - The policy doesn't stop the sandbox navigating itself (for example by assigning to `location`), which sends one request to the address given. The frame is still removed at the cutoff or the next Run.
 - The hidden test's source is visible in DevTools: the compiled script that holds it is one click from any log line there. The pad itself never shows it.
-- Pausing on a breakpoint in user code for longer than the cutoff ends the Run as if the file were stuck. Checked by hand on Dec 22 2026, with DevTools open and a `debugger;` line after eleven `console.log` calls:
+- A Debug Run pauses inside that same script, `pad-run.js`, so DevTools shows the hidden tests' code beside the user's while paused (ticket 16). DevTools can always open the compiled script, so not reading the hidden tests is an honour rule. Whether Ascension offers a Debug Run at all is decided in `modes-timer` (feature 5, with O5).
+- DevTools shows the compiled code in a Debug Run, such as `var` where the user wrote `const`, not the user's own TypeScript. A source map of the user's file for DevTools would be a later ticket.
+- A Debug Run whose file loops forever spins until Stop or the next Run: nothing ends it on its own. The page stays responsive. A stopped Debug Run, like any removed sandbox, leaves its process for about 10 s, and keeps a core busy for that time if its file was looping (ticket 15).
+- A Debug Run stopped before its plan arrived leaves the test output panel blank, with no summary, even when collapsed. Only the status says it was stopped.
+- In an ordinary Run, pausing on a breakpoint in user code for longer than the cutoff ends the Run at the cutoff. Checked by hand on Dec 22 2026, with DevTools open and a `debugger;` line after eleven `console.log` calls:
   - The stop fired while paused. At 5 s the sandbox was removed and DevTools went to "Not paused".
   - The status read "Stopped after 5 s: your file did not finish loading".
   - Every log made before the `debugger;` line was lost. None reached the console. Ticket 15 fixed this, see below.
   - The pad stayed usable. The next Run paused on `debugger;` again, was resumed within about 2 s, printed all its logs and ended "Sandbox stopped after 5 s".
   - Checked by hand again on Dec 24 2026, after ticket 15, with two logs before `debugger;` and one after. The two before it showed in the pad's console and in DevTools, though the pause lasted to the cutoff. Resumed within 5 s, the file went on and the third log showed too. With DevTools closed Chrome doesn't pause, and all three showed.
-  - Ticket 16 adds a debug Run with no cutoff and corrects the status text.
+  - Since ticket 16 a Debug Run has no cutoff, so a pause can last as long as the user likes, and Stop ends it. An ordinary Run still ends at 5 s while paused, and its status now reads "Stopped after 5 s: your file was still running or paused": the page can't tell a pause from a loop.
 - The missing-export rule doesn't follow every read from a namespace import. Each of these compiles, and a missing export read that way fails at run time. Found by ticket 17's code review, by running each through the rule and esbuild-wasm 0.28.2 in Node on Dec 24 2026; none was run through the runner:
   - a read with a computed key, such as `solution[name]`
   - aliasing the namespace, such as `const t = solution` and then `t.remind`
@@ -635,7 +653,7 @@ The draft tests drive the pad and not the draft store alone, because a pad that 
 - A decorator in the hidden test or in the user's file fails at load with "SyntaxError: Invalid or unexpected token", because Chromium can't read it and the bundle isn't lowered. Targeting ES2022 in the bundle fixes it, but it would lower the user's code on every Run. Found by ticket 17's code review. Each case was run through the runner in Chromium on Dec 24 2026, as it is and with that target tried; the target was not kept.
 - A log can be put under the wrong test in one case: a real timer that fires while a test that returned a promise is waiting logs under that test's name.
 - A log can be put under a test that has just settled: one made as the user's own promise settles, when the hidden test returned that promise, or one made by a microtask that an `async` hidden test queued ("Inside a Run").
-- The test output panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank, and while the tests run a row without a result has no label. Ticket 16 asks what such a row should show.
+- The test output panel doesn't say that tests are on their way. Between pressing Run and the plan arriving it is blank. Since ticket 16 the test in progress is labelled "running"; rows still waiting their turn have no label.
 - In the test output panel, a failed test's detail prints zero as `+0`, for example "expected 3 to equal +0". That is chai's own text, and chai does it inside arrays too. The console will print the same value as `0`, as Node does. Checked on chai 6.3.0.
 - A raw stack can still show in the console in three cases. Found by ticket 13's code reviews, and each run through the console entry text module in Node 24.15 on Dec 23 2026:
   - A nested Error that has an inspect method of its own, or whose class does (`Symbol.for('nodejs.util.inspect.custom')`). The module finds Errors through that method, and the Error's own comes first.
