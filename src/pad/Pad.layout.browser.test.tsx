@@ -237,7 +237,7 @@ describe('a change of layout', () => {
     ]) {
       await page.viewport(width, 800)
 
-      await pollRun(columns).toBe(expected)
+      await expect.poll(columns).toBe(expected)
       expect(mountedEditor()).toBe(editor)
       expect(editorText()).toBe(typed)
       press('Run')

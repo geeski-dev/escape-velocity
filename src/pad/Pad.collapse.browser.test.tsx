@@ -51,7 +51,7 @@ async function editorFitsItsPanel() {
       editorLayout().height - (height - 2 - header.getBoundingClientRect().height),
     ].map(Math.abs)
   }
-  await pollRun(() => Math.max(...offBy())).toBeLessThan(1)
+  await expect.poll(() => Math.max(...offBy())).toBeLessThan(1)
 }
 
 /** Found by its text, which a hidden element still has. A role would not find it once hidden. */
@@ -271,7 +271,7 @@ describe('in the wide layout', () => {
 
     await page.viewport(1280, 800)
 
-    await pollRun(columns).toBe(3)
+    await expect.poll(columns).toBe(3)
     expect(toggles()).toEqual([])
     await expect.element(problemTitle()).toBeVisible()
     expect(consoleEntries()[0]).toBeVisible()
@@ -286,7 +286,7 @@ describe('in the wide layout', () => {
 
     await page.viewport(1182, 800)
 
-    await pollRun(columns).toBe(2)
+    await expect.poll(columns).toBe(2)
     expect(toggles()).toEqual(['Expand Problem', 'Expand Console', 'Expand Test output'])
     expect(box(problemPanel()).width).toBeLessThan(50)
     expect(box(consolePanel()).height).toBeLessThan(40)
