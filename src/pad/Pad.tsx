@@ -47,7 +47,7 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   stoppedByYou: 'Stopped by you',
 }
 
-const BUTTON =
+const BUTTON_CLASS =
   'rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border'
 
 const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
@@ -130,17 +130,17 @@ export function Pad({ runner }: { runner: Runner }) {
             type="button"
             disabled={!canRun}
             onClick={startRun}
-            className={BUTTON}
+            className={BUTTON_CLASS}
           >
             {compiler.status === 'preparing' ? 'Preparing…' : 'Run'}
           </button>
           {/* No shortcut: Cmd+Enter and Ctrl+Enter start an ordinary Run. */}
-          <button type="button" disabled={!canRun} onClick={startDebugRun} className={BUTTON}>
+          <button type="button" disabled={!canRun} onClick={startDebugRun} className={BUTTON_CLASS}>
             Debug
           </button>
           {/* Only while a Debug Run's sandbox is alive. An ordinary Run ends itself at the cutoff. */}
           {view.status === 'debugging' && (
-            <button type="button" onClick={stopDebugRun} className={BUTTON}>
+            <button type="button" onClick={stopDebugRun} className={BUTTON_CLASS}>
               Stop
             </button>
           )}

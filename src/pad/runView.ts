@@ -127,14 +127,14 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
       return withEntries(
         {
           ...view,
-          status: alive(view, 'live'),
+          status: statusWhileAlive(view, 'live'),
           testOutput: didNotRun('your file threw an error while loading.'),
         },
         null,
         [errorEntry(event.error)],
       )
     case 'loaded':
-      return { ...view, status: alive(view, 'testing') }
+      return { ...view, status: statusWhileAlive(view, 'testing') }
     case 'plan':
       return {
         ...view,
@@ -152,7 +152,7 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'output capped':
       return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE, frames: [] }])
     case 'tests done':
-      return { ...view, status: alive(view, 'live') }
+      return { ...view, status: statusWhileAlive(view, 'live') }
     case 'stopped':
       // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
       if (view.status === 'loading') {
@@ -230,7 +230,7 @@ export function consoleErrorSummary(groups: ConsoleGroup[]): string {
  * The status of a Run whose sandbox is alive. A Debug Run's is "debugging" throughout,
  * for as long as its sandbox lives: from "started" until the user stops it.
  */
-function alive(view: RunView, status: RunStatus): RunStatus {
+function statusWhileAlive(view: RunView, status: RunStatus): RunStatus {
   return view.debug ? 'debugging' : status
 }
 
