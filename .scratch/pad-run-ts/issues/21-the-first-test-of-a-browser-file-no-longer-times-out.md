@@ -71,6 +71,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 
 - [x] The runner's test helpers wait for a Run's own end: "tests done", "stopped", or the new did-not-start end. They don't poll for one second. The limit they wait under comes from the start limit and the cutoff, in one place.
 - [x] No test's wait is made longer by hand to hide a slow start. A Run that really hangs still fails, and fails by showing "stopped".
+- [x] The pad's tests wait on a Run the same way. Their waits for a Run's results use `pollRun` (`68eff7b`), and their runner passes the tests' start limit, which that limit is built from (`19a89a3`). Their waits that are not on a Run keep the plain 1-second `expect.poll` (`0a1928f`).
 - [x] Through the runner, with a sandbox supplied at a seam so that no test config changes:
   - one that never comes alive ends as did-not-start after a short start limit;
   - one that comes alive late still gets its whole cutoff.
