@@ -60,34 +60,34 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 
 *What to build: the runner*
 
-- [ ] The sandbox tells the page it is alive as soon as its runtime takes the request, before any user code runs.
-- [ ] The cutoff counts from that moment, not from when the iframe was made. A file that loops forever is still stopped one cutoff after its sandbox came alive.
-- [ ] If the sandbox has not said it is alive within a start limit, the Run ends. The start limit is one named constant, proposed at 10 s, and tests can pass a shorter one.
-- [ ] A Run that ended that way says so truthfully. Proposed status: "The sandbox did not start. Press Run to try again." Proposed test output line: "Tests did not run: the sandbox did not start." It never says the user's file did not finish loading.
-- [ ] Discarding a Run, or starting the next one, ends a Run that is still waiting for its sandbox.
-- [ ] Before building, say in a short plan which events change and how: when "started" is emitted, and what a Run that never started emits. Stop for the human's yes on that plan.
+- [x] The sandbox tells the page it is alive as soon as its runtime takes the request, before any user code runs.
+- [x] The cutoff counts from that moment, not from when the iframe was made. A file that loops forever is still stopped one cutoff after its sandbox came alive.
+- [x] If the sandbox has not said it is alive within a start limit, the Run ends. The start limit is one named constant, proposed at 10 s, and tests can pass a shorter one.
+- [x] A Run that ended that way says so truthfully. Proposed status: "The sandbox did not start. Press Run to try again." Proposed test output line: "Tests did not run: the sandbox did not start." It never says the user's file did not finish loading.
+- [x] Discarding a Run, or starting the next one, ends a Run that is still waiting for its sandbox.
+- [x] Before building, say in a short plan which events change and how: when "started" is emitted, and what a Run that never started emits. Stop for the human's yes on that plan.
 
 *What to build: the tests*
 
-- [ ] The runner's test helpers wait for a Run's own end: "tests done", "stopped", or the new did-not-start end. They don't poll for one second. The limit they wait under comes from the start limit and the cutoff, in one place.
-- [ ] No test's wait is made longer by hand to hide a slow start. A Run that really hangs still fails, and fails by showing "stopped".
-- [ ] Through the runner, with a sandbox supplied at a seam so that no test config changes:
+- [x] The runner's test helpers wait for a Run's own end: "tests done", "stopped", or the new did-not-start end. They don't poll for one second. The limit they wait under comes from the start limit and the cutoff, in one place.
+- [x] No test's wait is made longer by hand to hide a slow start. A Run that really hangs still fails, and fails by showing "stopped".
+- [x] Through the runner, with a sandbox supplied at a seam so that no test config changes:
   - one that never comes alive ends as did-not-start after a short start limit;
   - one that comes alive late still gets its whole cutoff.
-- [ ] No test is skipped or removed. Existing assertions change only where an event's meaning changed under the plan above.
+- [x] No test is skipped or removed. Existing assertions change only where an event's meaning changed under the plan above.
 
 *Proof*
 
 - [x] 60 plain `pnpm test` runs in a row pass, and the count is recorded in the ticket. 60 of 60, Dec 24 2026 (Notes).
 - [x] Beyond the count: the suite passes 10 times in a row while eight spinning `node` processes load the machine, and again with a temporary delay of 1.5 s added before each sandbox is made. Record both. Remove the delay afterwards. Spinning: 10 of 10. Delay: 3 of 3, after the human moved it to after the iframe loads and cut the runs to three (Notes).
-- [ ] Any failed run's whole output is saved first, as `CLAUDE.md` now says.
+- [x] Any failed run's whole output is saved first, as `CLAUDE.md` now says. The one failed proof run is `delay-check-1.txt` (Notes).
 
 *Docs*
 
-- [ ] The spec's "Runner interface", "Sandbox" and status table say when the cutoff starts and what the start limit does. `GLOSSARY.md`'s Cutoff entry says what it counts from.
-- [ ] A `DECISIONS.md` entry is drafted as proposed, for the human to approve: the cutoff counts from the sandbox's sign of life, and a start limit covers a sandbox that never comes up.
+- [x] The spec's "Runner interface", "Sandbox" and status table say when the cutoff starts and what the start limit does. `GLOSSARY.md`'s Cutoff entry says what it counts from.
+- [x] A `DECISIONS.md` entry is drafted as proposed, for the human to approve: the cutoff counts from the sandbox's sign of life, and a start limit covers a sandbox that never comes up. D11, accepted by the human Dec 24 2026.
 - [x] Accepted Dec 24 2026, committed in `ca9e049`: `CLAUDE.md` gains one line saying that when `pnpm test` fails, its whole output is saved before it is run again.
-- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If one `pnpm test` run goes over about 30 seconds, stop and tell the human.
+- [x] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If one `pnpm test` run goes over about 30 seconds, stop and tell the human. All three pass on `d7f89bb`; the test run took 22.2 s. No run went over 30 s except the delay probe's, whose extra time is the delay's.
 
 **Notes:**
 
@@ -132,3 +132,4 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
     - Every runner test of a Run passed under the delay.
   - After that, on Dec 24 2026: the pad tests' Run waits moved onto `pollRun` (`68eff7b`, 37 of their 38 `expect.poll` calls; the editor-squiggle wait keeps its own 5 s). The human moved the probe's delay to where a real slow start puts it.
   - 1.5 s delay after each sandbox's iframe loads, before the page sends the request, so the iframe exists and "started" is late (temporary, through `scheduler.postTask`; removed afterwards): 3 runs, 3 passed, 417 of 417 tests each, 85.3 s to 85.8 s a run, the extra time all the delay's.
+  - 10 further plain `pnpm test` runs in a row, on `d7f89bb`: 10 passed, 417 of 417 tests each. Time per run in seconds: 22.9 · 22.4 · 22.3 · 22.4 · 23.0 · 23.8 · 22.3 · 22.0 · 22.0 · 22.5 (mean 22.6 s), slower than usual for a reason not measured.
