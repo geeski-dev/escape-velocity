@@ -42,22 +42,59 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 - [ ] For the failed test, report: when its Run was started, when its sandbox's document loaded, how long the compile took if the trace shows it, how many renderers were spinning at that moment, and which tests in other files were running then. No run failed.
 - [x] Record how many of the runs failed.
 - [x] If 40 runs pass, stop and say so. Don't call it fixed.
-- [ ] Stop and tell the human: what the trace shows, whether the guess above holds, and a fix that fits.
+- [x] Stop and tell the human: what the trace shows, whether the guess above holds, and a fix that fits. No trace caught a failure; 60 plain runs followed instead (Notes).
 
-**Part 2: the fix, once agreed.**
+**Part 2 (rewritten Dec 24 2026 after the 60 plain runs).** The old part 2 assumed a rare failure in a file's first test. The 60 runs showed something wider.
 
-- [ ] After the fix, 60 full `pnpm test` runs in a row pass, and the count is recorded here. At one failure in fourteen, 40 passes would still happen by luck about 1 time in 18, and 60 about 1 time in 80.
-- [ ] Something beyond the pass count shows the cause is gone, as ticket 18 did with timings and an added delay. Say what in the stop-and-tell.
-- [ ] The fix lives in one place. It is not pasted into each test file.
-- [ ] No wait is made longer just to hide a slow start. If the fix changes how tests wait, a Run that really hangs must still fail, and fail by showing "stopped".
-- [ ] No test is skipped or removed, and no existing assertion changes.
-- [ ] If the fix needs a test config edit, say why and ask the human first.
+*What the 60 runs showed*
+
+- 20 of 60 plain `pnpm test` runs failed, 37 failed tests in all. The 41 traced runs earlier the same day all passed.
+- **Every failure is one thing:** a Run heard nothing from its sandbox before a 1-second wait or a short cutoff ran out. Most had received only "started", which the page emits itself.
+- It is not limited to a file's first test, and it is not one run in fourteen. It was one in three.
+- Runs took about 2 s longer from run 14 on, and failed more often. Something else on the machine may have been busy. That is a condition the suite has to survive: Grant works on the machine while agents run.
+
+*The two weaknesses*
+
+1. **A Run's clock starts when its iframe is made.** A sandbox needs a new browser process, and its start has been measured anywhere from 0.01 s to 0.89 s, longer under load. A test's 300 ms cutoff can run out before the sandbox has said a word. The pad's 5 s cutoff loses the same time, and a sandbox that never starts is reported as "your file did not finish loading".
+2. **Tests wait 1 second for a Run's events.** `runToTestsDone` in `src/runner/testHelpers.ts` uses `expect.poll`, and so do about 49 waits in the runner's tests. One second is too short for a step that includes starting a process.
+
+*What to build: the runner*
+
+- [ ] The sandbox tells the page it is alive as soon as its runtime takes the request, before any user code runs.
+- [ ] The cutoff counts from that moment, not from when the iframe was made. A file that loops forever is still stopped one cutoff after its sandbox came alive.
+- [ ] If the sandbox has not said it is alive within a start limit, the Run ends. The start limit is one named constant, proposed at 10 s, and tests can pass a shorter one.
+- [ ] A Run that ended that way says so truthfully. Proposed status: "The sandbox did not start. Press Run to try again." Proposed test output line: "Tests did not run: the sandbox did not start." It never says the user's file did not finish loading.
+- [ ] Discarding a Run, or starting the next one, ends a Run that is still waiting for its sandbox.
+- [ ] Before building, say in a short plan which events change and how: when "started" is emitted, and what a Run that never started emits. Stop for the human's yes on that plan.
+
+*What to build: the tests*
+
+- [ ] The runner's test helpers wait for a Run's own end: "tests done", "stopped", or the new did-not-start end. They don't poll for one second. The limit they wait under comes from the start limit and the cutoff, in one place.
+- [ ] No test's wait is made longer by hand to hide a slow start. A Run that really hangs still fails, and fails by showing "stopped".
+- [ ] Through the runner, with a sandbox supplied at a seam so that no test config changes:
+  - one that never comes alive ends as did-not-start after a short start limit;
+  - one that comes alive late still gets its whole cutoff.
+- [ ] No test is skipped or removed. Existing assertions change only where an event's meaning changed under the plan above.
+
+*Proof*
+
+- [ ] 60 plain `pnpm test` runs in a row pass, and the count is recorded in the ticket.
+- [ ] Beyond the count: the suite passes 10 times in a row while eight spinning `node` processes load the machine, and again with a temporary delay of 1.5 s added before each sandbox is made. Record both. Remove the delay afterwards.
+- [ ] Any failed run's whole output is saved first, as `CLAUDE.md` now says.
+
+*Docs*
+
+- [ ] The spec's "Runner interface", "Sandbox" and status table say when the cutoff starts and what the start limit does. `GLOSSARY.md`'s Cutoff entry says what it counts from.
+- [ ] A `DECISIONS.md` entry is drafted as proposed, for the human to approve: the cutoff counts from the sandbox's sign of life, and a start limit covers a sandbox that never comes up.
 - [x] Accepted Dec 24 2026, committed in `ca9e049`: `CLAUDE.md` gains one line saying that when `pnpm test` fails, its whole output is saved before it is run again.
-- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If one `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
+- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If one `pnpm test` run goes over about 30 seconds, stop and tell the human.
 
 **Notes:**
 
-- **Not this ticket:** counting a Run's cutoff from when its sandbox is alive. That is ticket 20's change to the pad. If part 1 shows the suite needs it, say so and stop; don't build it here.
+- **This takes over the core of ticket 20's part 2.** What is left for ticket 20 is the process-limit case: saying "waiting" and trying again by itself. With this ticket in, that case ends as "the sandbox did not start" after the start limit, which is true, where today it blames the user's file.
+- **Why 10 s for the start limit:** a removed sandbox's process lasts about 10 s, so a sandbox that landed in a stuck one's process can't start before then. The slowest healthy start measured so far is under 1 s.
+- **Committing while the suite is flaky:** if the pre-commit hook's test run fails on a change that can't have caused it, save that output and run the commit again, up to five times. Don't bypass the hook.
+- The 20 failed runs' outputs are in `docs/private/trace-tools/failures/`.
 - The suite takes about 19 s, so 60 runs is about 20 minutes.
 - `runner.coldCompiler.browser.test.ts` already waits for the event that says a Run's results are in, with its own 10-second limit, and not for a 1-second poll. Ticket 18's Results say why.
 - Ticket 18's Notes list the files that must not be warmed up: `runner.prepareFailure.browser.test.ts`, `Pad.compilerFailure.browser.test.tsx` and `compiler.browser.test.ts`.
