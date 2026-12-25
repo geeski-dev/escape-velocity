@@ -299,7 +299,7 @@ Run control and status:
 | Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file was still running or paused" |
 | Stopped at the cutoff in any other case | "Run" | "Sandbox stopped after 5 s" |
 | The sandbox did not start within the start limit (ticket 21) | "Run" | "The sandbox did not start. Press Run to try again." |
-| A Debug Run whose sandbox is alive: from "started" until it is discarded (ticket 16) | "Run", and "Stop" | "Debug Run: no cutoff. Press Stop to end it." |
+| A Debug Run whose sandbox is alive: from "started" until it is discarded (ticket 16) | "Run" and "Stop" | "Debug Run: no cutoff. Press Stop to end it." |
 | A Debug Run the user stopped (ticket 16) | "Run" | "Stopped by you" |
 
 - Until ticket 16 the status at the cutoff with the file still loading read "Stopped after 5 s: your file did not finish loading". The page can't tell a pause in the debugger from a loop: both leave the sandbox silent. So the text covers both.

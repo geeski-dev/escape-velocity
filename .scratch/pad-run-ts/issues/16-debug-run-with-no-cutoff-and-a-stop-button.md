@@ -25,6 +25,7 @@ This ticket is not in the spec. It comes from the breakpoint check of Dec 22 202
 - [ ] The row label "timed out" becomes "cut off", in the code, its tests and the spec. `GLOSSARY.md`'s Cutoff entry says not to say "timeout", and the glossary wins.
 - [ ] The spec is updated: the status table, the cutoff lines in "Runner interface" and "Sandbox", and the breakpoint entry in "Known gaps". `GLOSSARY.md` gains "Debug Run", the approved name. "Known gaps" also records that a Debug Run pauses inside a script that holds the hidden test's source, so DevTools can show the tests.
 - [ ] Manual check, done by the human with DevTools open: in a Debug Run, pause on `debugger;` for longer than 5 seconds, then resume. The file finishes, its logs show, and Stop then removes the sandbox.
+  - Then Debug Run a file with `while (true) {}` at the top level. The page stays responsive, Stop shows "Stopped by you", and a normal Run of good code then reports.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
 
 **Decided (Grant, Dec 24 2026):**
