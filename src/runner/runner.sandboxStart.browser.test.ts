@@ -1,6 +1,6 @@
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRunner, type RunEvent, type RunHandle } from './runner'
+import { createRunner, START_LIMIT_MS, type RunEvent, type RunHandle } from './runner'
 import { sandboxDocument } from './sandbox/sandboxDocument'
 import {
   DID_NOT_START,
@@ -140,5 +140,45 @@ describe('a sandbox that comes alive late', () => {
     expect(events).toEqual([{ type: 'started' }, log('running'), LOADED, ...NO_TESTS_RAN, STOPPED])
     // A timer can fire a fraction of a millisecond early by the page's clock.
     expect(heardAt.stopped! - heardAt.started!).toBeGreaterThanOrEqual(299)
+  })
+
+  it('is not heard once the start limit has ended its Run', async () => {
+    const events: RunEvent[] = []
+    // The start limit is half the 600 ms the sandbox takes to come alive.
+    const input = { code: `console.log('too late')`, ...NO_TESTS, startLimitMs: 300 }
+    handles.push(late.run(input, (event) => events.push(event)))
+
+    await pollRun(() => events).toContainEqual(DID_NOT_START)
+    // Long enough for the sandbox to have come alive, had it been left on the page.
+    await wait(600)
+
+    expect(events).toEqual([DID_NOT_START])
+    expect(sandboxes()).toHaveLength(0)
+  })
+})
+
+describe('a sandbox that has said it is alive', () => {
+  const runner = createRunner()
+
+  it('is no longer under the start limit: its Run ends once, at the cutoff', async () => {
+    // Only the page's timers are faked. The sandbox starts in its own time, and the page's
+    // clock stands still until the test moves it.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const events: RunEvent[] = []
+    let hearStarted = () => {}
+    const started = new Promise<void>((resolve) => (hearStarted = resolve))
+    handles.push(
+      runner.run({ code: '', ...NO_TESTS }, (event) => {
+        events.push(event)
+        if (event.type === 'started') hearStarted()
+      }),
+    )
+    await started
+
+    // Past the cutoff, and as far as the start limit set when the sandbox was made.
+    vi.advanceTimersByTime(START_LIMIT_MS)
+
+    const ends = events.filter(({ type }) => type === 'stopped' || type === 'did not start')
+    expect(ends).toEqual([STOPPED])
   })
 })
