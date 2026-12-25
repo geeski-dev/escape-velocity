@@ -55,7 +55,8 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
 | **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and test output. | executor, engine |
 | **Sandbox** | The isolated iframe the runner executes code in. | container, VM |
-| **Cutoff** | The point at which the runner removes a Run's sandbox: 5 seconds after the sandbox starts, so an infinite loop can't run forever. Not the Window. | time limit, timeout, countdown (that's Ascension's) |
+| **Cutoff** | The point at which the runner removes a Run's sandbox: 5 seconds after the sandbox says it is alive ("started"), so an infinite loop can't run forever. It doesn't count the time the sandbox takes to start; the start limit covers that. Not the Window. | time limit, timeout, countdown (that's Ascension's) |
+| **Start limit** | How long the runner waits for a Run's sandbox to say it is alive: 10 seconds. If it is reached, the Run ends as "did not start". | startup timeout |
 | **Console cap** | The most console calls a Run may make before its output is cut: 1,000. It counts calls to the eight console methods the pad's console shows, and at the cap they stop reaching both that console and DevTools. Each shows one notice. | log limit, output limit, truncation (an entry cut at 10,000 characters is a different thing) |
 | **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
 | **Hidden test** | A test the user can't read. The test output shows its name, its result and the failing assertion, never its source. | secret test |
