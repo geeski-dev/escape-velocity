@@ -13,6 +13,12 @@ This ticket is not in the spec. It comes from Grant's decision of Dec 25 2026, b
 **Acceptance criteria:**
 
 - [ ] The root URL shows the main menu, with two choices: Orbit and Ascension.
+- [ ] The main menu looks a little like a code terminal, without overdoing it:
+  - A small arrow points at the current option. It starts on the first one.
+  - Up and Down move the arrow; Enter opens the option it points at.
+  - Hovering an option moves the arrow there; clicking opens it.
+  - Each option is a real link, and the arrow follows keyboard focus, so Tab and screen readers work too.
+  - The text uses the monospace font (`font-code`) and the existing colour tokens (D6). No new tokens, no typing animation, no fake prompt text.
 - [ ] Orbit opens a plain list of the Orbit pool's problems; Ascension opens the same for the Ascension pool. The pool comes from the manifest field added in ticket 22.
 - [ ] Clicking a problem opens it in the pad at its own URL. Loading that URL directly, or reloading on it, opens the same problem.
 - [ ] The pad takes its problem from the route. `const PROBLEM = jsu1` in `src/pad/Pad.tsx` is gone, and `Pad` receives its problem from the route.
@@ -22,9 +28,9 @@ This ticket is not in the spec. It comes from Grant's decision of Dec 25 2026, b
 - [ ] The Ascension list has an empty state, since the pool is empty today.
 - [ ] A URL the app doesn't know, including a problem ID or codename that doesn't exist, shows a not-found screen with a link back to the main menu.
 - [ ] Every screen has a way back: the lists to the main menu, the pad to its pool's list.
-- [ ] No mode behaviour, timer, theming or 3D background. The new screens use the existing theme tokens (DECISIONS.md D6) and look as plain as the pad does today.
+- [ ] No mode behaviour, timer, theming or 3D background. The new screens use only the existing theme tokens (DECISIONS.md D6); beyond the main menu's terminal look, they are as plain as the pad is today.
 - [ ] The pad tests pass the problem in. `mountPad` in `src/pad/testHelpers.tsx` and the two tests that render `Pad` themselves (`Pad.compilerFailure.browser.test.tsx`, `Pad.requests.browser.test.tsx`) give it JSU-1. No assertion is weakened.
-- [ ] New tests cover the main menu, both lists, the empty state, opening a problem by URL, the codename rule (with a clearly marked made-up Ascension fixture, never a real problem) and the not-found screen.
+- [ ] New tests cover the main menu (the arrow's start, Up, Down, Enter, hover, and the arrow following Tab focus), both lists, the empty state, opening a problem by URL, the codename rule (with a clearly marked made-up Ascension fixture, never a real problem) and the not-found screen.
 - [ ] `GLOSSARY.md` gains "Main menu" and "Codename" (wording proposed below).
 - [ ] The DECISIONS.md entry for routing is added once the human approves it (draft below).
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
@@ -37,6 +43,7 @@ This ticket is not in the spec. It comes from Grant's decision of Dec 25 2026, b
 - **The pad takes its problem from the route.** Drafts stay keyed by problem ID.
 - **An Ascension row shows its codename, never its title.** The codename is used wherever a title would show: the list, the URL and the problem panel.
 - **An unknown URL shows a not-found screen** with a way back.
+- **The main menu looks a little like a code terminal, without overdoing it.** A small arrow points at the current option, starting on the first. Up and Down move it and Enter opens, as in a terminal menu. Hovering moves the arrow and clicking opens. Each option is a real link and the arrow follows keyboard focus, so Tab and screen readers work too. Monospace font and colours from the existing tokens (D6): no new tokens, no typing animation, no fake prompt text.
 - **Routing:** Grant suggested react-router. It is a new dependency, so it is proposed below and needs a DECISIONS.md entry. Grant runs the install.
 
 **Open questions** (each with a proposed answer for the human to confirm or change):
@@ -60,6 +67,15 @@ This ticket is not in the spec. It comes from Grant's decision of Dec 25 2026, b
 5. **The empty Ascension list's text?**
    Proposed: "No Ascension problems yet." Nothing else, so the empty state hints at nothing.
 
+6. **Do the per-pool lists use the same arrow and keys?**
+   Proposed: yes, one shared component for the main menu and both lists. With an empty list it shows the empty state and no arrow.
+
+7. **Does the arrow wrap from the last option to the first?**
+   Proposed: yes, both ways: Down on the last goes to the first, Up on the first goes to the last.
+
+8. **Does Escape go back from a list to the menu?**
+   Proposed: yes. Escape on a list opens the main menu; on the main menu it does nothing. The pad does not use Escape to go back, because the editor uses it.
+
 **Draft DECISIONS.md entry** (for the human to approve before it is committed; number it with the next free one):
 
 > ## D13 — The app routes with react-router
@@ -77,6 +93,7 @@ This ticket is not in the spec. It comes from Grant's decision of Dec 25 2026, b
 
 **Notes:**
 
+- **The arrow is focus, drawn.** Up and Down move keyboard focus between the links, and the arrow is drawn beside whichever link has focus. Hover moves focus too, so the arrow, Tab and Enter never disagree. The arrow itself is decorative and hidden from screen readers; the focused link is what they announce. Enter on a focused link opens it with no extra code.
 - **`Pad` must remount when its problem changes.** It reads the draft once, in `useState`, and the editor holds its own text, so reusing one `Pad` across problems would keep the first problem's code. Keying it by problem ID does it.
 - **The pad tests mount `Pad` directly** (`src/pad/testHelpers.tsx` and two test files) and will need the problem passed in. They test the pad, not the routes, so they stay outside the router.
 - **The scripts in `docs/private/trace-tools/leak/` open the pad at the root URL** and will need the problem's new URL. They serve the built pad with `python3 -m http.server`, which has no fallback to `index.html`, so a deep URL there returns 404. Either the scripts open `/` and click through the menu, or they serve with `vite preview`, which does fall back (check before relying on it). That folder is git-ignored, so the change is not committed; say in the PR body that it was made.
