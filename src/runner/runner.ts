@@ -2,7 +2,7 @@ import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
 import sandboxRuntimeSource from 'virtual:sandbox-runtime'
 import { compile, startCompiler, type Compiled } from './compiler'
 import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
-import { sandboxDocument } from './sandbox/sandboxDocument'
+import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import { stackFrames } from './stackFrames'
 
 /** What "prepare" reports once the compiler has stopped preparing. */
@@ -60,12 +60,13 @@ export type TestOutcome =
     }
 
 /**
- * What a Run emits. Either "compile error" alone, or "started", then "console"
- * and "uncaught" as they happen and one of "load error" and "loaded". "output
- * capped" comes in place of the first "console" past the console cap. After
- * "loaded" come "plan", one "test" for each test in the plan, and "tests done".
- * "stopped" comes at the cutoff, wherever the Run has got to. Nothing follows
- * "stopped".
+ * What a Run emits. Either "compile error" alone, or "did not start" alone, or
+ * "started", then "console" and "uncaught" as they happen and one of "load
+ * error" and "loaded". "started" is the sandbox's sign of life, sent before any
+ * user code runs; only the first is passed on. "output capped" comes in place
+ * of the first "console" past the console cap. After "loaded" come "plan", one
+ * "test" for each test in the plan, and "tests done". "stopped" comes at the
+ * cutoff, wherever the Run has got to. Nothing follows "stopped".
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -93,14 +94,26 @@ export type RunEvent =
   /** Every test has reported. The sandbox stays alive. */
   | { type: 'tests done' }
   | { type: 'stopped' }
+  /** The sandbox did not say it was alive within the start limit. Sent alone; nothing follows it. */
+  | { type: 'did not start' }
 
 /** The "test" event: one hidden test's name and how it ended. */
 export type TestEvent = Extract<RunEvent, { type: 'test' }>
 
 export type RunListener = (event: RunEvent) => void
 
-/** The cutoff: how long after "started" the runner removes a Run's sandbox. */
+/**
+ * The cutoff: how long after "started", the sandbox's sign of life, the runner
+ * removes a Run's sandbox.
+ */
 export const CUTOFF_MS = 5_000
+
+/**
+ * The start limit: how long, from making a Run's sandbox, the runner waits for it
+ * to say it is alive. A removed sandbox's process lasts about 10 s, so a sandbox
+ * that lands in a stuck one's process can't start before then (ticket 21).
+ */
+export const START_LIMIT_MS = 10_000
 
 /** What a Run needs from a problem. */
 export interface RunProblem {
@@ -117,6 +130,8 @@ export interface RunInput extends RunProblem {
   code: string
   /** Defaults to `CUTOFF_MS`. Tests pass a shorter one. */
   cutoffMs?: number
+  /** Defaults to `START_LIMIT_MS`. Tests pass a shorter one. */
+  startLimitMs?: number
 }
 
 export interface RunHandle {
@@ -132,12 +147,17 @@ export interface Runner {
 export interface RunnerOptions {
   /** Where to fetch the compiler from. Defaults to the copy bundled with the app. */
   wasmURL?: string
+  /** The document each Run's sandbox loads. Defaults to the real one; tests supply others. */
+  sandboxDocument?: string
 }
 
 /**
  * esbuild-wasm starts once per page, so a page should create one runner.
  */
-export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): Runner {
+export function createRunner({
+  wasmURL = esbuildWasmURL,
+  sandboxDocument = SANDBOX_DOCUMENT,
+}: RunnerOptions = {}): Runner {
   let discardCurrentRun = () => {}
 
   return {
@@ -147,13 +167,23 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
         (error: unknown) => ({ status: 'failed', error: errorText(error) }),
       ),
 
-    run({ code, hiddenTestSource, requires, allowedImports, cutoffMs = CUTOFF_MS }, listener) {
+    run(
+      {
+        code,
+        hiddenTestSource,
+        requires,
+        allowedImports,
+        cutoffMs = CUTOFF_MS,
+        startLimitMs = START_LIMIT_MS,
+      },
+      listener,
+    ) {
       discardCurrentRun()
       let discarded = false
-      let removeSandboxAndCutoff = () => {}
+      let removeSandboxAndTimers = () => {}
       const discard = () => {
         discarded = true
-        removeSandboxAndCutoff()
+        removeSandboxAndTimers()
       }
       discardCurrentRun = discard
 
@@ -168,18 +198,34 @@ export function createRunner({ wasmURL = esbuildWasmURL }: RunnerOptions = {}): 
             return
           }
           const { script, sourceMap } = compiled
-          const removeSandbox = startSandbox({ script, requires }, sourceMap, listener)
-          const cutoff = setTimeout(() => {
-            // Silenced before "stopped" goes out, so nothing can follow it.
-            removeSandbox()
-            listener({ type: 'stopped' })
-          }, cutoffMs)
-          removeSandboxAndCutoff = () => {
+          let alive = false
+          let cutoff: ReturnType<typeof setTimeout> | undefined
+          // Ends the Run if the sandbox made below doesn't say it is alive in time.
+          const startLimit = setTimeout(() => {
+            removeSandboxAndTimers()
+            listener({ type: 'did not start' })
+          }, startLimitMs)
+          const removeSandbox = startSandbox(sandboxDocument, { script, requires }, sourceMap, (event) => {
+            if (event.type === 'started') {
+              // Only the first counts. A later one can only be from user code, which can reach
+              // its Run's port while it loads (O11), and it must not restart the cutoff.
+              if (alive) return
+              alive = true
+              clearTimeout(startLimit)
+              cutoff = setTimeout(() => {
+                // Silenced before "stopped" goes out, so nothing can follow it.
+                removeSandbox()
+                listener({ type: 'stopped' })
+              }, cutoffMs)
+            }
+            // After the cutoff is set, so a listener that discards on "started" clears it.
+            listener(event)
+          })
+          removeSandboxAndTimers = () => {
+            clearTimeout(startLimit)
             clearTimeout(cutoff)
             removeSandbox()
           }
-          // After the lines above, so a listener that discards on "started" removes this sandbox.
-          listener({ type: 'started' })
         })
 
       return { discard }
@@ -200,7 +246,7 @@ function compilerFailure(error: unknown): Compiled {
   return { errors: [{ file: null, position: null, text, missingExport: false }] }
 }
 
-const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
+const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
 
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
@@ -208,6 +254,7 @@ const SANDBOX_DOCUMENT = sandboxDocument(sandboxRuntimeSource)
  * function that removes the sandbox and silences it.
  */
 function startSandbox(
+  sandboxDocument: string,
   run: Omit<RunRequest, 'runId'>,
   sourceMap: string,
   listener: RunListener,
@@ -219,7 +266,7 @@ function startSandbox(
   // so it can't reach the page's document or storage.
   iframe.setAttribute('sandbox', 'allow-scripts')
   iframe.style.display = 'none'
-  iframe.srcdoc = SANDBOX_DOCUMENT
+  iframe.srcdoc = sandboxDocument
 
   // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
   // holds a window message until the sending script yields, so a log made just before a

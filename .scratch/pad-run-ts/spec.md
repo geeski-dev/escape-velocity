@@ -194,8 +194,9 @@ Eight tests, in this order. Nothing beyond JSU-1's Core is tested: return values
 ### Runner interface
 
 - **Prepare.** Starts the compiler on page load. Reports one of: preparing, ready, failed (with the error text).
-- **Run.** Takes the user's code, the problem's hidden test, its `requires`, its allowed imports, and a cutoff. Emits events to a listener. Returns a handle that discards the Run.
-- The **cutoff** is the point at which the runner removes a Run's sandbox. It is one named constant, 5,000 ms after the sandbox starts by default, and can be passed in.
+- **Run.** Takes the user's code, the problem's hidden test, its `requires`, its allowed imports, a cutoff and a start limit. Emits events to a listener. Returns a handle that discards the Run.
+- The **cutoff** is the point at which the runner removes a Run's sandbox. It is one named constant, 5,000 ms after the sandbox says it is alive ("started") by default, and can be passed in (ticket 21).
+- The **start limit** is how long the runner waits, from making a Run's sandbox, for it to say it is alive. It is one named constant, 10,000 ms by default, and can be passed in. If it is reached first, the runner removes the sandbox and the Run ends with "did not start" (ticket 21).
 - Starting a Run discards any earlier Run: its sandbox is removed and its events are ignored from then on.
 
 Events, in the order a normal Run emits them. The last column is the slice each one first appears in.
@@ -203,7 +204,8 @@ Events, in the order a normal Run emits them. The last column is the slice each 
 | Event | Carries | When | Slice |
 |---|---|---|---|
 | compile error | list of: file, line and column or none, text | Compilation failed. No sandbox is created. The Run ends. | 1b |
-| started | nothing | The sandbox exists and the cutoff is counting. | 1a |
+| did not start | nothing | The sandbox did not say it was alive within the start limit. It is removed, and the Run ends. Nothing else is emitted. | ticket 21 |
+| started | nothing | The sandbox is alive: it sends this as it takes the request, before any user code runs. The cutoff counts from it. Only the first is passed on (ticket 21). | 1a |
 | console | level, text, test name or none, error or none | The user's code logged. The error is present only when the call's one argument was an Error. | 1a |
 | load error | error | The user's file threw while loading. No tests run. | 1b |
 | loaded | nothing | The compiled script finished evaluating without throwing. In slices 1a and 1b that is the user's file alone; from slice 2a it includes the hidden test registering its tests. | 1a |
@@ -255,6 +257,9 @@ An **error** carries a name, a message and a list of frames. A frame is a file n
   - The sandbox binds the port's `postMessage` before any user code runs, so user code can't stop the sandbox's messages by replacing `MessagePort.prototype.postMessage`. That doesn't keep the port from user code: a file can read it from `window.event` while it loads (see "Known gaps").
   - The page accepts a message on the port only if it carries the current Run's identifier, so messages replayed from an earlier Run are ignored. It doesn't stop a file forging events for its own Run, because the file can read the identifier too.
 - The cutoff counts from the "started" event, on the page's real clock. When it is reached the page removes the iframe and emits "stopped".
+  - Since ticket 21 the sandbox sends "started" itself, as its runtime takes the request and before any user code runs, and the page starts the cutoff when it hears it. Before, the page emitted it when it made the iframe, so the time a sandbox took to start, measured at 0.01 s to 0.89 s, came out of the cutoff.
+  - The page passes on only the first "started" of a Run. A file can post another on its Run's port while it loads (see "Known gaps"); it is dropped and doesn't restart the cutoff.
+  - Until "started" comes, the start limit runs instead. If it is reached, the page removes the iframe and emits "did not start". Discarding the Run, or starting the next one, ends the wait silently.
 
 ### Inside a Run
 
@@ -291,6 +296,7 @@ Run control and status:
 | Tests done, or the file threw while loading; sandbox alive | "Run" | "Sandbox live: listening for late output" |
 | Stopped at the cutoff while the file was still loading (no "loaded" and no "load error") | "Run" | "Stopped after 5 s: your file did not finish loading" |
 | Stopped at the cutoff in any other case | "Run" | "Sandbox stopped after 5 s" |
+| The sandbox did not start within the start limit (ticket 21) | "Run" | "The sandbox did not start. Press Run to try again." |
 
 - In slices 1a and 1b there are no tests, so "loaded" moves the status straight to "Sandbox live". That is what lets those demos tell a normal Run from a stuck one.
 
@@ -303,6 +309,7 @@ Test output panel:
 | Compile error, every one of them a missing export | "Tests did not run: your file is missing an export the tests import. The console names it." The status stays "Did not compile". |
 | Load error | "Tests did not run: your file threw an error while loading." |
 | Stopped while the file was still loading | "Tests did not run: your file did not finish loading before the sandbox was stopped." |
+| The sandbox did not start (ticket 21) | "Tests did not run: the sandbox did not start." |
 | Plan arrived | A flat list in plan order with a summary, "N of M passed" |
 | Stopped mid-tests | The first test without a result is "timed out"; later ones are "not run" |
 

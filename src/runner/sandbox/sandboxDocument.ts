@@ -12,7 +12,7 @@ const NETWORK_POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-e
  * nothing. The policy's tag comes before the runtime's script: a policy covers
  * only what is parsed after it.
  */
-export function sandboxDocument(runtimeSource: string): string {
+export function buildSandboxDocument(runtimeSource: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${NETWORK_POLICY}"></head><body><script>${escapeInlineScript(runtimeSource)}</script></body></html>`
 }
 

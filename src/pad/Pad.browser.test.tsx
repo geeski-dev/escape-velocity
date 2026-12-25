@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
-import { DEFINE_GET_STUCK, frameAt, wait } from '../runner/testHelpers'
+import { DEFINE_GET_STUCK, frameAt, pollRun, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
   asShown,
@@ -17,6 +17,7 @@ import {
   fillEditor,
   mountedEditor,
   mountPad,
+  neverStartingRunner,
   padContainer,
   padReadyToRun,
   padWithCode,
@@ -156,8 +157,7 @@ describe("a failure message that holds text from the user's code", () => {
       press('Run')
 
       const { line, column } = frameAt(code, 'new Error')
-      await expect
-        .poll(testRows)
+      await pollRun(testRows)
         .toEqual(
           SHOWN_NAMES.map((name) => [
             name,
@@ -193,8 +193,7 @@ describe("a failure message that holds text from the user's code", () => {
 
     press('Run')
 
-    await expect
-      .poll(testRows)
+    await pollRun(testRows)
       .toEqual([['labels the power', 'failed', expect.stringContaining(value)]])
     // The whole line is the runner's own text for the failure, which is chai's.
     expect(testRows()[0][2]).toBe(reported[0])
@@ -223,7 +222,7 @@ describe('a Run', () => {
     expect(status().element()).toHaveTextContent('Running…')
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-    await expect.poll(consoleLines).toEqual(['hello from the pad', 'and later'])
+    await pollRun(consoleLines).toEqual(['hello from the pad', 'and later'])
   })
 
   it('reads "Running…" while a test runs, after the file has loaded', async () => {
@@ -250,8 +249,7 @@ describe('a Run', () => {
     `)
 
     press('Run')
-    await expect
-      .poll(consoleLines)
+    await pollRun(consoleLines)
       .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debug line'])
 
     const colours = consoleEntries().map((entry) => getComputedStyle(entry).color)
@@ -261,8 +259,8 @@ describe('a Run', () => {
   it('clears the results and the console at once when Run is pressed, and discards the earlier Run', async () => {
     await padWithCode(`${referenceSolution}\nsetInterval(() => console.log('tick'), 5)`)
     press('Run')
-    await expect.poll(consoleLines).toContain('tick')
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(consoleLines).toContain('tick')
+    await pollRun(testRows).toEqual(ALL_PASSED)
 
     await fillEditor(
       `${referenceSolution}\nsetTimeout(() => console.log('second Run'), 40)`,
@@ -273,13 +271,13 @@ describe('a Run', () => {
     // Nothing but the panel's title.
     expect(testOutputPanel().element().textContent).toBe('Test output')
 
-    await expect.poll(consoleLines).toEqual(['second Run'])
+    await pollRun(consoleLines).toEqual(['second Run'])
   })
 
   it('removes its sandbox when the pad goes away', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['here'])
+    await pollRun(consoleLines).toEqual(['here'])
     expect(document.querySelectorAll('iframe')).toHaveLength(1)
 
     unmountPad()
@@ -334,7 +332,7 @@ describe('the Run shortcut', () => {
 
     await userEvent.keyboard(keys)
 
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
   })
 
   it('starts one Run when the keys are held down on a focused Run button', async () => {
@@ -351,7 +349,7 @@ describe('the Run shortcut', () => {
 
     await userEvent.keyboard('{Control>}{Enter>3/}{/Control}')
 
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
     expect(runs).toBe(1)
   })
 
@@ -381,7 +379,7 @@ describe('type errors in the editor', () => {
       .poll(() => document.querySelectorAll('.squiggly-error').length, { timeout: 5000 })
       .toBe(1)
     press('Run')
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
   })
 })
 
@@ -413,7 +411,7 @@ describe('JSU-1 in the pad', () => {
 
     press('Run')
 
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
     expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
   })
 })
@@ -430,7 +428,7 @@ describe('the test output panel', () => {
 
     press('Run')
 
-    await expect.poll(testRows).toEqual(SHOWN_NAMES.map((name) => [name]))
+    await pollRun(testRows).toEqual(SHOWN_NAMES.map((name) => [name]))
   })
 
   it('labels the test the cutoff stopped "timed out" and the later ones "not run"', async () => {
@@ -439,8 +437,7 @@ describe('the test output panel', () => {
     press('Run')
 
     const [first, ...rest] = SHOWN_NAMES
-    await expect
-      .poll(testRows)
+    await pollRun(testRows)
       .toEqual([[first, 'timed out'], ...rest.map((name) => [name, 'not run'])])
   })
 
@@ -457,7 +454,7 @@ describe('the test output panel', () => {
     // The detail is chai's own text; see runner.hiddenTests.browser.test.ts.
     const message = 'fired before wait ms had passed since the last call'
     const detail = 'expected 3 to equal +0'
-    await expect.poll(testRows).toContainEqual([SHOWN_NAMES[0], 'failed', message, detail])
+    await pollRun(testRows).toContainEqual([SHOWN_NAMES[0], 'failed', message, detail])
     const colourOf = (text: string) =>
       getComputedStyle(testOutputLine(text).first().element()).color
     expect(colourOf(message)).toBe(themeColour('text-text'))
@@ -475,8 +472,7 @@ describe('the test output panel', () => {
     press('Run')
 
     const { line, column } = frameAt(code, 'new TypeError')
-    await expect
-      .poll(testRows)
+    await pollRun(testRows)
       .toEqual(
         SHOWN_NAMES.map((name) => [
           name,
@@ -515,7 +511,7 @@ describe('logs made during a test', () => {
 
     press('Run')
 
-    await expect.poll(testRows).toHaveLength(SHOWN_NAMES.length)
+    await pollRun(testRows).toHaveLength(SHOWN_NAMES.length)
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     const groups = consoleGroups().map(({ heading, entries }) => [
       heading,
@@ -536,12 +532,11 @@ describe('an error that nothing catches', () => {
     press('Run')
 
     const { line, column } = frameAt(code, 'new TypeError')
-    await expect
-      .poll(consoleLines)
+    await pollRun(consoleLines)
       .toEqual([`TypeError: from a timer\nsolution.ts:${line}:${column}`])
     expect(consoleGroups()[0].heading).toBeNull()
     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
   })
 })
 
@@ -552,7 +547,7 @@ describe('a syntax error', () => {
     press('Run')
 
     // The text after the position is esbuild's own; see runner.browser.test.ts.
-    await expect.poll(consoleLines).toEqual(['solution.ts:2:16: Unexpected "="'])
+    await pollRun(consoleLines).toEqual(['solution.ts:2:16: Unexpected "="'])
     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
     expect(status().element().textContent).toBe('Did not compile')
     expect(
@@ -567,7 +562,7 @@ describe('a file without the export the hidden test imports', () => {
 
     press('Run')
 
-    await expect.poll(consoleLines).toEqual(['solution.ts: No export named debounce.'])
+    await pollRun(consoleLines).toEqual(['solution.ts: No export named debounce.'])
     expect(status().element().textContent).toBe('Did not compile')
     const line =
       'Tests did not run: your file is missing an export the tests import. The console names it.'
@@ -583,8 +578,7 @@ describe('a file that throws while loading', () => {
     press('Run')
 
     const { line, column } = frameAt(code, 'new TypeError')
-    await expect
-      .poll(consoleLines)
+    await pollRun(consoleLines)
       .toEqual(['before the throw', `TypeError: x is broken\nsolution.ts:${line}:${column}`])
     expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColour('text-fail'))
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
@@ -606,7 +600,7 @@ describe('a file that throws while loading', () => {
 
     const frame = marker && frameAt(code, marker)
     const frames = frame ? `\nsolution.ts:${frame.line}:${frame.column}` : ''
-    await expect.poll(consoleLines).toEqual([text + frames])
+    await pollRun(consoleLines).toEqual([text + frames])
   })
 })
 
@@ -658,12 +652,24 @@ describe('the cutoff', () => {
   })
 })
 
+describe('a sandbox that does not start', () => {
+  it('says the sandbox did not start, not that the file did not finish loading', async () => {
+    await padWithCode(referenceSolution, neverStartingRunner)
+
+    press('Run')
+
+    await expect.element(status()).toHaveTextContent('The sandbox did not start. Press Run to try again.')
+    expect(testOutputLine('Tests did not run: the sandbox did not start.').element()).toBeVisible()
+    expect(document.querySelectorAll('iframe')).toHaveLength(0)
+  })
+})
+
 describe('the Clear button', () => {
   it('empties the console and leaves the test output panel alone', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('one'); console.log('two')`)
     press('Run')
-    await expect.poll(consoleLines).toEqual(['one', 'two'])
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(consoleLines).toEqual(['one', 'two'])
+    await pollRun(testRows).toEqual(ALL_PASSED)
 
     press('Clear')
 

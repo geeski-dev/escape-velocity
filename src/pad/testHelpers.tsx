@@ -6,10 +6,20 @@ import { page, type Locator } from 'vitest/browser'
 import '../theme.css'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
+import { NEVER_ALIVE_DOCUMENT, SHORT_START_LIMIT_MS, TEST_START_LIMIT_MS } from '../runner/testHelpers'
 import { monaco } from './monaco'
 import { Pad } from './Pad'
 
-export const runner = createRunner()
+const appRunner = createRunner()
+
+/**
+ * The app's runner under the tests' start limit, which the pad never sets. `pollRun`'s
+ * wait is built from that limit, so a Run a test waits on has ended before the wait does.
+ */
+export const runner: Runner = {
+  prepare: () => appRunner.prepare(),
+  run: (input, listener) => appRunner.run({ ...input, startLimitMs: TEST_START_LIMIT_MS }, listener),
+}
 
 /**
  * The same runner with a short cutoff, so a test sees a Run through to its stop
@@ -18,6 +28,17 @@ export const runner = createRunner()
 export const quickRunner: Runner = {
   prepare: () => runner.prepare(),
   run: (input, listener) => runner.run({ ...input, cutoffMs: 500 }, listener),
+}
+
+const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
+
+/**
+ * A runner whose sandbox never comes alive, with a short start limit, so a test
+ * sees a Run end as "did not start" without waiting the app's 10 seconds.
+ */
+export const neverStartingRunner: Runner = {
+  prepare: () => neverAlive.prepare(),
+  run: (input, listener) => neverAlive.run({ ...input, startLimitMs: SHORT_START_LIMIT_MS }, listener),
 }
 
 /** Text as the pad shows it: its code and bold spans without their marks. */

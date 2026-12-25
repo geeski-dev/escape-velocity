@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { pollRun } from '../runner/testHelpers'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
   ALL_PASSED,
@@ -215,7 +216,7 @@ describe('in the narrow layout', () => {
 
       press('Run')
 
-      await expect.poll(testRows).toEqual(ALL_PASSED)
+      await pollRun(testRows).toEqual(ALL_PASSED)
       // Its title, its Clear button and the entries it hides.
       expect(consolePanel().element().textContent).toBe('ConsoleClearall finea warning')
     })
@@ -248,8 +249,8 @@ describe('in the narrow layout', () => {
       }
     }
     press('Run')
-    await expect.poll(consoleLines).toEqual(['typed before any collapse'])
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(consoleLines).toEqual(['typed before any collapse'])
+    await pollRun(testRows).toEqual(ALL_PASSED)
   })
 })
 

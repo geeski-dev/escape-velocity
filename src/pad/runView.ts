@@ -14,6 +14,7 @@ export type RunStatus =
   | 'live'
   | 'stopped'
   | 'stoppedWhileLoading'
+  | 'didNotStart'
 
 export interface ConsoleEntry {
   level: ConsoleLevel
@@ -136,6 +137,9 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
       return { ...view, status: 'stopped', testOutput: withRows(view.testOutput, labelUnfinished) }
     case 'started':
       return view
+    case 'did not start':
+      // Not the user's file: its sandbox never came up, so none of it ran.
+      return { ...view, status: 'didNotStart', testOutput: didNotRun('the sandbox did not start.') }
   }
 }
 

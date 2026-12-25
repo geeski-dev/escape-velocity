@@ -16,6 +16,7 @@ const LOADED: RunEvent = { type: 'loaded' }
 const PLAN: RunEvent = { type: 'plan', tests: ['adds'] }
 const TESTS_DONE: RunEvent = { type: 'tests done' }
 const STOPPED: RunEvent = { type: 'stopped' }
+const DID_NOT_START: RunEvent = { type: 'did not start' }
 const LOAD_ERROR: RunEvent = {
   type: 'load error',
   error: { name: 'TypeError', message: 'x is broken', frames: [] },
@@ -82,6 +83,7 @@ describe('the status', () => {
     ['stopped', 'the cutoff comes during the tests', [STARTED, LOADED, PLAN, STOPPED]],
     ['stopped', 'the cutoff comes after the tests', [STARTED, LOADED, PLAN, TESTS_DONE, STOPPED]],
     ['stopped', 'the cutoff comes after a load error', [STARTED, LOAD_ERROR, STOPPED]],
+    ['didNotStart', 'the sandbox did not start', [DID_NOT_START]],
   ])('is "%s" once %s', (status, _, events) => {
     expect(viewAfter(...events).status).toBe(status)
   })
@@ -198,6 +200,7 @@ describe('the test output panel', () => {
       'Tests did not run: your file did not finish loading before the sandbox was stopped.',
       [STARTED, STOPPED],
     ],
+    ['the sandbox did not start', 'Tests did not run: the sandbox did not start.', [DID_NOT_START]],
   ])('says why the tests did not run when %s, with the summary "Did not run"', (_, text, events) => {
     expect(testOutputAfter(...events)).toEqual(message(text, 'Did not run'))
   })

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createRunner, type RunEvent } from '../../runner/runner'
-import { trackRuns } from '../../runner/testHelpers'
+import { pollRun, trackRuns } from '../../runner/testHelpers'
 import { toRunProblem } from '../problem'
 import { jsu1 } from './problem'
 import referenceSolution from './solution.ts?raw'
@@ -77,8 +77,7 @@ describe("JSU-1's hidden tests, through the runner", () => {
   ])('do not run for a file that %s: the compile error names `debounce`', async (_, code) => {
     const { events } = start(code, problem)
 
-    await expect
-      .poll(() => events)
+    await pollRun(() => events)
       .toEqual([
         {
           type: 'compile error',

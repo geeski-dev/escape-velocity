@@ -1,26 +1,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
 import { createRunner, type Frame, type RunEvent } from './runner'
-import { DEFINE_GET_STUCK, frameAt, log, logged, NO_TESTS, TESTS_DONE, trackRuns, wait } from './testHelpers'
+import {
+  DEFINE_GET_STUCK,
+  frameAt,
+  LOADED,
+  log,
+  logged,
+  NO_TESTS,
+  NO_TESTS_RAN,
+  pollRun,
+  sandboxes,
+  STOPPED,
+  TEST_START_LIMIT_MS,
+  TESTS_DONE,
+  trackRuns,
+  wait,
+} from './testHelpers'
 
 const runner = createRunner()
 
 // Every Run here is of the problem with no tests, unless a test says otherwise.
 const { start, runToTestsDone, keep, discardRuns } = trackRuns(runner)
 
-const LOADED: RunEvent = { type: 'loaded' }
-
-/** What follows "loaded" when the problem has no tests. */
-const NO_TESTS_RAN: RunEvent[] = [{ type: 'plan', tests: [] }, { type: 'tests done' }]
-
-const STOPPED: RunEvent = { type: 'stopped' }
-
 const loadError = (name: string, message: string, frames: Frame[] = []): RunEvent => ({
   type: 'load error',
   error: { name, message, frames },
 })
-
-const sandboxes = () => document.querySelectorAll('iframe')
 
 /** Whether the page itself, outside any sandbox, can load an image. */
 function imageLoads(url: string) {
@@ -113,7 +119,7 @@ describe('a Run', () => {
       console.log(double(21))
     `)
 
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
     expect(events).toContainEqual(log('42'))
   })
 
@@ -127,7 +133,7 @@ describe('a Run', () => {
       console.log([1, 2, 3, 4, 5, 6, 7])
     `)
 
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
     expect(events).toContainEqual(log('point 3 { x: 1, y: [ 2, null ] } undefined'))
     expect(events).toContainEqual(log('[\n  1, 2, 3, 4,\n  5, 6, 7\n]'))
   })
@@ -136,7 +142,7 @@ describe('a Run', () => {
     const { events } = start(`setTimeout(() => console.log('late'), 30)`)
 
     const late = log('late')
-    await expect.poll(() => events).toContainEqual(late)
+    await pollRun(() => events).toContainEqual(late)
     expect(events).toEqual([{ type: 'started' }, { type: 'loaded' }, ...NO_TESTS_RAN, late])
   })
 })
@@ -158,7 +164,7 @@ describe('the console cap', () => {
       setTimeout(() => console.log('late'), 20)
     `)
 
-    await expect.poll(() => events).toContainEqual(TESTS_DONE)
+    await pollRun(() => events).toContainEqual(TESTS_DONE)
     await wait(60)
 
     expect(consoleAndCap(events)).toEqual([...countedLogs(1_000), OUTPUT_CAPPED])
@@ -218,7 +224,7 @@ describe('an Error in a console call', () => {
     const code = `console.error(new TypeError('x is broken'))`
     const { events } = start(code)
 
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
     expect(events).toContainEqual({
       type: 'console',
       level: 'error',
@@ -235,7 +241,7 @@ describe('an Error in a console call', () => {
       console.log('failed', new TypeError('x is broken'))
     `)
 
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
     expect(events.filter((event) => event.type === 'console')).toEqual([
       log('{ err: [TypeError: x is broken] }'),
       log('failed [TypeError: x is broken]'),
@@ -251,7 +257,7 @@ describe('an Error in a console call', () => {
       console.log(stackBefore.includes('\\n    at '), error.stack === stackBefore)
     `)
 
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
     expect(events).toContainEqual(log('true true'))
   })
 })
@@ -260,7 +266,7 @@ describe('a syntax error', () => {
   it('gives a "compile error" with file, line and column, and no sandbox', async () => {
     const { events } = start('const ok = 1\nconst broken = = 2\n')
 
-    await expect.poll(() => events).not.toHaveLength(0)
+    await pollRun(() => events).not.toHaveLength(0)
     await wait(40)
 
     // The text is esbuild's own, as esbuild-wasm 0.28.2 gives it for this code.
@@ -283,7 +289,7 @@ describe('a syntax error', () => {
   it('counts the column in characters, as an editor does, not in bytes', async () => {
     const { events } = start(`const ok = 1\nconst s = 'é→😀'; const broken = = 2\n`)
 
-    await expect.poll(() => events).not.toHaveLength(0)
+    await pollRun(() => events).not.toHaveLength(0)
 
     // The second "=" is the 34th character of its line (the emoji counts as two) and its 39th byte.
     expect(events).toEqual([
@@ -311,7 +317,7 @@ describe('a file that throws while loading', () => {
     const { events } = start(code)
     const expected = loadError('TypeError', 'x is broken', [frameAt(code, 'new TypeError')])
 
-    await expect.poll(() => events).toContainEqual(expected)
+    await pollRun(() => events).toContainEqual(expected)
     await wait(40)
 
     expect(events).toEqual([{ type: 'started' }, log('before the throw'), expected])
@@ -320,7 +326,7 @@ describe('a file that throws while loading', () => {
   it('reports a thrown value that is not an error by its text, with no name', async () => {
     const { events } = start(`throw 'only a string'`)
 
-    await expect.poll(() => events).toContainEqual(loadError('', 'only a string'))
+    await pollRun(() => events).toContainEqual(loadError('', 'only a string'))
   })
 
   it('still reports an error whose message is not a string', async () => {
@@ -330,8 +336,7 @@ describe('a file that throws while loading', () => {
     const { events } = start(code)
 
     // The message is an object with no prototype. The text is the local Node 24.15's for one.
-    await expect
-      .poll(() => events)
+    await pollRun(() => events)
       .toContainEqual(
         loadError('Error', '[Object: null prototype] {}', [frameAt(code, 'new Error')]),
       )
@@ -341,7 +346,7 @@ describe('a file that throws while loading', () => {
 describe('the sandbox', () => {
   it('is one invisible iframe that allows scripts and nothing else', async () => {
     const { events } = start(`console.log('running')`)
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
 
     expect(sandboxes()).toHaveLength(1)
     expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts')
@@ -350,17 +355,17 @@ describe('the sandbox', () => {
 
   it('is fresh for every Run', async () => {
     const first = start(`Object.assign(globalThis, { leftover: 'from the first Run' })`)
-    await expect.poll(() => first.events).toContainEqual(LOADED)
+    await pollRun(() => first.events).toContainEqual(LOADED)
 
     const second = start(`console.log(typeof (globalThis as { leftover?: string }).leftover)`)
-    await expect.poll(() => second.events).toContainEqual(LOADED)
+    await pollRun(() => second.events).toContainEqual(LOADED)
 
     expect(second.events).toContainEqual(log('undefined'))
   })
 
   it('fetches nothing', async () => {
     const { events } = start(`console.log(performance.getEntriesByType('resource').length)`)
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
 
     expect(events).toContainEqual(log('0'))
   })
@@ -401,7 +406,7 @@ describe('the network policy', () => {
 
   it("is a meta tag in the sandbox's document, ahead of the runtime's script", async () => {
     const { events } = start('')
-    await expect.poll(() => events).toContainEqual(LOADED)
+    await pollRun(() => events).toContainEqual(LOADED)
 
     const parsed = new DOMParser().parseFromString(sandboxes()[0].srcdoc, 'text/html')
     // In document order, so with no policy tag the script comes first and has no content.
@@ -435,8 +440,7 @@ describe('the network policy', () => {
     `)
 
     // "connect-src" is the directive that covers fetch; the policy's "default-src" stands in for it.
-    await expect
-      .poll(() => consoleEvents(events))
+    await pollRun(() => consoleEvents(events))
       .toEqual([log('fetch rejected with TypeError, refused by connect-src')])
   })
 
@@ -453,7 +457,7 @@ describe('the network policy', () => {
       image.src = ${JSON.stringify(pixelURL)}
     `)
 
-    await expect.poll(() => consoleEvents(events)).toEqual([log('image failed')])
+    await pollRun(() => consoleEvents(events)).toEqual([log('image failed')])
   })
 })
 
@@ -462,7 +466,7 @@ describe('the cutoff', () => {
     // Long enough for the sandbox to load its document and the file first.
     const { events } = start(`console.log('running')`, NO_TESTS, 500)
 
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(STOPPED)
 
     expect(events).toEqual([{ type: 'started' }, log('running'), LOADED, ...NO_TESTS_RAN, STOPPED])
     expect(sandboxes()).toHaveLength(0)
@@ -470,8 +474,8 @@ describe('the cutoff', () => {
 
   it('is the last thing a Run emits', async () => {
     const { events } = start(`setInterval(() => console.log('tick'), 5)`, NO_TESTS, 500)
-    await expect.poll(() => events).toContainEqual(log('tick'))
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(log('tick'))
+    await pollRun(() => events).toContainEqual(STOPPED)
 
     const heard = events.length
     await wait(40)
@@ -487,10 +491,46 @@ describe('the cutoff', () => {
     })
     keep(handle)
 
-    await expect.poll(() => heardAt.stopped).toBeDefined()
+    await pollRun(() => heardAt.stopped).toBeDefined()
 
     // A timer can fire a fraction of a millisecond early by the page's clock.
     expect(heardAt.stopped! - heardAt.started!).toBeGreaterThanOrEqual(149)
+  })
+
+  // A file can reach its Run's port while it loads (spec, "Known gaps"), so it can post "started".
+  it('counts from the first "started" only: a file that posts another does not restart it', async () => {
+    // The second "started" goes out halfway through the cutoff. Kept, it would stop the Run at
+    // 1,500 ms or later; dropped, at 1,000 ms. The bound of 1,400 ms leaves 400 ms for a busy
+    // machine and 100 ms for the two messages to be delivered at different speeds.
+    const heard: { event: RunEvent; at: number }[] = []
+    const postsStartedAgain = `
+      const { runId } = window.event.data
+      const [port] = window.event.ports
+      setTimeout(() => {
+        port.postMessage({ runId, event: { type: 'started' } })
+        console.log('posted again')
+      }, 500)
+    `
+    const input = {
+      code: postsStartedAgain,
+      ...NO_TESTS,
+      cutoffMs: 1_000,
+      startLimitMs: TEST_START_LIMIT_MS,
+    }
+    keep(runner.run(input, (event) => heard.push({ event, at: performance.now() })))
+
+    await pollRun(() => heard.map(({ event }) => event)).toContainEqual(STOPPED)
+    // Long enough for a second "stopped" from a cutoff that had restarted.
+    await wait(600)
+
+    const at = (type: RunEvent['type']) => heard.filter(({ event }) => event.type === type).map(({ at }) => at)
+    // The log follows the second "started" on the port, so this shows it arrived before the stop.
+    expect(heard.map(({ event }) => event)).toContainEqual(log('posted again'))
+    expect(at('started')).toHaveLength(1)
+    expect(at('stopped')).toHaveLength(1)
+    // A timer can fire a fraction of a millisecond early by the page's clock.
+    expect(at('stopped')[0]! - at('started')[0]!).toBeGreaterThanOrEqual(999)
+    expect(at('stopped')[0]! - at('started')[0]!).toBeLessThan(1_400)
   })
 
   it('comes 5,000 ms after "started" unless another is passed in', async () => {
@@ -519,12 +559,12 @@ describe('a file stuck in an infinite loop', () => {
 
   it('is stopped at the cutoff with no "loaded", and the page stays responsive', async () => {
     const { events } = start(stuck, NO_TESTS, 300)
-    await expect.poll(() => events).toContainEqual({ type: 'started' })
+    await pollRun(() => events).toContainEqual({ type: 'started' })
 
     // A frozen page would run none of these while the sandbox spins.
     let pageTicks = 0
     const ticking = setInterval(() => pageTicks++, 10)
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(STOPPED)
     clearInterval(ticking)
 
     expect(events).toEqual([{ type: 'started' }, STOPPED])
@@ -536,10 +576,10 @@ describe('a file stuck in an infinite loop', () => {
     // Endless, unlike the others: nothing here cuts it off, and it must still be stuck when
     // the second Run is done.
     const first = start(`console.log('about to get stuck'); while (true) {}`)
-    await expect.poll(() => first.events).toContainEqual(log('about to get stuck'))
+    await pollRun(() => first.events).toContainEqual(log('about to get stuck'))
 
     const second = start(`console.log('running again')`)
-    await expect.poll(() => second.events).toContainEqual(TESTS_DONE)
+    await pollRun(() => second.events).toContainEqual(TESTS_DONE)
 
     expect(first.events).toEqual([{ type: 'started' }, log('about to get stuck')])
     expect(second.events).toEqual([
@@ -554,7 +594,7 @@ describe('a file stuck in an infinite loop', () => {
   it('still reports a log made just before the loop', async () => {
     const { events } = start(`${DEFINE_GET_STUCK}\nconsole.log('before'); getStuck()`, NO_TESTS, 300)
 
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(STOPPED)
 
     expect(events).toEqual([{ type: 'started' }, log('before'), STOPPED])
   })
@@ -567,7 +607,7 @@ describe('a microtask that never ends', () => {
   it('does not take "loaded" with it', async () => {
     const { events } = start(stuckMicrotask, NO_TESTS, 300)
 
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(STOPPED)
 
     expect(events).toEqual([{ type: 'started' }, LOADED, { type: 'plan', tests: [] }, STOPPED])
   })
@@ -576,7 +616,7 @@ describe('a microtask that never ends', () => {
     const code = `${stuckMicrotask}\nthrow new Error('x')`
     const { events } = start(code, NO_TESTS, 300)
 
-    await expect.poll(() => events).toContainEqual(STOPPED)
+    await pollRun(() => events).toContainEqual(STOPPED)
 
     expect(events).toEqual([
       { type: 'started' },
@@ -591,11 +631,11 @@ describe('discarding a Run', () => {
 
   it('happens when the next Run starts: the earlier sandbox is removed and silenced', async () => {
     const first = start(ticking)
-    await expect.poll(() => first.events).toContainEqual(log('tick'))
+    await pollRun(() => first.events).toContainEqual(log('tick'))
 
     const second = start(`setTimeout(() => console.log('much later'), 40)`)
     const heardByFirst = first.events.length
-    await expect.poll(() => second.events).toContainEqual(log('much later'))
+    await pollRun(() => second.events).toContainEqual(log('much later'))
 
     expect(first.events).toHaveLength(heardByFirst)
     expect(sandboxes()).toHaveLength(1)
@@ -603,7 +643,7 @@ describe('discarding a Run', () => {
 
   it('happens through its handle: the sandbox is removed and silenced', async () => {
     const { events, handle } = start(ticking)
-    await expect.poll(() => events).toContainEqual(log('tick'))
+    await pollRun(() => events).toContainEqual(log('tick'))
 
     handle.discard()
     const heard = events.length
@@ -624,7 +664,7 @@ describe('discarding a Run', () => {
       },
     )
     keep(handle)
-    await expect.poll(() => events).toContainEqual(log('burst'))
+    await pollRun(() => events).toContainEqual(log('burst'))
     await wait(40)
 
     expect(events).toEqual([{ type: 'started' }, log('burst')])
@@ -637,7 +677,7 @@ describe('discarding a Run', () => {
       if (event.type === 'started') handle.discard()
     })
     keep(handle)
-    await expect.poll(() => events).toContainEqual({ type: 'started' })
+    await pollRun(() => events).toContainEqual({ type: 'started' })
 
     expect(sandboxes()).toHaveLength(0)
   })
@@ -648,7 +688,7 @@ describe('discarding a Run', () => {
 
     // The first Run asked for the compiler first, so it has compiled by the time this one loads.
     const second = start(`console.log('second')`)
-    await expect.poll(() => second.events).toContainEqual(LOADED)
+    await pollRun(() => second.events).toContainEqual(LOADED)
 
     expect(first.events).toEqual([])
     expect(sandboxes()).toHaveLength(1)
@@ -673,7 +713,7 @@ describe('messages to the page', () => {
   it("can't come from another Run's sandbox, even with that Run's identifier", async () => {
     const recording = recordSandboxMessages()
     const first = start(`console.log('from the first Run')`)
-    await expect.poll(() => first.events).toContainEqual(TESTS_DONE)
+    await pollRun(() => first.events).toContainEqual(TESTS_DONE)
     recording.stop()
     expect(recording.payloads).not.toHaveLength(0)
     const heardByFirst = [...first.events]
@@ -690,7 +730,7 @@ describe('messages to the page', () => {
       }
       console.log('from the second Run')
     `)
-    await expect.poll(() => second.events).toContainEqual(TESTS_DONE)
+    await pollRun(() => second.events).toContainEqual(TESTS_DONE)
     await pageMessagesDelivered()
 
     expect(first.events).toEqual(heardByFirst)

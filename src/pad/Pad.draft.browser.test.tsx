@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { pollRun } from '../runner/testHelpers'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import {
@@ -54,7 +55,7 @@ describe('the smoke test', () => {
     expect(testRows()).toEqual([])
     expect(consoleLines()).toEqual([])
     press('Run')
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
     expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
     expect(consoleLines()).toEqual(['from the draft'])
   })
@@ -193,7 +194,7 @@ describe('storage that fails', () => {
     await fillEditor(`${referenceSolution}\nconsole.log('still runs')`)
     expect(notice().element().textContent).toBe(NOTICE)
     press('Run')
-    await expect.poll(testRows).toEqual(ALL_PASSED)
+    await pollRun(testRows).toEqual(ALL_PASSED)
     expect(consoleLines()).toEqual(['still runs'])
   })
 
