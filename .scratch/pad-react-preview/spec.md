@@ -472,10 +472,11 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   2. sets the test sandbox's iframe to `display: none`, so nothing in it can be focused;
   3. from then on, gives focus straight back to the element that had it if the iframe still takes it, which
      only `window.focus()` can do.
-  - Run on Dec 26 2026 (Chromium 161), on a sandbox that had held focus and on one that hadn't: with step 2,
-    a late `focus()`, a dialog's `showModal()`, a label's click and `autofocus` all left the page's focus
-    alone; `window.focus()` still took it, and step 3 returned it. `inert` and `visibility: hidden` on the
-    iframe stopped none of them.
+  - Run on Dec 26 2026 (Chromium 161), on a sandbox that had held focus and on one that hadn't. With no lock,
+    a late `focus()`, a dialog's `showModal()`, a label's click and `window.focus()` each took focus. Step 2
+    alone stopped all but `window.focus()`; steps 2 and 3 together stopped all four, and typing kept reaching
+    the page. `inert` or `visibility: hidden` on the iframe stopped none of them. A late `autofocus` took no
+    focus even with no lock.
   - Late timers, console output and uncaught errors still arrive. Animation frames, layout and observers stop
     in the test sandbox at that point, in a Debug Run too; the preview still has them.
   - A `ts` problem's test sandbox can never take focus, so nothing changes for it.
