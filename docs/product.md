@@ -81,10 +81,12 @@ Each numbered feature is one pass through the harness. Later phases are lists fo
 | # | Feature | What the user can do when it lands | Seeds | Runner capabilities |
 |---|---|---|---|---|
 | 1 | `pad-run-ts` | Open a problem, write TypeScript in the editor, press Run, read console output and per-test results. | JSU-1 | `clock` |
-| 2 | `pad-react-preview` | Solve React/TSX problems with a live preview pane, styled with CSS or Tailwind. | STATE-1, SCHEMA-1 | `rtl`, `user-event`, `rng`, `typecheck` |
-| 3 | `pad-mock-api` | Solve problems that call an API and problems with several files, some read-only. | APP-1, API-1, DBG-1 | `mock`, `req-log`, `multi-file` |
+| 2 | `pad-react-preview` | Solve React/TSX problems with a live preview pane, styled with CSS files or Tailwind, in a problem with several editable files (Dec 26). | STATE-1, SCHEMA-1 | `rtl`, `user-event`, `rng`, `typecheck`, the editable part of `multi-file` |
+| 3 | `pad-mock-api` | Solve problems that call an API, and problems with read-only files. | APP-1, API-1, DBG-1 | `mock`, `req-log`, the rest of `multi-file` (read-only files and the hidden-test hash check) |
 
-v0 has no server and no database; both arrive in v1 with `attempt-log`. The one thing v0 keeps is the user's draft code, which lives in the browser (`localStorage`, keyed by problem id) so a reload doesn't lose it.
+**Multi-file moved forward in part (Dec 26).** Several editable files per problem, editor tabs and CSS files land in feature 2, so a problem's file format is final before React problems are written. Read-only files and the check that protects hidden tests stay in feature 3.
+
+v0 has no server and no database; both arrive in v1 with `attempt-log`. The one thing v0 keeps is the user's draft code, which lives in the browser (`localStorage`, one key per file of each problem, from feature 2) so a reload doesn't lose it.
 
 ### v1 features
 
@@ -204,8 +206,8 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 | When | Capabilities | Needed by |
 |---|---|---|
 | v0, feature 1 | `clock` | JSU-1 |
-| v0, feature 2 | `rtl`, `user-event`, `rng`, `typecheck` | STATE-1, SCHEMA-1 |
-| v0, feature 3 | `mock`, `req-log`, `multi-file` | APP-1, API-1, DBG-1 |
+| v0, feature 2 | `rtl`, `user-event`, `rng`, `typecheck`, editable `multi-file` (Dec 26) | STATE-1, SCHEMA-1 |
+| v0, feature 3 | `mock`, `req-log`, read-only `multi-file` and the hidden-test hash check | APP-1, API-1, DBG-1 |
 | With their problems | `url-shim` (UI-2) · `storage-shim` (HOOK-1) · `helpers` (RT-1) · `mutants` (TEST-1, TEST-2) · `fixture` (DOM-1, DOM-2, GAME-2) | Draft problems |
 | Later | `sql` | SQL-1, SQL-2 |
 
@@ -295,7 +297,7 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 - Only Chromium was checked.
 
 **Still left for grilling:**
-- How Tailwind is loaded into the preview. The spike researched it but didn't try it.
+- ~~How Tailwind is loaded into the preview.~~ Settled Dec 26 in the `pad-react-preview` grill: the installed `tailwindcss` compiles the CSS in the page before the sandboxes start, and the same CSS goes to tests and preview. See `.scratch/pad-react-preview/spec.md` once written.
 - ~~How problems are stored on disk.~~ Settled Dec 19 in the `pad-run-ts` grill: a folder per problem with real files and a TypeScript manifest. See `.scratch/pad-run-ts/spec.md`.
 - ~~How the runner itself is tested.~~ Settled Dec 19 in the same grill: Vitest with a Node project and a headless-Chromium project.
 - v1: the SQLite driver (a native build needs `pnpm approve-builds`), and how `pnpm dev` runs frontend and API together.
