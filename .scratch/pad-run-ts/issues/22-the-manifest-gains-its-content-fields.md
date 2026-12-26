@@ -52,6 +52,9 @@ This ticket is not in the spec. `docs/product.md` says the pool and building-blo
 - **A codename per problem (Grant, Dec 25).** Whether a set shares one name, with its parts labelled A to E, waits for the `modes-timer` grill (feature 5), where sets are modelled. A codename per problem works with either answer.
 - **JSU-1's values (Grant, Dec 25):** as in the criteria. Family "JS utility" is the bank's round family in its coverage check; shape `F7` is from its bank entry; the time box is its Target. JSU-1 was built before the pools existed, so these describe it rather than place it in a session.
 
+- **JSU-1's bank entry (Grant, Dec 26), after code review.** D2 applies to the shape: the manifest now carries JSU-1's Shape, so "Shape F7" is cut from its entry in `docs/question-bank.md`, and the field table's `shape` row says where a Shape lives for built and unbuilt problems. This overrides the criterion that the JSU-1 entry is unchanged.
+- **Codename swaps (Grant, Dec 26), after code review,** before any problem holds a name, keeping their positions: "Io" becomes "Vesta" (it reads as I/O), "Miranda" becomes "Lyra" and "Triton" becomes "Ceres" (easy to mix up with Mira and Titan).
+
 **Open questions:** none.
 
 **Notes:**
