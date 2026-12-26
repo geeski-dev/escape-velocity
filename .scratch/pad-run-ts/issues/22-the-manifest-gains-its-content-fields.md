@@ -54,6 +54,8 @@ This ticket is not in the spec. `docs/product.md` says the pool and building-blo
 
 - **JSU-1's bank entry (Grant, Dec 26), after code review.** D2 applies to the shape: the manifest now carries JSU-1's Shape, so "Shape F7" is cut from its entry in `docs/question-bank.md`, and the field table's `shape` row says where a Shape lives for built and unbuilt problems. This overrides the criterion that the JSU-1 entry is unchanged.
 - **Codename swaps (Grant, Dec 26), after code review,** before any problem holds a name, keeping their positions: "Io" becomes "Vesta" (it reads as I/O), "Miranda" becomes "Lyra" and "Triton" becomes "Ceres" (easy to mix up with Mira and Titan).
+- **Families and Shapes are lists (Dec 26), after a second code review; Grant asked for the fix.** The bank gives many problems two Shapes (APP-1 is `F2, F7`) and some none (`—`), and its coverage check puts some problems in two round families. So `family` and `shape` become `families` and `shapes`, each a list of strings; `shapes` may be empty. JSU-1 holds `['JS utility']` and `['F7']`. This overrides the field names in the criteria.
+- **Retired codenames (Dec 26), after a second code review; Grant asked for the fix.** `src/problems/codenames.ts` gains `RETIRED_CODENAMES`, empty today. Removing an Ascension problem moves its codename there. A retired name stays taken: the check refuses a problem that holds it and does not count it as skipped. Whether 50 names is a cap or a starting size is still open.
 
 **Open questions:** none.
 

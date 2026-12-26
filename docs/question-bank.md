@@ -61,12 +61,12 @@ Each problem's header line reads: `type · format · stack · difficulty · Targ
 | **Seen at** | Where the shape has been reported (R03; aggregated candidate reports unless marked official) |
 | **pool** | `orbit` · `ascension`. A problem belongs to one pool, never both. |
 | **blockKind** | `dsa` · `data-model` · `practical`: one DSA pattern, one data-model shape or one practical skill. The field the pools and the content skill use; `type` and `format` stay for this bank's filters. What each kind carries is in the table below. |
-| **family** | The family the problem belongs to. The same family can appear in both pools, as different problems. |
-| **shape** | The problem's Shape (e.g. `F7`). An unbuilt problem's Shape is in its entry; a built problem's is in its manifest only. |
+| **families** | The families the problem belongs to, as a list of one or more. The same family can appear in both pools, as different problems. |
+| **shapes** | The problem's Shapes, as a list (e.g. `F7`, or `F2` and `F7`); empty where the entry gives `—`. An unbuilt problem's Shapes are in its entry; a built problem's are in its manifest only. |
 | **timeBox** | The fixed time slot the problem is cut to fit (minutes). |
 | **chainsFrom** | The ID of the block it starts by rebuilding, or none. |
 | **hints** | Prewritten hints, in the order they open. Never code. |
-| **codename** | Ascension only, and required there: the next unused name on the fixed list in `src/problems/codenames.ts`. It says nothing about the problem. An Orbit problem has none. |
+| **codename** | Ascension only, and required there: the next unused name on the fixed list in `src/problems/codenames.ts`. It says nothing about the problem. An Orbit problem has none. When an Ascension problem is removed, its name moves to `RETIRED_CODENAMES` in that file and is never used again. |
 
 What each block kind carries:
 
