@@ -38,13 +38,13 @@ Seed content for the app's question bank: **practical coding problems** (Part A)
 
 ### 0.1 Entry fields
 
-Each problem's header line reads: `type · format · stack · difficulty · Target · Window`. An implemented problem has no header line: its entry points to its manifest, which holds everything the pad shows, and keeps only the title, Tags, Shape and design notes.
+Each problem's header line reads: `type · format · stack · difficulty · Target · Window`. An implemented problem has no header line: its entry points to its manifest, which holds everything the pad shows, and keeps only the title, Tags and design notes.
 
 | Field | Meaning |
 |---|---|
 | **ID** | Category prefix + number. Stable once loaded. |
 | **type** | The spec's type field: `practical` · `api` · `debugging` |
-| **format** | Finer grain for filtering: `ui` · `js` · `modeling` · `dom` · `extend` · `tests` · `backend` · `perf` |
+| **format** | Finer grain for filtering: `ui` · `js` · `dsa` · `modeling` · `dom` · `extend` · `tests` · `backend` · `perf` |
 | **stack** | `react-ts` (TSX preview) · `ts` (pure functions, tests only) · `vanilla` (HTML fixture + DOM) |
 | **difficulty** | D1 (warm-up sized) → D5 (hardest in bank). Sets are ordered by it. |
 | **Target** | Interview pace for an experienced candidate (minutes). Informational. |
@@ -59,6 +59,26 @@ Each problem's header line reads: `type · format · stack · difficulty · Targ
 | **Traps** | Wrong turns. `[code]` = visible in final code · `[process]` = only visible in snapshots/narration |
 | **Warmups** | Part B items that build the fundamentals. **This list is the single source of truth**; the warmups' "Feeds" column is generated from it. |
 | **Seen at** | Where the shape has been reported (R03; aggregated candidate reports unless marked official) |
+| **pool** | `orbit` · `ascension`. A problem belongs to one pool, never both. |
+| **blockKind** | `dsa` · `data-model` · `practical`: one DSA pattern, one data-model shape or one practical skill. The field the pools and the content skill use; `type` and `format` stay for this bank's filters. What each kind carries is in the table below. |
+| **families** | The families the problem belongs to, as a list of one or more. The same family can appear in both pools, as different problems. |
+| **shapes** | The problem's Shapes, as a list (e.g. `F7`, or `F2` and `F7`); empty where the entry gives `—`. An unbuilt problem's Shapes are in its entry; a built problem's are in its manifest only. |
+| **timeBox** | The fixed time slot the problem is cut to fit (minutes). |
+| **chainsFrom** | The ID of the block it starts by rebuilding, or none. |
+| **hints** | Prewritten hints, in the order they open. Never code. |
+| **codename** | Ascension only, and required there: the next unused name on the fixed list in `src/problems/codenames.ts`. It says nothing about the problem. An Orbit problem has none. When an Ascension problem is removed, its name moves to `RETIRED_CODENAMES` in that file and is never used again. |
+
+What each block kind carries:
+
+| Block kind | `type` | `format` | `stack` | Its contract and hidden tests |
+|---|---|---|---|---|
+| `dsa` | `practical` | `dsa` | `ts` | One exported function; runtime tests, as JSU-1's. |
+| `data-model` | `practical` | `modeling` | `ts` | The exported types the solver writes; hidden type tests, so `requires` holds `typecheck`. |
+| `practical` | as the entry gives it | as the entry gives it | as the entry gives it | As the entry for that problem. |
+
+No data-model block is built until `typecheck` exists (feature 2).
+
+A data model's shape, state and invariant are not manifest fields: they are shape items, checked against an answer key (feature 8, `shape-items`).
 
 **Reserved fields** filled when a problem is implemented: `starter_files[]`, `readonly_files[]`, `tests[]` (each tagged `core | level:N | stretch`, visible or hidden), `reference_solution`, `version`, `tests_hash` (so changed tests don't silently invalidate old attempts), `status` (`draft → calibrated` after one real attempt), `strict_mode`, `briefing_faq` (briefing feature, v4 in `product.md`: pre-written Arbiter answers).
 
@@ -407,7 +427,7 @@ Sets are the **only** place set membership is recorded. Each set is ordered easi
 
 ### JSU-1 · Debounce with cancel and flush ⭐ v0
 Implemented. Everything the pad shows is in its manifest: `src/problems/JSU-1/manifest.ts`.
-- **Tags** debounce, closures, timers, this · **Shape** F7
+- **Tags** debounce, closures, timers, this
 - **Stretch** `throttle` from the same core · `maxWait`.
 - **Traps** [code] an arrow-function wrapper (loses `this`) · [code] storing the timer id but not the args · [code] `flush` firing with nothing pending.
 - **Warmups** W05, W06

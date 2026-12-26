@@ -21,4 +21,11 @@ export const manifest: Manifest = {
   ],
   requires: ['clock'],
   allowedImports: [],
+  pool: 'orbit',
+  blockKind: 'practical',
+  families: ['JS utility'],
+  shapes: ['F7'],
+  timeBox: 20,
+  chainsFrom: null,
+  hints: [],
 }

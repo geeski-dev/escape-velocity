@@ -22,15 +22,16 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | Term | Meaning | Don't say |
 |---|---|---|
 | **Problem** | One entry in the question bank, with a stable ID such as `JSU-1`. | question, challenge, exercise |
-| **Warmup** | A short Orbit-only exercise (3–10 min) that builds one fundamental a problem depends on. IDs `W01`… | drill |
+| **Warmup** | The bank's older word for an Orbit building block: a short exercise (3–10 min) that builds one fundamental a problem depends on. IDs `W01`… (O16) | drill |
 | **Pool** | Which mode a problem is written for: Orbit or Ascension. A problem belongs to one pool, never both. | track, bank (the bank holds both pools) |
-| **Building block** | A short Orbit problem that teaches one fundamental: one DSA pattern, one data-model shape or one practical skill. Whether warmups fold into this is open decision O16 in `docs/product.md`. | drill, piece, mini-problem |
+| **Building block** | A short Orbit problem that teaches one fundamental: one DSA pattern, one data-model shape or one practical skill. Its block kind says which. Warmups are building blocks (O16). | drill, piece, mini-problem |
+| **Codename** | The themed name an Ascension problem is shown by, in place of its title, in lists, URLs and the problem panel. It says nothing about the problem. | alias, nickname |
 | **Ascension set** * | A group of timed Ascension parts done in one sitting and used once. Not a "Set" in the sense below. | battery, exam |
 | **Shape item** * | A short no-code item: read a small spec, then name its data shape, its state and its invariant. | quiz, flashcard |
 | **Set** | An ordered group of problems, easiest first. | collection, playlist |
 | **Seed** | One of the six problems v0 ships with. | |
 | **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |
-| **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, its tags and shape, and the design notes the pad never shows. | config, metadata |
+| **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, its tags, and the design notes the pad never shows. | config, metadata |
 | **Starter** | The code a problem opens with. It pins the contract and nothing more. | template, boilerplate |
 | **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
 | **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
