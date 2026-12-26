@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CODENAMES, codenameErrors, type Codename } from './codenames'
+import { CODENAMES, codenameErrors, RETIRED_CODENAMES, type Codename } from './codenames'
 import { MADE_UP_ORBIT, madeUpAscension } from './madeUpManifests'
 import { PROBLEMS } from './problems'
 
@@ -46,9 +46,53 @@ describe('codenameErrors, on made-up problems', () => {
   })
 })
 
+describe('codenameErrors, with retired names', () => {
+  it('finds nothing wrong when a retired name stands between two held ones', () => {
+    const manifests = [madeUpAscension('A', 'Vega'), madeUpAscension('B', 'Rigel')]
+
+    expect(codenameErrors(manifests, ['Titan'])).toEqual([])
+  })
+
+  it('finds nothing wrong when every name taken so far is retired', () => {
+    expect(codenameErrors([MADE_UP_ORBIT], ['Vega', 'Titan'])).toEqual([])
+  })
+
+  it('reports a retired name that a problem holds', () => {
+    const manifests = [madeUpAscension('A', 'Vega'), madeUpAscension('B', 'Titan')]
+
+    expect(codenameErrors(manifests, ['Titan'])).toEqual([
+      '"Titan" is retired: no problem may hold it.',
+    ])
+  })
+
+  it('reports each name skipped before the last one retired', () => {
+    const manifests = [madeUpAscension('A', 'Vega')]
+
+    expect(codenameErrors(manifests, ['Rigel'])).toEqual([
+      '"Titan" is skipped: no problem holds it.',
+    ])
+  })
+
+  it('reports a retired name that is not on the list', () => {
+    // The type refuses this name; the cast stands in for one that got past it.
+    const offList = 'Not on the list' as Codename
+    const manifests = [madeUpAscension('A', 'Vega')]
+
+    expect(codenameErrors(manifests, [offList])).toEqual(['"Not on the list" is not on the list.'])
+  })
+
+  it('reports a name that is retired twice', () => {
+    const manifests = [madeUpAscension('A', 'Vega')]
+
+    expect(codenameErrors(manifests, ['Titan', 'Titan'])).toEqual(['"Titan" is retired 2 times.'])
+  })
+})
+
 describe('the real problems', () => {
   // The content skill copies the next unused name into each new Ascension problem; this keeps it honest.
-  it('hold the first codenames on the list, one each', () => {
-    expect(codenameErrors(PROBLEMS.map(({ manifest }) => manifest))).toEqual([])
+  it('hold the first codenames on the list, one each, with the retired names', () => {
+    const manifests = PROBLEMS.map(({ manifest }) => manifest)
+
+    expect(codenameErrors(manifests, RETIRED_CODENAMES)).toEqual([])
   })
 })

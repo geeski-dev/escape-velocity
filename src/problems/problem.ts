@@ -63,8 +63,8 @@ export interface AscensionManifest extends ManifestFields {
   /** Which pool the problem is written for. A problem belongs to one pool, never both. */
   pool: 'ascension'
   /**
-   * The next name on `CODENAMES` that no problem holds yet, copied in when the
-   * problem is written. It says nothing about the problem.
+   * The next name on `CODENAMES` that no problem holds and that is not retired,
+   * copied in when the problem is written. It says nothing about the problem.
    */
   codename: Codename
 }
