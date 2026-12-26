@@ -191,6 +191,9 @@ The manifest gains:
 Rules, checked by a Node test over every problem, real and made-up:
 
 - The files list equals the starter folder's names and the reference folder's names.
+- The first file on the list is the one the contract describes: its starter text contains the manifest's
+  contract string, ignoring whitespace. For JSU-1 that is `solution.ts`; for a `react-ts` problem, the
+  main component's file, which is also the file the preview falls back to with no entry file.
 - Each wrong solution's files are on the list.
 - The entry file, if any, is on the list.
 - Every name passes the file rules.
@@ -225,8 +228,10 @@ Extends feature 1's interface; everything not named here stays as it is.
 - A **Debug Run** (cutoff null) also turns off the preview watchdog and the click shield. It keeps the
   start limit and the type check limit.
 - The **type check limit** is one named constant, 10,000 ms by default, and can be passed in.
-- Starting a Run discards any earlier Run: both its sandboxes are removed and its events are ignored. The
-  type checker's Worker stays (see "Type checker").
+- Starting a Run discards any earlier Run at once, before the new compile begins: both its sandboxes,
+  the old preview included, are removed then, and its ports are closed, so none of its events reaches
+  the page from that moment. Nothing of the old preview stays on screen while the new Run starts (see
+  "Preview pane states"). The type checker's Worker stays (see "Type checker").
 
 New events. Every event says whether it comes from the tests or the preview.
 
@@ -280,19 +285,24 @@ New events. Every event says whether it comes from the tests or the preview.
 - **The policy** keeps D9's no-network rule and adds `style-src 'unsafe-inline'`, so a stylesheet can be
   applied. Fonts, images and other `url()` loads stay blocked. This narrows D9 on purpose; see D17.
 - **The test sandbox** is hidden from the user and drawn at a fixed 1280×800, so layout doesn't depend on
-  the pad's width. It has `allow="focus-without-user-activation"`. It has the cutoff, as today.
+  the pad's width or the browser window's size. For a `react-ts` problem it has
+  `allow="focus-without-user-activation"`; for a `ts` problem it has no `allow` attribute, as today, so
+  nothing in it can take focus. It has the cutoff, as today.
 - **Placement** is decided by running it first (the placement ticket). It is drawn off-screen; if that fails, in view
   but invisible (for example behind the pad, transparent, ignoring pointer input). In the chosen placement
   focus, layout, `requestAnimationFrame` and `IntersectionObserver` must all work, and focus events from
   a script's `focus()` must be trusted. Chromium may throttle off-screen cross-origin frames, and a sandboxed
-  frame counts as cross-origin. The same ticket runs 20 Runs in 20 s with the trace tools and records start
-  times and renderer counts against D11's revisit line. The result is D14.
+  frame counts as cross-origin. The check runs at a browser window of 1280×800 and at smaller ones,
+  1,182 px wide included, and confirms the layout box and the `IntersectionObserver` entries are the same
+  at every size. The same ticket runs 20 Runs in 20 s with the trace tools and records start times and
+  renderer counts against D11's revisit line. The result is D14.
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
 - **Staggered start:** the preview sandbox is made only once the test sandbox says "loaded". A file that
   doesn't compile, throws while loading, is stopped while loading or never starts leaves the preview
   unstarted, with that reason. So a file stuck at the top level holds one core, not two.
-- **Discarded together** by the next Run, Stop or the pad going away. Reload discards the preview only.
+- **Discarded together** by the next Run (as it starts, before its compile), Stop or the pad going away.
+  Reload discards the preview only.
 
 ### Runtimes
 
@@ -349,6 +359,13 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - **The editor:** Monaco gets every user file as a model, so imports across files resolve in the editor,
   and the same React types as extra libraries, so JSX shows no false errors. Hidden files never reach
   Monaco. Monaco's own TypeScript is 5.9.3; where its underlines and the type rows disagree, the rows win.
+- **CSS imports:** `import './App.css'` shows no underline in the editor and no error in the type rows.
+  How TypeScript 6.0.3 and Monaco's 5.9.3 treat a side-effect import of a `.css` file hasn't been
+  checked, so the CSS ticket runs both on it first. If either reports it, the checker's type libraries
+  and Monaco's extra libraries get one declaration for `*.css` modules, and the ticket records which
+  needed it. A `.css` import of a file that doesn't exist is still caught, by the compiler's "There is no
+  file named X.". Proven by the tests "CSS import: no underline" (seam 2) and "CSS import: types check
+  passes" (seam 3).
 
 ### Stack frames
 
@@ -360,6 +377,11 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 
 ### Focus during a Run
 
+- **A Run takes focus only when a test focuses something** in the test sandbox (a script's `focus()`,
+  directly or through user-event). Until then focus stays where the user left it, typed keys reach the
+  editor as usual, and there is no shield. A `ts` problem's tests never focus anything, and its test
+  sandbox has no `allow` attribute, so a `ts` problem's Run never takes focus, never shows the shield and
+  never drops a key. Everything below applies only once a test has taken focus.
 - **The tests keep focus** until they end, are cut off or are stopped. Then focus returns to where it was
   before the Run (the editor or the Run button), but only if focus is still in the test sandbox.
 - **Dropped input:** the test sandbox drops every trusted keyboard, pointer, mouse, wheel, touch, input,
@@ -408,17 +430,55 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - **Labels:**
   - Console: the number of errors, from the Run and the preview, when there are any.
   - Test output: the passed count, for example "5/8". When type rows are still checking, the label says so.
+- **Type rows count** in Test output's "N of M passed" summary and in its label, once they arrive: M is
+  every runtime row plus every type row, and N the rows that passed. Until the "types" event, only the
+  runtime rows are counted, and both say the type check is pending: "5 of 8 passed · checking types" and
+  "5/8 · checking". "Types not checked" and "Type tests did not load" each count as one row not passed;
+  block rows shown as not run count in M.
 
-**Status** stays as feature 1 has it, plus "checking types" while type rows are pending after "tests done".
+**Run controls and status** (replaces feature 1's status table for every problem):
+
+- **Stop shows whenever a sandbox with no cutoff is alive:** a Debug Run's test sandbox, from its
+  "started" until the Run is discarded, or any Run's preview sandbox, from "preview started" until it is
+  removed (by Stop, the next Run, Reload, the watchdog or the pad going away). A `ts` problem has no
+  preview, so its ordinary Run still has no Stop. This changes feature 1's rule that Stop shows only in a
+  Debug Run; D15 records the change to D12.
+- **Pressing Stop** discards the Run: both sandboxes are removed at once, the test in progress becomes
+  "stopped" and later ones "not run" (as feature 1 does for a Debug Run), the status reads "Stopped by
+  you", and the Preview pane reads "Stopped. Press Run to see the preview."
+- **The status names the sandbox it describes.** Feature 1's three texts that say "sandbox" now say
+  "test sandbox", for every problem, and the mounted-pad tests that assert them change with them. While
+  a preview sandbox is alive in an ordinary Run, the status adds "· Preview live: press Stop to end it."
+  "· checking types" goes before it while type rows are pending after "tests done".
+- Debug sits beside Run in every row, as in feature 1.
+
+| State | Run controls | Status text |
+|---|---|---|
+| Compiler preparing | "Preparing…", disabled | — |
+| Compiler failed | disabled | as feature 1 |
+| Ready, no Run yet | "Run" | — |
+| Compiling, or running before the tests are done | "Run"; "Stop" if the preview is alive | "Running…" |
+| The code did not compile | "Run" | "Did not compile" |
+| Tests done, or the file threw while loading; test sandbox alive | "Run"; "Stop" if the preview is alive | "Test sandbox live: listening for late output" (was "Sandbox live: …") |
+| Test sandbox stopped at the cutoff while the file was still loading | "Run" (the preview never started) | "Stopped after 5 s: your file was still running or paused" (unchanged: it names no sandbox, and no preview exists) |
+| Test sandbox stopped at the cutoff in any other case | "Run"; "Stop" if the preview is alive | "Test sandbox stopped after 5 s" (was "Sandbox stopped after 5 s") |
+| The test sandbox did not start within the start limit | "Run" | "The test sandbox did not start. Press Run to try again." (was "The sandbox did not start. …") |
+| A Debug Run with a sandbox alive | "Run" and "Stop" | "Debug Run: no cutoff. Press Stop to end it." (unchanged: Stop ends both) |
+| Stopped by the user, in any Run | "Run" | "Stopped by you" |
+
+For example, a `react-ts` Run after the cutoff with the app still running reads "Test sandbox stopped
+after 5 s · Preview live: press Stop to end it." A `ts` Run reads as before, with "test sandbox" in place
+of "sandbox". Feature 1's "Stopped after 5 s: your file was still running or paused" names no sandbox
+and stays.
 
 **Preview pane states**
 
 | State | The pane shows |
 |---|---|
 | Before the first Run, and after Reset | "Press Run to see the preview." |
-| Starting | the last preview stays until the new one is alive |
+| Starting, from the moment Run is pressed until "preview started" | "Starting the preview…". The last preview was removed as the Run started, so it is not shown. |
 | Running | the app |
-| Not started | why: "The preview didn't start: your files didn't compile." / "…threw while loading." / "…were stopped while loading." / "The sandbox did not start." Each ends "See Console." where Console has the detail. |
+| Not started, when the new preview never starts | why: "The preview didn't start: your files didn't compile." / "…threw while loading." / "…were stopped while loading." / "…the test sandbox did not start." Each ends "See Console." where Console has the detail. Nothing of the last preview comes back. |
 | Render error | an overlay with the error's message, its file and line, and Reload |
 | Unresponsive | "The preview stopped responding." In an ordinary Run it adds "Use Debug to hold a breakpoint." Reload. |
 | Stopped | "Stopped. Press Run to see the preview." |
@@ -533,6 +593,7 @@ ticket 23's. Status proposed; dates are the day each is committed.
 
 **D15 — A Run starts two sandboxes from one compile: tests and preview**
 - **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff, then, once it says "loaded", a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. A Debug Run turns off the cutoff and the watchdog. D1 stands: a fresh iframe per Run. Narrows D11 and D12 for the preview, which has no cutoff in any Run.
+  - Changes D12: its "Only the Debug button starts one" now holds for the test sandbox only, since every Run's preview has no cutoff. Stop shows whenever a sandbox with no cutoff is alive (a Debug Run's test sandbox, or any Run's preview), not only in a Debug Run. A `ts` problem's ordinary Run still has no Stop.
 - **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. Starting the preview after "loaded" keeps a stuck file to one core.
 - **Cost:** two renderer processes per Run, each lingering about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after; Reload needs the last compile kept.
 - **Rejected alternative:** one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed).
@@ -608,6 +669,10 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   at the fixed size, `requestAnimationFrame` firing with the clock off, and an `IntersectionObserver` entry
   after a real scroll.
 - The focus event from a script's `focus()` is trusted.
+- **The window's size changes nothing:** the tests above run with the browser window at 1280×800, at
+  1,182×800 and at one smaller than both (set with Vitest's `page.viewport`, as the layout tests do; the
+  suite's default is 414×896). The layout box and the `IntersectionObserver` entries are the same at
+  every size.
 
 *Files and compile:*
 - JSU-1's reference passes all eight tests, each wrong solution fails exactly its set, and the starter fails
@@ -644,7 +709,9 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   when stubbed back to visible the count starts over.
 - Reload after the editor's text changed runs the last Run's compile (the logged value is the old one), and
   runs no tests.
-- Stop and the next Run discard both sandboxes; events from a discarded preview are ignored.
+- Stop and the next Run discard both sandboxes; events from a discarded preview are ignored. The next Run
+  discards the old preview as it starts, before its compile: from a made-up app that logs on a timer,
+  nothing more reaches the page once Run is pressed, even when the new Run doesn't compile.
 
 *Styling (both sandboxes, read as computed style):*
 - **A CSS file reaches the test sandbox:** a made-up hidden test reads `getComputedStyle` on an element
@@ -698,12 +765,21 @@ point.
 - A preview error later doesn't switch tabs.
 - The labels show the error count and the passed count, and "checking" while type rows are pending.
 
+*Run controls and status:*
+- A `ts` problem's ordinary Run never shows Stop.
+- A `react-ts` ordinary Run shows Stop from "preview started", and the status adds "· Preview live: press
+  Stop to end it." once the test sandbox is stopped at the cutoff.
+- The statuses read "Test sandbox live: listening for late output", "Test sandbox stopped after 5 s" and
+  "The test sandbox did not start. Press Run to try again." (feature 1's tests, updated).
+
 *Tabs and Files:*
 - Every file has a tab, and no tab can be closed.
 - Clicking a file in Files selects its tab.
 - Typing in one tab and pressing Cmd+Z in another leaves the first unchanged.
 - **Click to open (Q26):** clicking a frame's location in Console, a compile error's location and a type
   row's location each select that file's tab with the cursor on that line.
+- **CSS import: no underline:** MADE-UP-REACT-1's `App.tsx`, which holds `import './App.css'`, has no
+  `squiggly-error` on that line once Monaco has checked it.
 
 *Drafts:*
 - Typing in two files writes two keys.
@@ -721,6 +797,8 @@ point.
 - The app after a Run, and a real click in it reaches the app (its log arrives in the Preview group).
 - Typing in the editor without Run leaves the Preview unchanged (Q6).
 - A Run where the preview didn't start shows the reason.
+- Pressing Run with a preview showing: the pane shows "Starting the preview…" and no longer holds the
+  last app; if the new Run doesn't compile, it shows the reason and the last app doesn't come back.
 - The render-error overlay with Reload.
 - The unresponsive message, with "Use Debug…" in an ordinary Run.
 - Stop's message.
@@ -735,10 +813,13 @@ point.
   - a real click on the editor leaves the editor unfocused and its text unchanged;
   - a real click on the Preview doesn't reach the app;
   - the shield's computed cursor is the busy one;
-  - a real click on Stop stops the Run;
+  - once the preview has started, a real click on Stop ends the Run: the test in progress reads
+    "stopped", the status "Stopped by you", and the pane "Stopped. Press Run to see the preview.";
   - a real click on a bottom-panel tab switches it;
   - a real drag in the side panel selects no text.
 - During a Debug Run, a real click on the editor focuses it, and the Debug notice shows the test's name.
+- During a `ts` made-up problem's Run, while its test waits on a real timer, real typing in the editor
+  reaches it, and no shield appears.
 
 *Routes:*
 - `/made-up` lists the made-up problems, and `/made-up/MADE-UP-REACT-1` opens it in the pad.
@@ -761,7 +842,9 @@ point.
   - an unused `@ts-expect-error` fails its block;
   - a type error outside every block gives "Type tests did not load", with the block rows not run;
   - "Types check" lists each error in the user's files with file and line;
-  - no message carries a position or line from the hidden type test.
+  - no message carries a position or line from the hidden type test;
+  - **CSS import: types check passes:** MADE-UP-REACT-1's reference files, whose `App.tsx` imports
+    `./App.css`, give "Types check" passed.
 - **Watchdog:** with a fake time source:
   - three seconds without an answer while visible means stuck;
   - an answer resets the count;
@@ -783,12 +866,17 @@ point.
   - the Preview group and its cap notice;
   - both focus-left wordings, with a test name and with "during this Run";
   - tab-label summaries;
+  - type rows counted in "N of M passed" and the label once they arrive, with "· checking types" and
+    "· checking" before, and "Types not checked" counted as not passed;
   - the tab-switching rule;
-  - every Preview pane state from its events.
+  - every row of the status table, and when Stop shows: never for a `ts` ordinary Run, from "preview
+    started" in a `react-ts` one, throughout a Debug Run;
+  - every Preview pane state from its events, "Starting the preview…" from the moment Run is pressed
+    included.
 - **Problem data:**
   - for every problem, real and made-up, the rules under "Problem data";
   - for each made-up problem, that it is marked made-up;
-  - the starter's text still contains the manifest's contract string, ignoring whitespace.
+  - the first listed starter file's text contains the manifest's contract string, ignoring whitespace.
 - **Tailwind class names:** for fixed file texts, the candidates include every class in `className` strings,
   template literals and arrays. That Tailwind builds CSS from them is checked on seam 1.
 - **Routes:** the route list for a production build has no made-up route; for a dev build it has both.
@@ -847,20 +935,20 @@ process have no test, and say so.
 | Q2, Q13 | Made-up problems, what they exercise | 3 (problem data), 1 (runs) |
 | Q2, Q13 | Made-up route, dev only | 2 (routes), 3 (route list), H (production build) |
 | Q3 | Two sandboxes from one compile | 1 |
-| Q4 | Fixed size; placement proven by running it | 1 (placement tests) |
+| Q4 | Fixed size; placement proven by running it, at several window sizes | 1 (placement tests, at three window sizes) |
 | Q5, Q14 | Entry file is a normal visible file; fallback to the default export | 1, 2 (Files lists it) |
 | Q6 | Preview refreshes on Run only | 2 (typing leaves Preview unchanged) |
 | Layout call | Side panel, editor and Preview, bottom panel | 2, H (split screen) |
 | Layout call | Bottom panel switching and labels | 2, 3 (run view) |
 | Q8 | Imports through `pad:test` and `allowedImports` | 1 |
 | Q9 | `rng` seed and message | 1 |
-| Q10, Q28 | Type rows, timing, limit, checker, React types | 1, 2 (label, JSX underlines), 3 (checker core) |
+| Q10, Q28 | Type rows, timing, limit, checker, React types; type rows in the summary and label | 1, 2 (label, JSX underlines), 3 (checker core, run view counts) |
 | Q11 | Exports-only build marks packages external | 1 |
-| Q15, Q33 | Watchdog, Debug, Stop, hidden tab, sleep | 3 (watchdog), 1 (stubbed visibility), 2 (messages), H (background and sleep) |
+| Q15, Q33 | Watchdog, Debug, Stop (shown while a sandbox with no cutoff is alive), status texts naming the sandbox, hidden tab, sleep | 3 (watchdog, run view status and Stop), 1 (stubbed visibility), 2 (messages, Stop shown, statuses), H (background and sleep) |
 | Q16 | Preview console group, uncaught, overlay, no tab switch | 1, 2, 3 |
-| Q17, Q34 | Focus handback, dropped input, preview can't take focus, Cmd+Enter in preview | 1, 2 (real input), H (paste, drag, wheel, clicks into the sandbox) |
+| Q17, Q34 | Focus taken only when a test focuses something; handback, dropped input, preview can't take focus, Cmd+Enter in preview | 1, 2 (real input, a `ts` Run takes no focus), H (paste, drag, wheel, clicks into the sandbox) |
 | Q18 | Staggered start; 20-Runs measurement | 1 (stuck file never starts the preview); measurement recorded in the placement ticket and D14, not a test |
-| Q19 | Reload from the last compile | 1, 2 |
+| Q19 | Reload from the last compile; the old preview discarded as a new Run starts | 1, 2 |
 | Q20 | `ts` problem has no Preview | 2 |
 | Q21 | One layout, resize, collapse, retired terms | 2, H (split screen); glossary, not tested |
 | Q22 | File format; JSU-1 moved | 3 (problem data), 1 (JSU-1 unchanged) |
@@ -869,7 +957,7 @@ process have no test, and say so.
 | Q25 | Imports between files | 1, 3 (file rules) |
 | Q26 | Errors name the file; click to open | 1 (frames), 2 (click to open) |
 | Q27, Q39 | Reset every file; Cmd+Z per file; added files named and final | 2 |
-| Q29 | CSS files in both sandboxes; `url()` blocked | 1 (computed styles, violation events) |
+| Q29 | CSS files in both sandboxes; `url()` blocked; `import './App.css'` with no underline or type error | 1 (computed styles, violation events), 2 (CSS import: no underline), 3 (CSS import: types check passes) |
 | Q30 | Tailwind compiled in the page, both sandboxes | 1 (`compile()` proof, computed styles), 3 (class names) |
 | Q31 | Names for the new parts | Not tested: glossary |
 | Q32 | "Made-up" everywhere | 3 (marked made-up) |
