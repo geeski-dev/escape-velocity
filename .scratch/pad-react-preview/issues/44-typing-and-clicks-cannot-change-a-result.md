@@ -1,0 +1,34 @@
+# 44: Typing and clicks can't change a result
+
+**What to build:** While the tests hold focus, nothing the user types or clicks can change a result. Buttons and tabs still work, and Cmd+Enter starts a new Run.
+
+**Blocked by:** 37 (Reload, Stop and the status texts); 43 (The tests hand focus back)
+
+**Status:** ready-for-agent
+
+Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run (Dropped input, The shield); Styling the app. User stories: 58 to 61, 64. Terms follow `GLOSSARY.md`.
+
+**Acceptance criteria:**
+
+*In the test sandbox*
+
+- [ ] It drops every trusted keyboard, pointer, mouse, wheel, touch, input, clipboard and drag event. Events from user-event still work.
+- [ ] Cmd+Enter and Ctrl+Enter are passed to the page and start a new Run.
+- [ ] Restarting that way, however many times, keeps the first remembered place. Focus goes back there when the last of those Runs ends in any way, a compile error included.
+
+*On the page, in an ordinary Run, from when the tests take focus until they end, are cut off or are stopped*
+
+- [ ] A transparent shield with a busy cursor covers the editor and the Preview.
+- [ ] Everywhere else a click moves no focus and starts no text selection, but buttons and tabs still respond, Stop included.
+- [ ] A Debug Run has no shield and blocks no clicks. A `ts` problem's Run never shows the shield and never drops a key.
+
+*Proof, with real input only*
+
+- [ ] While a made-up test holds focus on an input and waits on a real timer, real typing doesn't change the input and the test passes.
+- [ ] The spec's list under "Focus during a Run" in the mounted-pad tests is covered: the editor, the Preview, the cursor, Stop, a bottom-panel tab, a drag in the side panel, Cmd+Enter twice, a click on the editor in a Debug Run, and typing during a `ts` problem's Run.
+- [ ] **Hand check:** paste, drag and wheel into the test sandbox during a Run change nothing. If ticket 24 placed the sandbox in view, clicks into it are dropped too.
+- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
+
+**Notes:**
+
+- A test that dispatches its own events proves nothing here, because they are untrusted. None is written.
