@@ -305,12 +305,14 @@ New events. Every event says whether it comes from the tests or the preview.
   inlined in `srcdoc`, and the policy below. D1 stands: a fresh iframe per Run.
 - **The policy** keeps D9's no-network rule and adds `style-src 'unsafe-inline'`, so a stylesheet can be
   applied. Fonts, images and other `url()` loads stay blocked. This narrows D9 on purpose; see D17.
-- **Forms are settled by running them first** (the sandbox check ticket). A made-up React form, whose
-  `onSubmit` cancels the submit, is submitted by click and by Enter in both sandboxes: through user-event in
-  the test sandbox, by real input in the preview.
-  - If `onSubmit` doesn't fire with only `allow-scripts`, both sandboxes become
-    `sandbox="allow-scripts allow-forms"` and the policy gains `form-action 'none'`. D23 records it as a
-    change to D1 and D9.
+- **Forms are settled by running them first** (the sandbox check ticket). A throwaway React form, whose
+  `onSubmit` cancels the submit, is submitted by click and by Enter in both kinds of sandbox: through
+  user-event as in the test sandbox, by real input as in the preview. React and the preview sandbox aren't
+  built yet at that point, so that ticket keeps a plain-form test, and the React form tests are kept by the
+  tickets that build each (34 and 36).
+  - If `onSubmit` doesn't fire with only `allow-scripts`, the sandbox check ticket makes the change itself:
+    both sandboxes become `sandbox="allow-scripts allow-forms"` and the policy gains `form-action 'none'`.
+    D23 records it as a change to D1 and D9. The later tickets inherit it.
   - If it does fire, the ticket records that here, D23 is dropped and nothing else changes.
   - Either way, the same check proves that a form the user doesn't cancel sends nothing and doesn't navigate
     the sandbox.
@@ -501,8 +503,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   - With no test running at that moment, both say "during this Run" in place of the test name.
 - **Tab hidden:** animation frames and observers stop in a hidden tab. When the tab is hidden between the plan
   and "tests done", or already is when the plan arrives, a notice sits in the same place, with the same rule
-  for the test's name. If focus left too, both notices show, this one first. Proposed wording, for the human
-  to approve with this spec:
+  for the test's name. If focus left too, both notices show, this one first. Wording approved by the human on
+  Dec 26 2026:
   - Ordinary Run: "This tab was hidden or fully covered during "‹test name›". Animation frames and IntersectionObserver stop while it is, so a test that waits for them may have failed or been cut off. Press Run again and keep this tab in view."
   - Debug Run: "This tab was hidden or fully covered during "‹test name›". Animation frames and IntersectionObserver stop while it is, so a test that waits for them may have failed. Press Debug again and keep this tab in view."
 - **The preview** forwards Cmd+Enter and Ctrl+Enter to the page, so Run works from inside it.
@@ -790,11 +792,13 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   suite's default is 414×896). The layout box and the `IntersectionObserver` entries are the same at
   every size.
 
-*Forms (the sandbox check ticket), kept as runner tests:*
-- A made-up form's `onSubmit` fires by click and by Enter in the test sandbox (user-event), and by real click
-  and real Enter in the preview.
+*Forms, kept as runner tests:*
+- A plain DOM form's `submit` handler runs by click and by Enter in the test sandbox (ticket 24, the sandbox
+  check).
+- A made-up React form's `onSubmit` fires by click and by Enter in the test sandbox, through user-event
+  (ticket 34), and by real click and real Enter in the preview (ticket 36).
 - A form the user doesn't cancel, pointed at a URL the test watches, sends no request, and the sandbox still
-  answers afterwards from the same document, in both sandboxes.
+  answers afterwards from the same document, in the test sandbox (ticket 24) and the preview (ticket 36).
 
 *Files and compile:*
 - JSU-1's reference passes all eight tests, each wrong solution fails exactly its set, and the starter fails
@@ -1198,22 +1202,12 @@ process have no test, and say so.
 - `docs/question-bank.md` §0.1 gains the new manifest fields in the ticket that adds them, and its
   "Reserved fields" line about starter files changes to match.
 
-**Order** (one line is roughly one ticket; `/to-tickets` sets the final cut; nothing is marked to cut):
+**Order.** The tickets are 24 to 48 in `issues/`; numbers continue from feature 1's. Each names what blocks it.
+Nothing is marked to cut. They are built in number order, with two exceptions:
 
-1. Ticket 23 (menu and routes) merges first.
-2. Sandbox check: forms, placement, and the 20-Runs measurement.
-3. Re-layout.
-4. File format, drafts per file, the runner taking several files, imports between files, frames naming files, the made-up route.
-5. `typecheck`.
-6. Editor tabs and the Files tab.
-7. React in the test sandbox.
-8. The preview sandbox and pane.
-9. Drag to resize.
-10. Keyboard focus, handback, dropped input and the shield.
-11. `rng`.
-12. CSS files.
-13. Tailwind.
-14. `IntersectionObserver`.
-15. Adding and deleting your own files.
+- **Ticket 24, the sandbox check, comes first,** before ticket 23 (menu and routes). It is the one ticket that
+  can change the plan. Ticket 23 comes second.
+- **Ticket 43 (the tests hand focus back) comes soon after ticket 34** (React in the test sandbox). Until it
+  lands, every React Run whose tests focus something leaves focus in the hidden sandbox.
 
 If something can't fit, it is raised at the Dec 31 checkpoint, not cut in the spec.
