@@ -1,18 +1,22 @@
 /** What a problem is made of. Each one is a folder in this area (DECISIONS.md D2). */
 import type { Capability, RunProblem } from '../runner/runner'
+import type { Codename } from './codenames'
 
-/**
- * A problem's typed data: everything the pad shows about it, the capabilities
- * it requires and the imports it allows.
- *
- * `prompt`, `contractNotes` and `core` may hold `code` spans and `**bold**`.
- */
-export interface Manifest {
+/** The fields every manifest has, whichever pool it is in. */
+interface ManifestFields {
   /** Stable: later features key what they save by it. */
   id: string
   title: string
+  /**
+   * The bank's type, kept for its filters. The type each block kind carries is
+   * in the block-kind table, `docs/question-bank.md` §0.1.
+   */
   type: 'practical' | 'api' | 'debugging'
-  format: 'ui' | 'js' | 'modeling' | 'dom' | 'extend' | 'tests' | 'backend' | 'perf'
+  /**
+   * The bank's finer grain, kept for its filters. The format each block kind
+   * carries is in the block-kind table, `docs/question-bank.md` §0.1.
+   */
+  format: 'ui' | 'js' | 'dsa' | 'modeling' | 'dom' | 'extend' | 'tests' | 'backend' | 'perf'
   stack: 'react-ts' | 'ts' | 'vanilla'
   difficulty: 1 | 2 | 3 | 4 | 5
   /** Interview pace for an experienced candidate, in minutes. */
@@ -29,7 +33,49 @@ export interface Manifest {
   requires: Capability[]
   /** The packages the user's code may import. */
   allowedImports: string[]
+  /**
+   * What kind of building block this is: one DSA pattern, one data-model shape
+   * or one practical skill. It is the field the pools use. What each kind
+   * carries is in the block-kind table, `docs/question-bank.md` §0.1.
+   */
+  blockKind: 'dsa' | 'data-model' | 'practical'
+  /** The family the problem belongs to. One family can appear in both pools, as different problems. */
+  family: string
+  /** The bank's Shape for the problem, such as `F7`. */
+  shape: string
+  /** The fixed time slot the problem is cut to fit, in minutes. */
+  timeBox: number
+  /** The ID of the block this one starts by rebuilding, or `null` if it starts from scratch. */
+  chainsFrom: string | null
+  /** Prewritten hints, in the order they open. Never code. */
+  hints: string[]
 }
+
+/** A problem written for Orbit. It has no codename. */
+export interface OrbitManifest extends ManifestFields {
+  /** Which pool the problem is written for. A problem belongs to one pool, never both. */
+  pool: 'orbit'
+  codename?: never
+}
+
+/** A problem written for Ascension. It carries a codename. */
+export interface AscensionManifest extends ManifestFields {
+  /** Which pool the problem is written for. A problem belongs to one pool, never both. */
+  pool: 'ascension'
+  /**
+   * The next name on `CODENAMES` that no problem holds yet, copied in when the
+   * problem is written. It says nothing about the problem.
+   */
+  codename: Codename
+}
+
+/**
+ * A problem's typed data: everything the pad shows about it, the capabilities
+ * it requires, the imports it allows, and where it sits among other problems.
+ *
+ * `prompt`, `contractNotes` and `core` may hold `code` spans and `**bold**`.
+ */
+export type Manifest = OrbitManifest | AscensionManifest
 
 export interface Problem {
   manifest: Manifest
