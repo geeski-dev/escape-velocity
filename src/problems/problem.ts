@@ -39,10 +39,13 @@ interface ManifestFields {
    * carries is in the block-kind table, `docs/question-bank.md` §0.1.
    */
   blockKind: 'dsa' | 'data-model' | 'practical'
-  /** The family the problem belongs to. One family can appear in both pools, as different problems. */
-  family: string
-  /** The bank's Shape for the problem, such as `F7`. */
-  shape: string
+  /**
+   * The families the problem belongs to, one or more. One family can appear in
+   * both pools, as different problems.
+   */
+  families: string[]
+  /** The bank's Shapes for the problem, such as `F7`. Empty if the bank gives it none (`—`). */
+  shapes: string[]
   /** The fixed time slot the problem is cut to fit, in minutes. */
   timeBox: number
   /** The ID of the block this one starts by rebuilding, or `null` if it starts from scratch. */
