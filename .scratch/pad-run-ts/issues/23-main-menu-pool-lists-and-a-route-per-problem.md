@@ -47,7 +47,7 @@ This ticket is not in the spec. It comes from Grant's decisions of Dec 25 2026, 
 - [ ] `GLOSSARY.md` gains "Main menu" and "Codename", worded as below.
 - [ ] `DECISIONS.md` gains D13 as below, dated the day it is committed.
 - [ ] The scripts in `docs/private/trace-tools/leak/` open a problem at its new URL (see Notes). Run one before relying on it.
-- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. If the whole `pnpm test` run goes over about 30 seconds, stop and tell the human; don't trim tests.
+- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22 in `DECISIONS.md`, which ticket 24 commits first). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Decided (Grant, Dec 25 2026):**
 
