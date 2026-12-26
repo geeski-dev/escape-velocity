@@ -3,7 +3,8 @@
 Status: ready-for-agent
 
 Feature 2 of v0 in `docs/product.md`. Decided in the grill of Dec 26 2026, rounds 1 to 3 and a last
-round on focus (questions Q1 to Q42, mapped to tests under "Traceability"). Terms follow `GLOSSARY.md`;
+round on focus (questions Q1 to Q42, mapped to tests under "Traceability"), then changed by the verdicts in
+`red-team.md` (RT1 to RT8 below). Terms follow `GLOSSARY.md`;
 new terms are listed under "Glossary changes". Respects D1 to D13 in `DECISIONS.md`; where this spec
 narrows one, it says so and proposes an entry.
 
@@ -67,7 +68,7 @@ change a result.
 23. As the user, I want to add a file of my own, so that I can pull a hook or a component into its own file as I would in an interview.
 24. As the user, I want to delete a file I added, after one confirmation, so that I can undo a split I don't want.
 25. As the user, I want starter files to be impossible to rename or delete, so that I can't break the problem's contract by accident.
-26. As the user, I want a new file's name refused when it clashes with another file (ignoring case), uses a reserved name, has a folder in it, or isn't `.ts`, `.tsx` or `.css`, so that every name the pad accepts works.
+26. As the user, I want a new file's name refused when it clashes with another file (ignoring case), uses a reserved name, has a folder in it, or isn't `.ts`, `.tsx` or `.css`, so that every name the pad accepts works. The same goes for a script whose name differs only by `.ts` or `.tsx`, and for a `.d.ts` name.
 27. As the user, I want my files' drafts kept separately, so that a reload restores every file as I left it.
 28. As the user, I want the JSU-1 draft I saved before this feature to still open, so that no work is lost to the new format.
 29. As the user, I want Reset to put every starter file back and delete my added files, after one confirmation that names the files it will delete, so that I can start over cleanly.
@@ -151,6 +152,16 @@ change a result.
 83. As the maintainer, I want a "make the suite faster" ticket proposed when the median passes 45 s, with time and memory measured, so that the commit hook stays bearable.
 84. As the maintainer, I want the test sandbox's placement proven by running it before anything builds on it, so that focus and observer tests never rest on a guess.
 
+**Added by the red-team**
+
+85. As the user, I want a form in my app to submit by click and by Enter, in the tests and in the Preview, so that I can write `<form onSubmit>` the normal way.
+86. As the user, I want `main.tsx` to call `createRoot` itself, as it does in a real project, so that nothing about the file is special to the pad.
+87. As the user, I want the Preview to say when my app threw while loading or the preview never started, so that the pane is never blank or stuck on "Starting the preview…".
+88. As the user, I want a type I forgot to export named, against my file, so that a missing `export` isn't a mystery.
+89. As the user, I want an unused variable or parameter not to fail "Types check", so that only real type errors count.
+90. As the user, I want a Run to tell me when the tab was hidden during the tests, so that a failed animation or observer test is never a mystery.
+91. As the user, I want finished tests unable to take focus, so that a late timer in my code never pulls me out of the editor.
+
 ## Implementation Decisions
 
 ### Modules
@@ -163,6 +174,7 @@ checker's Worker and browser storage.
 | **Problems** | data | The manifest type, each problem's folder, the made-up problems. | Files list, entry file, Tailwind switch; folder layout |
 | **Runner** | deep module, I/O inside | One interface: takes a problem and the user's files, emits events. Hides the compiler, both sandboxes, both runtimes, the type checker and stack mapping. | Several files, preview, type rows, focus events |
 | **Type checker core** | pure | Given files, the hidden type test and type libraries, returns the type rows. Runs inside the runner's Worker; tested in Node. | New |
+| **Type check options** | data | The one list of compiler options, read by the Worker, by Monaco and by the content skill's machine check. | New |
 | **Tailwind class names** | pure | Pulls candidate class names out of file text. | New |
 | **Watchdog** | pure | Decides whether the preview has stopped responding, from pings, answers, visibility and time. | New |
 | **File rules** | pure | Which names a file may have, and what a relative import may name. | New |
@@ -198,6 +210,7 @@ Rules, checked by a Node test over every problem, real and made-up:
 - The entry file, if any, is on the list.
 - Every name passes the file rules.
 - A `ts` problem has no entry file, no Tailwind and no React package in its allowed imports.
+- A `react-ts` problem has `react` in its allowed imports, so its entry file can use StrictMode.
 - A problem with a hidden type test has `typecheck` in its requires.
 - Test names are unique (as today), and `typeTest` names are unique.
 
@@ -209,7 +222,7 @@ hidden test is unchanged: it still imports `./solution`.
 resembles a bank problem or a sprint block. "Made-up" is the one word for them across the repo, and their
 IDs start with `MADE-UP-`:
 
-- **MADE-UP-REACT-1:** props set in its entry file, user-event with the clock, `rng`, and several files including a CSS file.
+- **MADE-UP-REACT-1:** props set in its entry file, user-event with the clock, `rng`, several files including a CSS file, and a form.
 - **MADE-UP-TYPES-1:** a `ts` problem with `typecheck` and hidden type tests.
 - **MADE-UP-TW-1:** Tailwind.
 - The focus and `IntersectionObserver` tickets add cases to MADE-UP-REACT-1 or a small made-up problem of their own.
@@ -226,8 +239,10 @@ Extends feature 1's interface; everything not named here stays as it is.
   check limit, and the element that holds the Preview (none for a `ts` problem). It returns a handle that
   discards the Run and reloads the preview.
 - A **Debug Run** (cutoff null) also turns off the preview watchdog and the click shield. It keeps the
-  start limit and the type check limit.
+  start limit, for both sandboxes, and the type check limit.
 - The **type check limit** is one named constant, 10,000 ms by default, and can be passed in.
+- The **start limit** (D11) also covers the preview sandbox: the same value, counted from "preview
+  starting" and again from each Reload.
 - Starting a Run discards any earlier Run at once, before the new compile begins: both its sandboxes,
   the old preview included, are removed then, and its ports are closed, so none of its events reaches
   the page from that moment. Nothing of the old preview stays on screen while the new Run starts (see
@@ -238,15 +253,18 @@ New events. Every event says whether it comes from the tests or the preview.
 | Event | Carries | When |
 |---|---|---|
 | preview starting | nothing | The test sandbox said "loaded"; the preview sandbox is being made. |
-| preview started | nothing | The preview sandbox is alive. |
+| preview started | nothing | The preview sandbox is alive. Sent before any of the user's code runs in it. |
+| preview did not start | nothing | The preview sandbox gave no sign of life within the start limit. It is removed. |
+| preview load error | error | The preview bundle threw while loading, for example in `main.tsx`, which the test sandbox never loads. |
 | preview console | level, text, error or none | The app logged. Its own cap of 1,000 calls, counted from each Run or Reload. |
 | preview uncaught | error | An uncaught error or unhandled rejection in the app. |
 | preview render error | error | A render threw and React unmounted the app (React 19's `onUncaughtError`). |
 | preview unresponsive | nothing | The watchdog removed the preview sandbox. |
 | preview not started | reason: compile error, load error, stopped while loading, did not start | The test sandbox never said "loaded". |
-| types | list of rows: name, passed, messages (file, line, column, text) | The type check finished. |
+| types | list of rows: name, passed, messages (file, position or none, text) | The type check finished. |
 | types not checked | reason: limit reached, checker failed | The type check didn't finish. |
 | focus left | test name or none | The test sandbox's window lost focus to a trusted blur during the tests. |
+| tab hidden | test name or none | The tab was hidden between the plan and "tests done", or was already hidden when the plan arrived. Sent once per Run. |
 
 - Type events may arrive before or after "tests done". Runtime events never wait for them.
 - **Reload** discards the preview sandbox only and starts a fresh one from the last Run's compile. It never
@@ -264,11 +282,14 @@ New events. Every event says whether it comes from the tests or the preview.
 - **Import rule:** a package must be on the problem's allowed imports, as today. The React runtime now
   provides `react` and `react-dom` (and their JSX runtime entries), so an allowed React import resolves.
   Hidden tests import only `pad:test` and user files.
+- **`react-dom/client`** can be imported by any user file of a `react-ts` problem, listed or not, because a
+  normal `main.tsx` needs it. `react-dom` itself still has to be on the list.
 - **Missing-export rule (D10):** applied to each user file a hidden test imports. The exports-only build
   marks packages external (F2-5) but still includes the other user files, so re-exports count. The step
   that strips TypeScript before acorn reads the hidden test also turns JSX into plain calls (F2-6).
 - **The preview bundle's entry:** the entry file if the problem has one; otherwise a generated mount of the
-  first file's default export, with no props. Hidden tests never import the entry file, so the
+  first file's default export, in StrictMode, with no props. The generated mount imports `createRoot` as an
+  entry file does, so both report render errors the same way. Hidden tests never import the entry file, so the
   missing-export rule ignores it.
 - **CSS:** CSS files imported by user code are bundled into one stylesheet, in import order. Plain global
   CSS: no CSS modules. `url()` loads stay blocked by the policy.
@@ -284,23 +305,41 @@ New events. Every event says whether it comes from the tests or the preview.
   inlined in `srcdoc`, and the policy below. D1 stands: a fresh iframe per Run.
 - **The policy** keeps D9's no-network rule and adds `style-src 'unsafe-inline'`, so a stylesheet can be
   applied. Fonts, images and other `url()` loads stay blocked. This narrows D9 on purpose; see D17.
+- **Forms are settled by running them first** (the sandbox check ticket). A made-up React form, whose
+  `onSubmit` cancels the submit, is submitted by click and by Enter in both sandboxes: through user-event in
+  the test sandbox, by real input in the preview.
+  - If `onSubmit` doesn't fire with only `allow-scripts`, both sandboxes become
+    `sandbox="allow-scripts allow-forms"` and the policy gains `form-action 'none'`. D23 records it as a
+    change to D1 and D9.
+  - If it does fire, the ticket records that here, D23 is dropped and nothing else changes.
+  - Either way, the same check proves that a form the user doesn't cancel sends nothing and doesn't navigate
+    the sandbox.
 - **The test sandbox** is hidden from the user and drawn at a fixed 1280×800, so layout doesn't depend on
   the pad's width or the browser window's size. For a `react-ts` problem it has
   `allow="focus-without-user-activation"`; for a `ts` problem it has no `allow` attribute, as today, so
   nothing in it can take focus. It has the cutoff, as today.
-- **Placement** is decided by running it first (the placement ticket). It is drawn off-screen; if that fails, in view
-  but invisible (for example behind the pad, transparent, ignoring pointer input). In the chosen placement
-  focus, layout, `requestAnimationFrame` and `IntersectionObserver` must all work, and focus events from
-  a script's `focus()` must be trusted. Chromium may throttle off-screen cross-origin frames, and a sandboxed
-  frame counts as cross-origin. The check runs at a browser window of 1280×800 and at smaller ones,
-  1,182 px wide included, and confirms the layout box and the `IntersectionObserver` entries are the same
-  at every size. The same ticket runs 20 Runs in 20 s with the trace tools and records start times and
-  renderer counts against D11's revisit line. The result is D14.
+- **Placement** is decided by running it first (the sandbox check ticket). Three placements are tried, in this order:
+  1. off-screen;
+  2. in view but invisible (for example behind the pad, transparent), ignoring pointer input;
+  3. in view, invisible, ignoring pointer input, and scaled to fit the window, so none of it is clipped.
+- **What a placement must pass:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` all work,
+  and focus events from a script's `focus()` are trusted. Chromium may throttle off-screen cross-origin
+  frames, and a sandboxed frame counts as cross-origin.
+  - The check covers an `IntersectionObserver` with an explicit `root` and one with no `root`. With no
+    `root` it measures against the top-level page's viewport, even from inside the sandbox, so a placement
+    that is off-screen or clipped can fail there alone.
+  - It runs at a browser window of 1280×800 and at smaller ones, 1,182 px wide included. The layout box and
+    the `IntersectionObserver` entries must be the same at every size.
+- **If every placement fails,** the ticket stops and reports to the human before anything builds on it.
+- The same ticket runs 20 Runs in 20 s with the trace tools and records start times and renderer counts
+  against D11's revisit line. The placement is D14.
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
 - **Staggered start:** the preview sandbox is made only once the test sandbox says "loaded". A file that
   doesn't compile, throws while loading, is stopped while loading or never starts leaves the preview
-  unstarted, with that reason. So a file stuck at the top level holds one core, not two.
+  unstarted, with that reason. So a file stuck at the top level holds one core, not two. The entry file is
+  the exception: the test sandbox never loads it, so one that is stuck at its own top level is caught by the
+  watchdog, and one that throws gives "preview load error".
 - **Discarded together** by the next Run (as it starts, before its compile), Stop or the pad going away.
   Reload discards the preview only.
 
@@ -312,8 +351,18 @@ New events. Every event says whether it comes from the tests or the preview.
   environment flag for the tests.
 - **One React runtime, two modes:**
   - **Test mode** runs the hidden tests as today.
-  - **Preview mode** mounts the preview bundle with `createRoot` and React 19's `onUncaughtError`, and
-    answers the watchdog's pings. It has no test API and no clock.
+  - **Preview mode** evaluates the preview bundle, which mounts itself, and answers the watchdog's pings.
+    It has no test API and no clock.
+- **The entry file is a normal file.** `main.tsx` imports `createRoot` from `react-dom/client` and calls it
+  on the element with the id `root`. The preview runtime puts that element in the page before the bundle
+  runs. The file may use StrictMode, or not.
+- **Render errors:** in preview mode the runtime's `react-dom/client` wraps `createRoot`. The wrapper passes
+  every option through and adds an `onUncaughtError` that emits "preview render error", then calls the
+  file's own `onUncaughtError` if it passed one. In test mode `react-dom/client` is React's own.
+  - Run on Dec 26 2026 in a sandboxed iframe under today's policy (Chromium 161, React 19.3.1, StrictMode):
+    a throw on mount and a throw after a click each reported exactly once; a handler the file passed ran as
+    well; a healthy app reported nothing. With React's own `createRoot` the same throw reached only the
+    window's `error` event.
 - Both modes capture the console, each with its own cap.
 
 ### The test API (`pad:test`)
@@ -330,8 +379,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - `frames(n)`: waits for `n` real animation frames, using `requestAnimationFrame` saved before the clock
   fakes it. Used to wait for `IntersectionObserver` and layout.
 - `IntersectionObserver` is the browser's own, never a shim (bank §0.5: shims only where the sandbox's
-  origin blocks an API). Tests scroll for real. If the placement check shows it never fires, the
-  `IntersectionObserver` ticket stops and proposes a shim rather than building one.
+  origin blocks an API). Tests scroll for real. That it fires is part of what a placement must
+  pass, so it is settled before this feature's other tickets start.
 - Cleanup between tests stays as feature 1 has it, and RTL's `cleanup` runs before each test.
 
 ### Type checker
@@ -344,8 +393,29 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   The next Run checks again. A Debug Run keeps the limit.
 - **What it checks:** every user file, entry file included, and the hidden type test. Not the hidden
   runtime test, so its types can neither add noise nor leak. Type libraries: the standard ES and DOM
-  libraries; for `react-ts` problems, the installed `@types/react` (19.3.3) and `@types/react-dom`; and a
-  declaration of `typeTest` for the checker alone.
+  libraries; for `react-ts` problems, the installed `@types/react` (19.3.4), `@types/react-dom` and
+  `csstype`; and a declaration of `typeTest` for the checker alone. `@types/react` imports `csstype`, which
+  isn't a direct dependency, so its text is read from where `@types/react` resolves it. No package is added.
+- **Options:** one list, in the **type check options** module. The Worker uses all of it, Monaco every option
+  it also has, and the content skill's machine check runs the type checker core with it, so the pad and the
+  gate can't disagree.
+
+  | Option | Value | Why |
+  |---|---|---|
+  | `strict` | true | Set outright: it is TypeScript 6's default but not Monaco's 5.9.3 |
+  | `noUnusedLocals`, `noUnusedParameters` | false | Unused code is not a type error |
+  | `target` | ES2023 | As the repo |
+  | `lib` | ES2023, DOM, DOM.Iterable | As the repo; 5.9.3 still keeps DOM.Iterable apart |
+  | `module`, `moduleResolution` | ESNext, bundler | `./Name` with no extension |
+  | `moduleDetection` | force | An empty file still counts as a module |
+  | `allowImportingTsExtensions` | true | `./Name.tsx` |
+  | `jsx` | react-jsx | The automatic runtime, as the compiler has it |
+  | `types` | none | Nothing is picked up unless it is listed above |
+  | `skipLibCheck`, `noEmit` | true | Only the user's files and the hidden type test are checked |
+
+  Every other option keeps its default. `pnpm typecheck` stays the repo's own check, with the repo's extra
+  rules (unused code, `verbatimModuleSyntax`, `erasableSyntaxOnly`, fallthrough). A reference solution passes
+  both; the user's code is held only to this list.
 - **Rows**, in this order, after the runtime rows:
   1. **Types check:** passes with no type error in the user's files. Otherwise it fails and lists each
      error with its file, line and text.
@@ -354,15 +424,20 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
      diagnostic text and never a position or a line from the hidden file.
   3. **Type tests did not load:** a failed row when the hidden type test has a type error outside every
      block. The block rows are then shown as not run. Never quotes the file.
+- **Missing type exports:** the type version of the missing-export rule. For each name the hidden type test
+  imports from a user file that the file doesn't export, the "Type tests did not load" row says "No export
+  named X." ("No default export." for a default), the runtime rule's words, against the user's file and with
+  no position. The checker compares the imported names with the file's real exports, re-exports included. It
+  never reads the prose of TypeScript's messages (D10). Any other error outside a block keeps the plain row.
 - **The hidden type test's form** (for the content skill): top-level `typeTest` calls only. `typeTest` never
   runs. Inside a block go plain type assertions and `@ts-expect-error` lines.
 - **The editor:** Monaco gets every user file as a model, so imports across files resolve in the editor,
   and the same React types as extra libraries, so JSX shows no false errors. Hidden files never reach
   Monaco. Monaco's own TypeScript is 5.9.3; where its underlines and the type rows disagree, the rows win.
 - **CSS imports:** `import './App.css'` shows no underline in the editor and no error in the type rows.
-  How TypeScript 6.0.3 and Monaco's 5.9.3 treat a side-effect import of a `.css` file hasn't been
-  checked, so the CSS ticket runs both on it first. If either reports it, the checker's type libraries
-  and Monaco's extra libraries get one declaration for `*.css` modules, and the ticket records which
+  With the options above, TypeScript 6.0.3 reports it (error 2882, run on Dec 26 2026), so the checker's type
+  libraries get one declaration for `*.css` modules. Monaco's 5.9.3 hasn't been checked: the CSS ticket runs
+  it first, gives Monaco's extra libraries the same declaration if it reports it too, and records whether it
   needed it. A `.css` import of a file that doesn't exist is still caught, by the compiler's "There is no
   file named X.". Proven by the tests "CSS import: no underline" (seam 2) and "CSS import: types check
   passes" (seam 3).
@@ -383,7 +458,28 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   sandbox has no `allow` attribute, so a `ts` problem's Run never takes focus, never shows the shield and
   never drops a key. Everything below applies only once a test has taken focus.
 - **The tests keep focus** until they end, are cut off or are stopped. Then focus returns to where it was
-  before the Run (the editor or the Run button), but only if focus is still in the test sandbox.
+  before the Run (the editor or the Run button), but only if the test sandbox still has it, or if nothing
+  does because the sandbox that had it was removed.
+- **"Where it was before the Run":** the page remembers the focused element when a Run starts, and keeps that
+  first place until focus is actually handed back. Cmd+Enter while the tests hold focus starts a new Run
+  without changing it, however many times it is pressed. Focus goes back when the last of those Runs ends in
+  any way, a compile error, a load error or a sandbox that did not start included. If the user has moved
+  focus somewhere themselves by then, nothing is handed back and the place is forgotten.
+- **After "tests done" the test sandbox can't take focus**, though it lives on to the cutoff, or in a Debug
+  Run until the Run is discarded. For a `react-ts` problem, in an ordinary Run and a Debug Run alike, the
+  page does three things in one step when "tests done" arrives:
+  1. hands focus back, as above;
+  2. sets the test sandbox's iframe to `display: none`, so nothing in it can be focused;
+  3. from then on, gives focus straight back to the element that had it if the iframe still takes it, which
+     only `window.focus()` can do.
+  - Run on Dec 26 2026 (Chromium 161), on a sandbox that had held focus and on one that hadn't. With no lock,
+    a late `focus()`, a dialog's `showModal()`, a label's click and `window.focus()` each took focus. Step 2
+    alone stopped all but `window.focus()`; steps 2 and 3 together stopped all four, and typing kept reaching
+    the page. `inert` or `visibility: hidden` on the iframe stopped none of them. A late `autofocus` took no
+    focus even with no lock.
+  - Late timers, console output and uncaught errors still arrive. Animation frames, layout and observers stop
+    in the test sandbox at that point, in a Debug Run too; the preview still has them.
+  - A `ts` problem's test sandbox can never take focus, so nothing changes for it.
 - **Dropped input:** the test sandbox drops every trusted keyboard, pointer, mouse, wheel, touch, input,
   clipboard and drag event, with capture listeners on its window. Events from user-event are untrusted, so
   tests are unaffected. Cmd+Enter and Ctrl+Enter are passed to the page instead of dropped, so a Run can be
@@ -403,11 +499,18 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   - Ordinary Run: "Focus left the tests during "‹test name›". A test that checks focus or blur may have failed because of that. Press Run again and keep this window in front."
   - Debug Run: "Focus left the tests during "‹test name›". That is expected when you use DevTools. Tests that check focus or blur aren't reliable in a Debug Run."
   - With no test running at that moment, both say "during this Run" in place of the test name.
+- **Tab hidden:** animation frames and observers stop in a hidden tab. When the tab is hidden between the plan
+  and "tests done", or already is when the plan arrives, a notice sits in the same place, with the same rule
+  for the test's name. If focus left too, both notices show, this one first. Proposed wording, for the human
+  to approve with this spec:
+  - Ordinary Run: "This tab was hidden or fully covered during "‹test name›". Animation frames and IntersectionObserver stop while it is, so a test that waits for them may have failed or been cut off. Press Run again and keep this tab in view."
+  - Debug Run: "This tab was hidden or fully covered during "‹test name›". Animation frames and IntersectionObserver stop while it is, so a test that waits for them may have failed. Press Debug again and keep this tab in view."
 - **The preview** forwards Cmd+Enter and Ctrl+Enter to the page, so Run works from inside it.
 
 ### Watchdog
 
-- The page pings the preview sandbox every second. With no answer for 3 s, counting only time while the
+- Pings begin at "preview started"; until then the start limit applies. The page pings the preview sandbox
+  every second. With no answer for 3 s, counting only time while the
   tab is visible, the preview is removed and the runner emits "preview unresponsive".
 - While the tab is hidden it counts nothing. When the tab is shown again, the count starts over. When the
   page's own one-second tick arrives more than 2 s late (the machine slept, or the tab was frozen), the
@@ -421,8 +524,9 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 **Bottom panel**
 
 - **Console** shows the Run's output as today, then a **Preview** group with the app's output, live.
-  Preview uncaught errors appear there with frames, and count toward the Console label.
-- **Test output** shows the runtime rows, then the type rows. The focus-left notice sits above the rows.
+  Preview uncaught errors, load errors and render errors appear there with frames, and count toward the
+  Console label.
+- **Test output** shows the runtime rows, then the type rows. The focus-left and tab-hidden notices sit above the rows.
 - **Tab switching:**
   - It switches to Test output when the plan arrives.
   - It switches to Console on a compile error or a load error.
@@ -479,6 +583,8 @@ and stays.
 | Starting, from the moment Run is pressed until "preview started" | "Starting the preview…". The last preview was removed as the Run started, so it is not shown. |
 | Running | the app |
 | Not started, when the new preview never starts | why: "The preview didn't start: your files didn't compile." / "…threw while loading." / "…were stopped while loading." / "…the test sandbox did not start." Each ends "See Console." where Console has the detail. Nothing of the last preview comes back. |
+| Preview did not start | "The preview did not start. Press Reload to try again." and Reload |
+| Preview load error | "The preview didn't load: your app threw while loading.", the error's message, its file and line, and Reload. The sandbox stays alive, as after a render error. |
 | Render error | an overlay with the error's message, its file and line, and Reload |
 | Unresponsive | "The preview stopped responding." In an ordinary Run it adds "Use Debug to hold a breakpoint." Reload. |
 | Stopped | "Stopped. Press Run to see the preview." |
@@ -511,6 +617,9 @@ A Reload button is present whenever there is a last Run to reload.
 - **Adding files** (last ticket): Files has a New file control.
   - Names follow the file rules: flat, `.ts`, `.tsx` or `.css`, unique against every other file ignoring
     case. Reserved names are refused: the hidden test's internal names and `pad:test`.
+  - A `.ts` or `.tsx` name is also refused when another script file has the same name without its extension,
+    ignoring case (`App.ts` beside `App.tsx`), because `./App` would match both and TypeScript picks `App.ts`.
+  - Any name ending in `.d.ts` is refused: it would give `./Name` types with no code behind them.
   - An added file opens as a tab and appears in Files with a delete button and one confirmation.
   - Starter files can't be renamed or deleted, and there is no renaming of added files either.
   - Hidden tests can't import added files, and the missing-export rule is unchanged.
@@ -565,7 +674,7 @@ four once, before the first ticket of this feature, so no ticket stops for an in
   - `@testing-library/react` wants React, react-dom and their types at 18 or 19, and `@testing-library/dom` 10.
   - `@testing-library/user-event` wants `@testing-library/dom` 7.21.4 or later.
   - `react-resizable-panels` wants React and react-dom at 18 or 19, and `@types/react` 18.2.6 or later.
-- The repo has React 19.3.1, `@types/react` 19.3.3 and `@types/react-dom` 19.3.0.
+- The repo has React 19.3.1, `@types/react` 19.3.4 and `@types/react-dom` 19.3.0.
 - No other package is added: TypeScript 6.0.3, `tailwindcss` 4.3.5, React and their types are already installed.
 
 ### Config changes that need the human's approval
@@ -573,7 +682,7 @@ four once, before the first ticket of this feature, so no ticket stops for an in
 Each is made in the ticket that needs it, and asks first.
 
 - **Vite:** a second sandbox runtime build (the React runtime) beside the plain one; the type checker's
-  Worker; importing type libraries and Tailwind's stylesheets as text.
+  Worker; importing type libraries (`csstype` included) and Tailwind's stylesheets as text.
 - **ESLint and TypeScript:** the patterns that keep starters out of lint and `tsc` (D3) move to the starter
   folders; reference and wrong-solution folders are checked as today's files are.
 - **`package.json`:** the four dependencies above.
@@ -585,14 +694,14 @@ Drafts for the human to approve before they are committed, each in the ticket th
 ticket 23's. Status proposed; dates are the day each is committed.
 
 **D14 — The test sandbox's placement**
-- **Decision:** filled in by the placement ticket from what was run: off-screen, or in view but invisible, at 1280×800.
+- **Decision:** filled in by the placement ticket from what was run: off-screen, in view but invisible, or in view, invisible and scaled to fit the window; at 1280×800.
 - **Why:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` must be real in tests (bank §0.5), and a `display: none` frame has none of them.
 - **Cost:** filled in by the placement ticket, including the 20-Runs measurement.
-- **Rejected alternative:** the placement not chosen, with the reason it failed; a hidden `display: none` frame.
+- **Rejected alternative:** the placements not chosen, with the reason each failed or wasn't needed; a hidden `display: none` frame.
 - **Revisit when:** Chromium changes how it throttles hidden or off-screen frames, or a test needs a different viewport.
 
 **D15 — A Run starts two sandboxes from one compile: tests and preview**
-- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff, then, once it says "loaded", a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. A Debug Run turns off the cutoff and the watchdog. D1 stands: a fresh iframe per Run. Narrows D11 and D12 for the preview, which has no cutoff in any Run.
+- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff, then, once it says "loaded", a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. The preview sandbox has D11's start limit too. A Debug Run turns off the cutoff and the watchdog. D1 stands: a fresh iframe per Run. Narrows D11 and D12 for the preview, which has no cutoff in any Run.
   - Changes D12: its "Only the Debug button starts one" now holds for the test sandbox only, since every Run's preview has no cutoff. Stop shows whenever a sandbox with no cutoff is alive (a Debug Run's test sandbox, or any Run's preview), not only in a Debug Run. A `ts` problem's ordinary Run still has no Stop.
 - **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. Starting the preview after "loaded" keeps a stuck file to one core.
 - **Cost:** two renderer processes per Run, each lingering about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after; Reload needs the last compile kept.
@@ -607,16 +716,16 @@ ticket 23's. Status proposed; dates are the day each is committed.
 - **Revisit when:** feature 3 adds read-only files, or feature 5 needs a fresh draft per re-solve.
 
 **D17 — The sandbox policy allows inline styles**
-- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays: no network, and `url()` loads in CSS stay blocked. Narrows D9.
+- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays (D23 adds to the policy only if forms need it): no network, and `url()` loads in CSS stay blocked. Narrows D9.
 - **Why:** CSS files and Tailwind's CSS reach the sandboxes as an inline stylesheet, which `default-src 'none'` blocks.
 - **Cost:** user code can add inline styles freely, which is harmless in a sandbox with no network. Problems that need fonts or images can't have them.
 - **Rejected alternative:** a stylesheet by URL (needs network); styles applied by script from a constructed stylesheet (more code, the same effect).
 - **Revisit when:** a problem needs images, fonts or another loaded resource, or feature 3 changes the policy for the mock API (O2).
 
 **D18 — Types are checked by the repo's TypeScript in a Worker**
-- **Decision:** `typecheck` runs TypeScript 6.0.3 from the repo's own install in a Worker, through a small hand-written host. It checks the user's files and the hidden type test, never the hidden runtime test, under a 10 s limit. Hidden files never reach Monaco.
-- **Why:** it is the same compiler that runs `pnpm typecheck` and that the content skill's machine checks use, so the pad and the gate agree, and the hidden type tests can't leak through the editor's autocomplete.
-- **Cost:** about 9 MB of compiler script, loaded only for problems that check types; Monaco's TypeScript (5.9.3) may disagree with the rows on edge cases; type libraries are bundled as text and must follow the installed versions.
+- **Decision:** `typecheck` runs TypeScript 6.0.3 from the repo's own install in a Worker, through a small hand-written host. It checks the user's files and the hidden type test, never the hidden runtime test, under a 10 s limit. The compiler options are one list, shared by the Worker, Monaco and the content skill's machine check: strict, with unused locals and parameters allowed. Hidden files never reach Monaco.
+- **Why:** it is the same compiler, with the same options, that the content skill's machine check uses, so the pad and the gate can't disagree, and the hidden type tests can't leak through the editor's autocomplete.
+- **Cost:** about 9 MB of compiler script, loaded only for problems that check types; Monaco's TypeScript (5.9.3) may disagree with the rows on edge cases; type libraries, `csstype` included, are bundled as text and must follow the installed versions. `pnpm typecheck` is stricter than the pad about unused code, so a reference solution must pass both.
 - **Rejected alternative:** Monaco's built-in TypeScript worker (a different version, and the hidden type test would sit in the editor's language service); `@typescript/vfs` (a new package for what a short host does).
 - **Revisit when:** TypeScript or Monaco upgrades leave the two far apart, or the check's load time is felt.
 
@@ -628,7 +737,7 @@ ticket 23's. Status proposed; dates are the day each is committed.
 - **Revisit when:** `compile()` stops working in the page, or the app and the preview need different Tailwind versions.
 
 **D20 — React problems use React Testing Library and user-event, in a second runtime**
-- **Decision:** a React runtime with React's development build, RTL and user-event sits beside today's plain runtime, chosen by the problem's stack. Hidden tests reach them only through `pad:test`, with `render` in StrictMode and `user` wired to the clock when the problem requires it.
+- **Decision:** a React runtime with React's development build, RTL and user-event sits beside today's plain runtime, chosen by the problem's stack. Hidden tests reach them only through `pad:test`, with `render` in StrictMode and `user` wired to the clock when the problem requires it. The entry file mounts itself: in the preview, the runtime's `react-dom/client` wraps `createRoot` to report render errors.
 - **Why:** hidden tests query by role and label and drive the real keyboard (bank §0.2); a `ts` problem shouldn't pay React's parse cost every Run.
 - **Cost:** two runtime builds to keep; the development build of React ships inside a production build of the pad (as the spike found).
 - **Rejected alternative:** one runtime for every problem; hidden tests importing the libraries directly.
@@ -648,6 +757,13 @@ ticket 23's. Status proposed; dates are the day each is committed.
 - **Rejected alternative:** keeping the 30 s stop (builds would halt on it within this feature); no budget at all.
 - **Revisit when:** the suite-speed ticket lands, or the commit hook stops running the whole suite.
 
+**D23 — Both sandboxes allow forms, and the policy blocks where they go** (only if the sandbox check shows it is needed)
+- **Decision:** both sandboxes are `sandbox="allow-scripts allow-forms"`, and the Content Security Policy gains `form-action 'none'`. Changes D1 (the sandbox attribute) and D9 (the policy). The rest of both stands.
+- **Why:** without `allow-forms`, a React `onSubmit` never fires, so no problem with a form could be solved. `form-action 'none'` keeps a form the user doesn't cancel from sending anything or navigating the sandbox. Filled in from what the sandbox check ran.
+- **Cost:** one more sandbox permission, for `ts` problems too, so there is one policy and one attribute to reason about.
+- **Rejected alternative:** a shim that fires `submit` itself (tests would check the shim, not the browser); telling problems not to use a form.
+- **Revisit when:** feature 3 changes the policy for the mock API (O2), or a problem needs a form that really submits.
+
 ## Testing Decisions
 
 **What makes a good test here.** As in feature 1: a test drives a public seam and checks what the user
@@ -664,15 +780,21 @@ listed under "Hand checks".
 **Seam 1: the runner's interface (Chromium project).** The highest seam for nearly all behaviour. Tests call
 Run with real files from JSU-1 and the made-up problems, and assert on events.
 
-*Placement (the placement ticket), kept as runner tests so the result stays checked:*
+*Placement (the sandbox check ticket), kept as runner tests so the result stays checked:*
 - In the test sandbox, a made-up hidden test sees a focused element after `focus()`, a non-zero layout box
   at the fixed size, `requestAnimationFrame` firing with the clock off, and an `IntersectionObserver` entry
-  after a real scroll.
+  after a real scroll, both with an explicit `root` and with none.
 - The focus event from a script's `focus()` is trusted.
 - **The window's size changes nothing:** the tests above run with the browser window at 1280×800, at
   1,182×800 and at one smaller than both (set with Vitest's `page.viewport`, as the layout tests do; the
   suite's default is 414×896). The layout box and the `IntersectionObserver` entries are the same at
   every size.
+
+*Forms (the sandbox check ticket), kept as runner tests:*
+- A made-up form's `onSubmit` fires by click and by Enter in the test sandbox (user-event), and by real click
+  and real Enter in the preview.
+- A form the user doesn't cancel, pointed at a URL the test watches, sends no request, and the sandbox still
+  answers afterwards from the same document, in both sandboxes.
 
 *Files and compile:*
 - JSU-1's reference passes all eight tests, each wrong solution fails exactly its set, and the starter fails
@@ -696,7 +818,16 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 *Preview:*
 - A Run of MADE-UP-REACT-1 gives "preview starting" after "loaded", then "preview started".
 - The entry file's render reaches the preview: `main.tsx` logs a value, and "preview console" carries it.
-- No entry file: the first file's default export renders.
+- No entry file: the first file's default export renders, and one that throws gives "preview render error".
+- `main.tsx` with its own `createRoot` call, with and without StrictMode: a throw on mount and a throw after a
+  click each give exactly one "preview render error" and no "preview uncaught". An `onUncaughtError` the file
+  passes still runs (it logs, and "preview console" carries it).
+- `react-dom/client` resolves without being on the allowed imports; `react-dom` alone doesn't.
+- A `main.tsx` that throws at its top level gives "preview load error" with that file and line, and the test
+  rows still arrive.
+- A preview sandbox held back from starting (as feature 1's start tests do) gives "preview did not start"
+  within a short injected start limit, in an ordinary Run and a Debug Run, and its later events are ignored.
+- A `main.tsx` stuck at its top level gives "preview started", then "preview unresponsive".
 - A file stuck at the top level (a loop that ends by itself, as feature 1's stuck-Run tests use) gives
   "preview not started" and never a "preview starting".
 - A load error and a compile error each give "preview not started" with their reason.
@@ -737,11 +868,19 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 - With a short injected limit, a slow check gives "types not checked", and the next Run checks again.
 - A `react-ts` problem using JSX type-checks with no errors.
 - No type event for a problem without `typecheck`.
+- MADE-UP-TYPES-1 with one `export` removed, and with one type renamed: the "Type tests did not load" row says
+  "No export named X." against the user's file, and the block rows are not run.
+- An unused variable and an unused parameter leave "Types check" passed.
 
 *Focus and input (real input only):*
 - A made-up test holds focus on an input while it waits on a real timer. Meanwhile the driver types real
   keys. The input's value is unchanged and the test passes.
 - During that wait, real Cmd+Enter starts a new Run.
+- After "tests done", a component whose late timers call `focus()`, `showModal()` and `window.focus()` leaves
+  the page's focus where it was, in an ordinary Run and a Debug Run, and real typing keeps reaching the
+  editor. The same component's late log still arrives.
+- With the sandbox's visibility stubbed to hidden during a test, the Run emits "tab hidden" once, with that
+  test's name.
 - A Debug Run of the same problem: a real click on the editor makes the runner emit "focus left" with that
   test's name.
 
@@ -800,6 +939,8 @@ point.
 - Pressing Run with a preview showing: the pane shows "Starting the preview…" and no longer holds the
   last app; if the new Run doesn't compile, it shows the reason and the last app doesn't come back.
 - The render-error overlay with Reload.
+- A preview load error shows its text, the file and line, and Reload; the bottom panel doesn't switch tabs.
+- A preview that did not start shows its text, and Reload starts it.
 - The unresponsive message, with "Use Debug…" in an ordinary Run.
 - Stop's message.
 - Reload restarts the app.
@@ -809,6 +950,8 @@ point.
 *Focus during a Run (real input only):*
 - Focus returns to the editor after a Run started with Cmd+Enter from the editor, and to the Run button
   after one started by clicking it.
+- Cmd+Enter pressed twice while the tests hold focus: when the last Run ends, focus is back in the editor. The
+  same holds when that last Run doesn't compile.
 - During an ordinary Run's tests:
   - a real click on the editor leaves the editor unfocused and its text unchanged;
   - a real click on the Preview doesn't reach the app;
@@ -843,6 +986,11 @@ point.
   - a type error outside every block gives "Type tests did not load", with the block rows not run;
   - "Types check" lists each error in the user's files with file and line;
   - no message carries a position or line from the hidden type test;
+  - a type not exported, a misnamed one, a missing default and an empty user file each give the missing-export
+    words against the user's file, and a re-exported type counts as exported;
+  - an unused local and an unused parameter pass, and an implicit `any` fails;
+  - React's `style` prop is checked, which needs `csstype`;
+  - every option Monaco is given has the same value as in the type check options;
   - **CSS import: types check passes:** MADE-UP-REACT-1's reference files, whose `App.tsx` imports
     `./App.css`, give "Types check" passed.
 - **Watchdog:** with a fake time source:
@@ -854,6 +1002,8 @@ point.
   - a genuinely stuck preview is still found after a late tick.
 - **File rules:**
   - accepted and refused names (extension, folder, case-insensitive clash, reserved names);
+  - `App.ts` beside `App.tsx`, the reverse, and `app.ts` are refused, and `App.css` beside `App.tsx` is not;
+  - `Name.d.ts` and `App.d.ts` are refused;
   - what a relative import may name, with and without an extension.
 - **Draft migration:**
   - an old key with no new keys moves;
@@ -864,7 +1014,8 @@ point.
   - type rows after runtime rows, and "checking…" until they arrive;
   - "Types not checked: took longer than 10 s";
   - the Preview group and its cap notice;
-  - both focus-left wordings, with a test name and with "during this Run";
+  - both focus-left wordings and both tab-hidden wordings, with a test name and with "during this Run", and
+    the order when both show;
   - tab-label summaries;
   - type rows counted in "N of M passed" and the label once they arrive, with "· checking types" and
     "· checking" before, and "Types not checked" counted as not passed;
@@ -889,6 +1040,8 @@ point.
   woken. A healthy preview survives both; a stuck one is still removed. (Grant's hand check.)
 - **Switching windows mid-Run:** in an ordinary Run with a focus test waiting, switch to another app. The
   ordinary-Run notice names the test. Real input in the test browser can't switch apps.
+- **Hiding the tab mid-Run:** in a Run whose test waits on `frames(n)`, switch to another browser tab and come
+  back. The tab-hidden notice names the test, in an ordinary Run and in a Debug Run.
 - **DevTools in a Debug Run:** pause at a breakpoint in the preview past 3 s, and it stays. Click into
   DevTools during a test, and the Debug notice shows.
 - **Paste, drag and wheel into the test sandbox during a Run** change nothing. The suite's real keyboard
@@ -935,7 +1088,7 @@ process have no test, and say so.
 | Q2, Q13 | Made-up problems, what they exercise | 3 (problem data), 1 (runs) |
 | Q2, Q13 | Made-up route, dev only | 2 (routes), 3 (route list), H (production build) |
 | Q3 | Two sandboxes from one compile | 1 |
-| Q4 | Fixed size; placement proven by running it, at several window sizes | 1 (placement tests, at three window sizes) |
+| Q4 | Fixed size; placement proven by running it, at several window sizes | 1 (placement tests, at three window sizes, with and without a `root`) |
 | Q5, Q14 | Entry file is a normal visible file; fallback to the default export | 1, 2 (Files lists it) |
 | Q6 | Preview refreshes on Run only | 2 (typing leaves Preview unchanged) |
 | Layout call | Side panel, editor and Preview, bottom panel | 2, H (split screen) |
@@ -947,7 +1100,7 @@ process have no test, and say so.
 | Q15, Q33 | Watchdog, Debug, Stop (shown while a sandbox with no cutoff is alive), status texts naming the sandbox, hidden tab, sleep | 3 (watchdog, run view status and Stop), 1 (stubbed visibility), 2 (messages, Stop shown, statuses), H (background and sleep) |
 | Q16 | Preview console group, uncaught, overlay, no tab switch | 1, 2, 3 |
 | Q17, Q34 | Focus taken only when a test focuses something; handback, dropped input, preview can't take focus, Cmd+Enter in preview | 1, 2 (real input, a `ts` Run takes no focus), H (paste, drag, wheel, clicks into the sandbox) |
-| Q18 | Staggered start; 20-Runs measurement | 1 (stuck file never starts the preview); measurement recorded in the placement ticket and D14, not a test |
+| Q18 | Staggered start; 20-Runs measurement | 1 (stuck file never starts the preview); measurement recorded in the sandbox check ticket and D14, not a test |
 | Q19 | Reload from the last compile; the old preview discarded as a new Run starts | 1, 2 |
 | Q20 | `ts` problem has no Preview | 2 |
 | Q21 | One layout, resize, collapse, retired terms | 2, H (split screen); glossary, not tested |
@@ -967,9 +1120,18 @@ process have no test, and say so.
 | Q40 | Suite-time budget | Not tested: process, recorded per ticket (D22) |
 | Q41 | Shield, busy cursor, buttons and tabs respond, no text selection, Cmd+Enter forwarded | 2 (real input), 1 (Cmd+Enter during a Run) |
 | Q42 | Focus-left notice and its two wordings | 3 (wordings), 1 and 2 (Debug, real click), H (ordinary Run, switching apps) |
+| RT1 | Forms submit in both sandboxes; an uncancelled form sends nothing | 1 |
+| RT2 | `main.tsx` calls `createRoot` itself; the wrapper reports render errors | 1 |
+| RT3 | Third placement, observer with no `root`; tab-hidden notice | 1, 3 (wordings), H (hiding the tab) |
+| RT4 | Preview load error, preview did not start, start limit, pings from "preview started" | 1, 2 |
+| RT5 | A missing type export is named | 1, 3 (checker core) |
+| RT6 | One list of type check options; unused code passes; `csstype` | 1, 3 (checker core) |
+| RT7 | Names that differ only by script extension, and `.d.ts`, refused | 3 (file rules) |
+| RT8 | No focus after "tests done"; the first remembered place is kept | 1, 2 (real input) |
 
 **Covered only by a hand check:**
 - the ordinary-Run focus-left notice from switching apps;
+- the tab-hidden notice from really hiding the tab;
 - a breakpoint held in the preview with DevTools;
 - paste, drag and wheel during a Run;
 - clicks into the test sandbox, if it is placed in view;
@@ -1005,6 +1167,8 @@ process have no test, and say so.
 - A Debug Run has no shield, so a click can pull focus out of the tests; the Debug notice says so when it
   happens.
 - Switching to another window or app mid-Run can still blur the tests in any Run; the notice says so.
+- Hiding or fully covering the tab mid-Run stops animation frames and observers in any Run; the notice says so.
+- After "tests done", a late animation frame or observer in the test sandbox never fires; late timers do.
 - Monaco's underlines (TypeScript 5.9.3) may rarely disagree with the type rows (6.0.3); the rows win.
 - A pass can still be forged by user code (O11). The preview sandbox doesn't change that.
 - While paused in a Debug Run, DevTools still shows the hidden tests (D12's known gap).
@@ -1025,6 +1189,7 @@ process have no test, and say so.
   panel, with the tabs Console and Test output), "Files tab", "Editor tab" (one per file), "Entry file"
   (`main.tsx`), "Test sandbox", "Preview sandbox" and "Made-up problem".
 - "Draft" becomes per file.
+- "Start limit" covers the preview sandbox as well as the test sandbox.
 - "Preview" keeps its name.
 
 **Other docs**
@@ -1036,7 +1201,7 @@ process have no test, and say so.
 **Order** (one line is roughly one ticket; `/to-tickets` sets the final cut; nothing is marked to cut):
 
 1. Ticket 23 (menu and routes) merges first.
-2. Placement check.
+2. Sandbox check: forms, placement, and the 20-Runs measurement.
 3. Re-layout.
 4. File format, drafts per file, the runner taking several files, imports between files, frames naming files, the made-up route.
 5. `typecheck`.
