@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
-import referenceSolution from '../problems/JSU-1/solution.ts?raw'
+import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
 import { DEFINE_GET_STUCK, frameAt, pollRun, sandboxes, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
@@ -357,7 +357,7 @@ describe('the Run shortcut', () => {
     expect(testRows().map(([name, label]) => [name, label])).toEqual(
       SHOWN_NAMES.map((name) => [name, 'failed']),
     )
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
   })
 
   it.each(SHORTCUTS)('%s starts a Run when nothing has focus', async (_, keys) => {
@@ -396,7 +396,7 @@ describe('the Run shortcut', () => {
 
     expect(testOutputLine('Run to see results').element()).toBeVisible()
     expect(status().element().textContent).toBe('')
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
   })
 })
 
@@ -422,7 +422,7 @@ describe('JSU-1 in the pad', () => {
     mountPad()
 
     await expect.element(editorInput()).toBeInTheDocument()
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
   })
 
   it('shows eight failed rows and "0 of 8 passed" when the starter is run', async () => {

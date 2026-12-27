@@ -1,4 +1,4 @@
-/** What a problem is made of. Each one is a folder in this area (DECISIONS.md D2). */
+/** What a problem is made of. Each one is a folder in this area (DECISIONS.md D2, D16). */
 import type { Capability, RunProblem, Stack } from '../runner/runner'
 import type { Codename } from './codenames'
 
@@ -18,13 +18,19 @@ interface ManifestFields {
    */
   format: 'ui' | 'js' | 'dsa' | 'modeling' | 'dom' | 'extend' | 'tests' | 'backend' | 'perf'
   stack: Stack
+  /** The names of the user's files, in tab order. The contract describes the first. */
+  files: string[]
+  /** The file the Preview renders, or `null` for none. Only a `react-ts` problem has one. */
+  entryFile: string | null
+  /** Whether Tailwind styles the problem. Only a `react-ts` problem's can be. */
+  tailwind: boolean
   difficulty: 1 | 2 | 3 | 4 | 5
   /** Interview pace for an experienced candidate, in minutes. */
   target: number
   /** The Ascension countdown, in minutes. */
   window: number
   prompt: string
-  /** The signature the hidden tests rely on. The starter contains it word for word. */
+  /** The signature the hidden tests rely on. The starter's first file contains it, ignoring whitespace. */
   contract: string
   /** Shown under the contract. */
   contractNotes: string[]
@@ -73,8 +79,8 @@ export interface AscensionManifest extends ManifestFields {
 }
 
 /**
- * A problem's typed data: everything the pad shows about it, the capabilities
- * it requires, the imports it allows, and where it sits among other problems.
+ * A problem's typed data: everything the pad shows about it, its files, the
+ * capabilities it requires, the imports it allows, and where it sits among other problems.
  *
  * `prompt`, `contractNotes` and `core` may hold `code` spans and `**bold**`.
  */
@@ -83,12 +89,25 @@ export type Manifest = OrbitManifest | AscensionManifest
 /** Which mode a problem is written for. */
 export type Pool = Manifest['pool']
 
+/**
+ * A set of a problem's files: each one's name, and its text. A manifest's `files` is the names
+ * alone.
+ */
+export type FileTexts = Record<string, string>
+
 export interface Problem {
   manifest: Manifest
-  /** The code the problem opens with. Text: nothing lints or type-checks it. */
-  starter: string
+  /** The files the problem opens with: name to text. Nothing lints or type-checks them. */
+  starter: FileTexts
   /** Never shown in the pad. */
   hiddenTestSource: string
+}
+
+/** Files read from one folder, keyed by name in place of path. */
+export function filesByName(filesByPath: FileTexts): FileTexts {
+  return Object.fromEntries(
+    Object.entries(filesByPath).map(([path, text]) => [path.slice(path.lastIndexOf('/') + 1), text]),
+  )
 }
 
 /** The part of a problem that a Run needs. */

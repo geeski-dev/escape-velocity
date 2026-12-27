@@ -1,6 +1,7 @@
 // The package's `browser` entry is CommonJS, so the ESM build is named outright
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
+import { HIDDEN_TEST_FILE, TEST_API_MODULE } from './fileRules'
 import {
   exportedNames,
   importedNames,
@@ -28,14 +29,8 @@ export function startCompiler(wasmURL: string): Promise<void> {
   return started
 }
 
-/** The hidden test: where the build starts. */
-const HIDDEN_TEST_FILE = 'hidden-test.ts'
-
 /** The path the hidden test imports the user's file by. */
 const USER_FILE_IMPORT = './solution'
-
-/** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
-const TEST_API_MODULE = 'pad:test'
 
 /** The part of a Run's input that the compiler needs. */
 export type CompileInput = Pick<RunInput, 'code' | 'hiddenTestSource' | 'allowedImports'>

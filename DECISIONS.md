@@ -155,3 +155,11 @@ repo's `DECISIONS.md`.
 - **Cost:** a dependency and its upgrades; deep URLs need a server that falls back to `index.html`.
 - **Rejected alternative:** a hand-rolled router on the History API: no dependency, but every later screen extends it by hand.
 - **Revisit when:** a screen needs data loading the router can't give, or the router's upgrades start to cost more than it saves.
+
+## D16 — A problem has several files, and drafts are kept per file
+- **Date / status:** 2026-12-26 / accepted
+- **Decision:** a problem folder holds starter and reference folders under real file names, wrong solutions holding only the files they change, and a hidden test that imports user files by `./Name`. The manifest lists the files and names the entry file. Drafts move to one key per file, with the old single-file key migrated once. Temporary: a one-line re-export beside the hidden test, one for each user file it imports, lets the hidden test type-check until ticket 30 (`.scratch/pad-react-preview/issues/30-type-rows.md`) decides whether the type checker's core replaces it. Extends D2.
+- **Why:** React problems are written as several files, and the content skill needs the format final before it writes one. Read-only files wait for feature 3.
+- **Cost:** a draft-key migration now and probably another in feature 5; every problem's files list must match its folders, checked by a test.
+- **Rejected alternative:** one file per problem until feature 3 (React problems would be written twice); one draft key per problem holding every file.
+- **Revisit when:** feature 3 adds read-only files, feature 5 needs a fresh draft per re-solve, or ticket 30 decides how hidden tests and wrong solutions are type-checked.

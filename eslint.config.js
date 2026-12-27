@@ -10,7 +10,7 @@ const NODE_ONLY =
 
 export default defineConfig([
   // Starters are text, not app code (DECISIONS.md D3).
-  globalIgnores(['dist', 'src/problems/*/starter.ts']),
+  globalIgnores(['dist', 'src/problems/*/starter/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
