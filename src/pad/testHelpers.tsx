@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { page, type Locator } from 'vitest/browser'
 import '../theme.css'
+import { jsu1 } from '../problems/JSU-1/problem'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import { createRunner, type Runner } from '../runner/runner'
 import { NEVER_ALIVE_DOCUMENT, SHORT_START_LIMIT_MS, TEST_START_LIMIT_MS } from '../runner/testHelpers'
@@ -70,7 +71,7 @@ export function setUpPadTests() {
   })
 }
 
-/** Mounts the pad and returns once its first render is in the document. */
+/** Mounts the pad on JSU-1 and returns once its first render is in the document. */
 export function mountPad(padRunner = runner) {
   container = document.createElement('div')
   document.body.append(container)
@@ -81,7 +82,7 @@ export function mountPad(padRunner = runner) {
 
 /** Renders the mounted pad again as it is. */
 export function renderPad() {
-  flushSync(() => root?.render(<Pad runner={mountedRunner} />))
+  flushSync(() => root?.render(<Pad runner={mountedRunner} problem={jsu1} />))
 }
 
 export function unmountPad() {

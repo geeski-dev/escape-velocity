@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { jsu1 } from '../problems/JSU-1/problem'
-import { toRunProblem } from '../problems/problem'
+import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
   type ConsoleLevel,
@@ -30,9 +29,6 @@ type CompilerState = { status: 'preparing' } | PrepareResult
 
 const CUTOFF_SECONDS = CUTOFF_MS / 1000
 
-/** The one problem the app has, so there is no picker. */
-const PROBLEM = jsu1
-
 const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   idle: '',
   loading: 'Running…',
@@ -58,10 +54,19 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
   debug: 'text-muted',
 }
 
-export function Pad({ runner }: { runner: Runner }) {
+interface PadProps {
+  runner: Runner
+  /**
+   * The problem open in the pad. The pad reads its draft once, when it mounts, so whatever
+   * shows a second problem gives each its own pad, with a `key`.
+   */
+  problem: Problem
+}
+
+export function Pad({ runner, problem }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
-  const [draftAtOpen] = useState(() => readDraft(PROBLEM.manifest.id))
-  const initialCode = draftAtOpen.code ?? PROBLEM.starter
+  const [draftAtOpen] = useState(() => readDraft(problem.manifest.id))
+  const initialCode = draftAtOpen.code ?? problem.starter
   /** Whether the browser's storage worked when last used. */
   const [storageWorks, setStorageWorks] = useState(draftAtOpen.worked)
   /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
@@ -86,7 +91,7 @@ export function Pad({ runner }: { runner: Runner }) {
   function start(pressed: RunView) {
     setView(pressed)
     const cutoffMs = pressed.debug ? null : CUTOFF_MS
-    const input = { code: code.current, ...toRunProblem(PROBLEM), cutoffMs }
+    const input = { code: code.current, ...toRunProblem(problem), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {
       setView((shown) => afterEvent(shown, event))
@@ -174,7 +179,7 @@ export function Pad({ runner }: { runner: Runner }) {
         */}
         <div className="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
           <ProblemPanel
-            manifest={PROBLEM.manifest}
+            manifest={problem.manifest}
             className="@max-wide:shrink-0 @max-wide:not-data-collapsed:w-[22%] @max-wide:not-data-collapsed:min-w-[220px] @wide:col-start-1 @wide:row-span-full"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3 @wide:contents">
@@ -182,10 +187,10 @@ export function Pad({ runner }: { runner: Runner }) {
               initialCode={initialCode}
               onChange={(edited) => {
                 code.current = edited
-                setStorageWorks(saveDraft(PROBLEM.manifest.id, edited))
+                setStorageWorks(saveDraft(problem.manifest.id, edited))
               }}
-              starter={PROBLEM.starter}
-              onReset={() => setStorageWorks(removeDraft(PROBLEM.manifest.id))}
+              starter={problem.starter}
+              onReset={() => setStorageWorks(removeDraft(problem.manifest.id))}
               className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />
             <Panel
