@@ -1,6 +1,7 @@
 /**
  * Every problem's folder, read from disk, reference and wrong solutions included.
- * Only tests import this: the app must never hold a solution.
+ * Only tests import this: the app must never hold a solution. `problemFolders.test.ts` fails if
+ * any other file does.
  */
 import type { FileTexts, Manifest } from './problem'
 import type { ProblemFolder } from './problemDataErrors'
