@@ -25,3 +25,18 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Problem data; D16; Config 
 
 - The pad still shows one editor, and a Run still takes one file. Ticket 27 changes the Run, ticket 29 the drafts and ticket 32 the editor.
 - The one part of the format still to come is the hidden type test, in ticket 30.
+- **Suite time:** 22.30 s before (22.28, 22.30, 22.50; 533 tests), 22.60 s after (22.48, 22.60, 22.74; 597 tests). It adds 0.30 s.
+- **Config changed; approved by the human, Dec 26 2026.** The starter pattern in `eslint.config.js` and `tsconfig.app.json` is now `src/problems/*/starter/**`. Nothing else in either file changed.
+- **The hidden test type-checks through a one-line re-export (the human, Dec 26 2026).** The hidden test imports `./solution`, which `tsc` looks for beside it, and the reference solution is now a folder down. `src/problems/JSU-1/solution.ts` re-exports it. A problem needs one such file for each file its hidden test imports, and `export *` leaves out a default export, which needs a line of its own. Tried in a throwaway project and turned down: one shared `rootDirs` list, which resolved one problem's import to another problem's file.
+- **Not covered yet:** a wrong solution's file that imports a file it doesn't change has no such file beside it, so `tsc` won't find it. Ticket 30 decides whether the type checker's core replaces the re-export and covers this too.
+- **Code review verdicts (the human, Dec 26 2026).** Fixed:
+  - The rule messages say what is wrong, not what the rule is.
+  - A wrong solution that `wrongSolutions/index.ts` doesn't list breaks a rule, since no test would run it.
+  - A made-up folder on disk, `src/problems/MADE-UP-NESTED`, keeps the check that a nested file is seen.
+  - JSU-1's own unique-names check is gone: the general rule covers it.
+  - Two kinds of name are refused beyond the spec's first wording: `App.css.ts` beside `App.css`, and `App.d.css.ts`. The spec now says so.
+  - A `ts` problem may not allow any package that only the React runtime provides. They are one list in `src/problems/problemDataErrors.ts`.
+  - `GLOSSARY.md` gains "Files list" and "File rules". "Entry file" is ticket 36's.
+
+  Skipped: two small helpers that both trim paths, and `fileRules.ts` holding two of the compiler's names.
+- **Four scripts in `docs/private/`** (git-ignored) read JSU-1's reference solution by path and now use the new one. They were not run.

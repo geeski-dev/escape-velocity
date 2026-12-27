@@ -213,7 +213,8 @@ Rules, checked by a Node test over every problem, real and made-up:
 - Each wrong solution's files are on the list.
 - The entry file, if any, is on the list.
 - Every name passes the file rules.
-- A `ts` problem has no entry file, no Tailwind and no React package in its allowed imports.
+- A `ts` problem has no entry file, no Tailwind and no React package in its allowed imports. A React package is
+  one that only the React runtime provides, React Testing Library and user-event included.
 - A `react-ts` problem has `react` in its allowed imports, so its entry file can use StrictMode.
 - A problem with a hidden type test has `typecheck` in its requires.
 - Test names are unique (as today), and `typeTest` names are unique.
@@ -664,7 +665,10 @@ alongside the tests, or a file that can't load.
     case. Reserved names are refused: the hidden test's internal names and `pad:test`.
   - A `.ts` or `.tsx` name is also refused when another script file has the same name without its extension,
     ignoring case (`App.ts` beside `App.tsx`), because `./App` would match both and TypeScript picks `App.ts`.
-  - Any name ending in `.d.ts` is refused: it would give `./Name` types with no code behind them.
+    The same goes for a script whose name without its extension is another file's whole name (`App.css.ts`
+    beside `App.css`).
+  - Any name TypeScript reads as a declaration file is refused, `App.d.ts` and `App.d.css.ts` alike: it would
+    give types with no code behind them.
   - An added file opens as a tab and appears in Files with a delete button and one confirmation.
   - Starter files can't be renamed or deleted, and there is no renaming of added files either.
   - Hidden tests can't import added files, and the missing-export rule is unchanged.

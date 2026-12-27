@@ -39,3 +39,4 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 
 - Ticket 31 covers a check that runs too long, one that breaks, and a hidden type test that doesn't load. Until then those cases may leave the rows on "checking…".
 - React's types arrive in ticket 35.
+- **To decide in this ticket (the human, Dec 26 2026):** once the type checker's core exists, decide whether hidden tests and wrong solutions are type-checked through it, with the reference files resolved virtually and a wrong solution's files laid over them. The re-export files beside hidden tests could then go, and would never be part of the format the content skill writes. Until then (ticket 26), a one-line re-export makes a hidden test type-check. That is fine for JSU-1, but it costs one extra file per imported file in every problem, and it doesn't cover a wrong solution that imports a file it doesn't change.

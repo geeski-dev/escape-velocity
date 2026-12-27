@@ -33,6 +33,8 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Seed** | One of the six problems v0 ships with. | |
 | **Contract** | What a problem pins so hidden tests have something fixed to query: export names, signatures, roles, labels, visible strings. | interface, API |
 | **Manifest** | A problem's typed data file: everything the pad shows about it, the capabilities it requires and the imports it allows. Once a problem is implemented, the manifest is the only home for that text: it is cut from the question bank, whose entry keeps the ID and title, a pointer to the manifest, its tags, and the design notes the pad never shows. | config, metadata |
+| **Files list** | The names of a problem's files, in tab order, in its manifest. The starter and the reference solution hold exactly these files. The contract describes the first one. | file set, starter files |
+| **File rules** | Which names a user's file may have: flat, ending in `.ts`, `.tsx` or `.css`, not a declaration file, not reserved, and never a name that one import could take for another file's. | naming rules, import rule (that's the rule about packages) |
 | **Starter** | The code a problem opens with. It pins the contract and nothing more. | template, boilerplate |
 | **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
 | **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
