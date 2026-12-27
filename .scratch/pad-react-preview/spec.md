@@ -21,9 +21,9 @@ until a problem's file format is final, any React problem it writes would have t
 
 A React problem opens with several real files, for example `App.tsx`, `App.css` and `main.tsx`, each in
 its own editor tab and listed in a Files tab. Pressing Run (or Cmd+Enter) compiles every file once and
-starts two sandboxes from that compile: a hidden **test sandbox** that runs the hidden tests with React
-Testing Library and user-event, and a visible **preview sandbox** that renders the app from the entry file
-for the user to click around in, with no cutoff. CSS files and, on problems that switch it on, Tailwind
+starts two sandboxes from that compile, one after the other: a hidden **test sandbox** that runs the hidden
+tests with React Testing Library and user-event, then, once the tests finish, a visible **preview sandbox**
+that renders the app from the entry file for the user to click around in, with no cutoff. CSS files and, on problems that switch it on, Tailwind
 style both. Problems that require `typecheck` also get type rows: the user's type errors and the problem's
 hidden type tests, checked by the repo's own TypeScript off the main thread.
 
@@ -92,7 +92,7 @@ change a result.
 41. As the user, I want a preview that stops responding to be removed with "The preview stopped responding." and a Reload button, so that a stuck app never hangs my pad.
 42. As the user, I want a healthy preview never to be removed because my tab was in the background or my machine was asleep, so that coming back to the pad never costs me my app.
 43. As the user, I want a Debug Run to keep the Preview alive at a breakpoint, so that I can debug my app in DevTools.
-44. As the user, I want Stop to end both sandboxes and say "Stopped. Press Run to see the preview.", so that one button ends everything.
+44. As the user, I want Stop to end every sandbox and say "Stopped. Press Run to see the preview.", so that one button ends everything.
 45. As the user, I want my preview's console output in Console as its own "Preview" group, live as I click, so that I can debug with `console.log`.
 46. As the user, I want the preview's uncaught errors in Console with frames in my files, and counted in the Console tab's label, so that no error goes unseen.
 47. As the user, I want the bottom panel not to switch tabs on a preview error, so that it never jumps while I'm clicking.
@@ -110,8 +110,8 @@ change a result.
 56. As the user, I want focus, layout, scrolling and `IntersectionObserver` to be real in the test sandbox, so that keyboard and infinite-scroll problems are tested honestly.
 57. As the user, I want the tests to give focus back to where it was before the Run, so that I can keep typing.
 58. As the user, I want nothing I type or click during a Run to change a result, so that a result is never my keyboard's fault.
-59. As the user, I want clicks on the editor and the Preview ignored during an ordinary Run, with a busy cursor, so that an ignored click is never a mystery.
-60. As the user, I want buttons and tabs, Stop included, to keep working during a Run, so that I'm never locked out.
+59. As the user, I want clicks on the editor ignored while an ordinary Run's tests hold focus, with a busy cursor, so that an ignored click is never a mystery.
+60. As the user, I want every button and tab on show to keep working during a Run, so that I'm never locked out.
 61. As the user, I want Cmd+Enter and Ctrl+Enter to start a new Run even while the tests hold focus, so that I can restart a Run from the keyboard.
 62. As the user, I want a Run to tell me when focus left the tests, naming the test that was running, so that a failed focus test is never a mystery.
 63. As the user, I want that notice to say, in a Debug Run, that focus tests aren't reliable there, so that DevTools doesn't send me chasing a false failure.
@@ -161,6 +161,10 @@ change a result.
 89. As the user, I want an unused variable or parameter not to fail "Types check", so that only real type errors count.
 90. As the user, I want a Run to tell me when the tab was hidden during the tests, so that a failed animation or observer test is never a mystery.
 91. As the user, I want finished tests unable to take focus, so that a late timer in my code never pulls me out of the editor.
+
+**Added by the sandbox check (ticket 24)**
+
+92. As the user, I want my app to start only once the tests have finished, and the Preview pane to say so while they run, so that my app can never slow, freeze or change a test.
 
 ## Implementation Decisions
 
@@ -243,8 +247,8 @@ Extends feature 1's interface; everything not named here stays as it is.
 - The **type check limit** is one named constant, 10,000 ms by default, and can be passed in.
 - The **start limit** (D11) also covers the preview sandbox: the same value, counted from "preview
   starting" and again from each Reload.
-- Starting a Run discards any earlier Run at once, before the new compile begins: both its sandboxes,
-  the old preview included, are removed then, and its ports are closed, so none of its events reaches
+- Starting a Run discards any earlier Run at once, before the new compile begins: whatever it has alive,
+  the old preview included, is removed then, and its ports are closed, so none of its events reaches
   the page from that moment. Nothing of the old preview stays on screen while the new Run starts (see
   "Preview pane states"). The type checker's Worker stays (see "Type checker").
 
@@ -252,7 +256,7 @@ New events. Every event says whether it comes from the tests or the preview.
 
 | Event | Carries | When |
 |---|---|---|
-| preview starting | nothing | The test sandbox said "loaded"; the preview sandbox is being made. |
+| preview starting | nothing | The tests finished ("tests done", or "stopped" after "loaded"); the preview sandbox is being made. |
 | preview started | nothing | The preview sandbox is alive. Sent before any of the user's code runs in it. |
 | preview did not start | nothing | The preview sandbox gave no sign of life within the start limit. It is removed. |
 | preview load error | error | The preview bundle threw while loading, for example in `main.tsx`, which the test sandbox never loads. |
@@ -267,6 +271,8 @@ New events. Every event says whether it comes from the tests or the preview.
 | tab hidden | test name or none | The tab was hidden between the plan and "tests done", or was already hidden when the plan arrived. Sent once per Run. |
 
 - Type events may arrive before or after "tests done". Runtime events never wait for them.
+- In an ordinary Run of a `react-ts` problem, "tests done" is the test sandbox's last event, and "stopped" doesn't
+  follow it. No preview event comes before "tests done" or "stopped".
 - **Reload** discards the preview sandbox only and starts a fresh one from the last Run's compile. It never
   recompiles, so it never runs the editor's current text, and it runs no tests.
 - An **error** carries frames in the user's files, each naming its file (see "Stack frames").
@@ -301,7 +307,7 @@ New events. Every event says whether it comes from the tests or the preview.
 
 ### Sandboxes
 
-- **Two per Run, from one compile.** Each is a fresh iframe with `sandbox="allow-scripts"`, the runtime
+- **Two per Run, one after the other, from one compile.** Each is a fresh iframe with `sandbox="allow-scripts allow-forms"`, the runtime
   inlined in `srcdoc`, and the policy below. D1 stands: a fresh iframe per Run.
 - **The policy** keeps D9's no-network rule and adds `style-src 'unsafe-inline'`, so a stylesheet can be
   applied. Fonts, images and other `url()` loads stay blocked. This narrows D9 on purpose; see D17.
@@ -316,10 +322,16 @@ New events. Every event says whether it comes from the tests or the preview.
   - If it does fire, the ticket records that here, D23 is dropped and nothing else changes.
   - Either way, the same check proves that a form the user doesn't cancel sends nothing and doesn't navigate
     the sandbox.
+  - **Result (ticket 24, Dec 26 2026, Chromium 161):** it doesn't fire. With only `allow-scripts`, neither a
+    click nor Enter reached `onSubmit`, through user-event or by real input. With `allow-forms` and
+    `form-action 'none'` all four did, and a form nobody cancelled sent nothing and left the same document
+    answering. `allow-forms` without `form-action` sent the form and lost the document. So D23 stands and
+    ticket 24 made the change.
 - **The test sandbox** is hidden from the user and drawn at a fixed 1280×800, so layout doesn't depend on
   the pad's width or the browser window's size. For a `react-ts` problem it has
   `allow="focus-without-user-activation"`; for a `ts` problem it has no `allow` attribute, as today, so
-  nothing in it can take focus. It has the cutoff, as today.
+  nothing in it can take focus. It has the cutoff, as today. How long it lives after its tests is under "The
+  Preview starts after the tests finish".
 - **Placement** is decided by running it first (the sandbox check ticket). Three placements are tried, in this order:
   1. off-screen;
   2. in view but invisible (for example behind the pad, transparent), ignoring pointer input;
@@ -335,15 +347,39 @@ New events. Every event says whether it comes from the tests or the preview.
 - **If every placement fails,** the ticket stops and reports to the human before anything builds on it.
 - The same ticket runs 20 Runs in 20 s with the trace tools and records start times and renderer counts
   against D11's revisit line. The placement is D14.
+- **Result (ticket 24):** the third placement. Off-screen, no animation frame fired; in view but not scaled, an
+  observer with no `root` saw the target clipped at 1,182 px. The numbers are in ticket 24's Results.
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
-- **Staggered start:** the preview sandbox is made only once the test sandbox says "loaded". A file that
-  doesn't compile, throws while loading, is stopped while loading or never starts leaves the preview
-  unstarted, with that reason. So a file stuck at the top level holds one core, not two. The entry file is
-  the exception: the test sandbox never loads it, so one that is stuck at its own top level is caught by the
-  watchdog, and one that throws gives "preview load error".
-- **Discarded together** by the next Run (as it starts, before its compile), Stop or the pad going away.
-  Reload discards the preview only.
+- **The Preview starts after the tests finish** (decided by the human on Dec 26 2026, after ticket 24). Nothing of
+  the app runs while the tests do.
+  - **Why:** two sandboxes on the page at once share one process, in Chromium and in Chrome. While one loops, the
+    other is frozen. An app stuck in a loop would have frozen the tests while their cutoff kept counting, and a long
+    test would have looked to the watchdog like a stuck app.
+  - **"Finish" means** "tests done", or cut off after "loaded" because a test hung. Then the Preview starts, whatever
+    the results were.
+  - **Never started:** a file that doesn't compile, throws while loading, is stopped while loading or never starts
+    leaves the preview unstarted, with that reason. So does pressing Stop during a Debug Run's tests: Stop ends the
+    whole Run.
+  - **An ordinary Run of a `react-ts` problem has one sandbox alive at a time.** At "tests done" the runner removes
+    the test sandbox and clears its cutoff, then makes the preview sandbox. At the cutoff it has already removed the
+    test sandbox. So "stopped" never follows "tests done", and late output from finished tests is lost; the Preview
+    shows that behaviour live.
+  - **The old sandbox is removed before the new one is added,** always: here, on Reload and when a new Run starts. A
+    sandbox added first lands in the old one's process and waits for its loop to end (3.5 s in ticket 24's probe).
+    Removed first, even in the same step, a looping one held nothing up (7 ms).
+  - **The last test's own errors must not be lost:** Chromium reports an unhandled rejection a moment after the code
+    that caused it, which could be after "tests done". So the test sandbox waits for that before it sends "tests done".
+    Not run yet; ticket 43 proves it.
+  - **A `ts` problem keeps today's behaviour:** no Preview, and its test sandbox lives on to the cutoff, reporting
+    late output.
+  - **A Debug Run's Preview starts at "tests done" too,** and not before: a test that is paused or hangs holds it back
+    until it finishes. A Debug Run has no cutoff, and its test sandbox stays alive until the Run is discarded, for late
+    output and breakpoints (D12). From then on the two sandboxes share a thread: see "Known gaps".
+  - **The entry file** is never loaded by the test sandbox. One that is stuck at its own top level is caught by the
+    watchdog, and one that throws gives "preview load error".
+- **Discarded together,** whichever are alive, by the next Run (as it starts, before its compile), Stop or the
+  pad going away. Reload discards the preview only.
 
 ### Runtimes
 
@@ -467,20 +503,21 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   without changing it, however many times it is pressed. Focus goes back when the last of those Runs ends in
   any way, a compile error, a load error or a sandbox that did not start included. If the user has moved
   focus somewhere themselves by then, nothing is handed back and the place is forgotten.
-- **After "tests done" the test sandbox can't take focus**, though it lives on to the cutoff, or in a Debug
-  Run until the Run is discarded. For a `react-ts` problem, in an ordinary Run and a Debug Run alike, the
-  page does three things in one step when "tests done" arrives:
-  1. hands focus back, as above;
-  2. sets the test sandbox's iframe to `display: none`, so nothing in it can be focused;
-  3. from then on, gives focus straight back to the element that had it if the iframe still takes it, which
-     only `window.focus()` can do.
+- **After "tests done" the test sandbox can't take focus.** For a `react-ts` problem:
+  - **In an ordinary Run it is removed,** then focus is handed back, as above, and then the Preview starts.
+  - **In a Debug Run it lives on** until the Run is discarded, so the page does three things in one step when
+    "tests done" arrives, before the Preview starts:
+    1. hands focus back, as above;
+    2. sets the test sandbox's iframe to `display: none`, so nothing in it can be focused;
+    3. from then on, gives focus straight back to the element that had it if the iframe still takes it, which
+       only `window.focus()` can do.
   - Run on Dec 26 2026 (Chromium 161), on a sandbox that had held focus and on one that hadn't. With no lock,
     a late `focus()`, a dialog's `showModal()`, a label's click and `window.focus()` each took focus. Step 2
     alone stopped all but `window.focus()`; steps 2 and 3 together stopped all four, and typing kept reaching
     the page. `inert` or `visibility: hidden` on the iframe stopped none of them. A late `autofocus` took no
     focus even with no lock.
-  - Late timers, console output and uncaught errors still arrive. Animation frames, layout and observers stop
-    in the test sandbox at that point, in a Debug Run too; the preview still has them.
+  - In a Debug Run, late timers, console output and uncaught errors still arrive. Animation frames, layout and
+    observers stop in the test sandbox at that point; the preview still has them.
   - A `ts` problem's test sandbox can never take focus, so nothing changes for it.
 - **Dropped input:** the test sandbox drops every trusted keyboard, pointer, mouse, wheel, touch, input,
   clipboard and drag event, with capture listeners on its window. Events from user-event are untrusted, so
@@ -489,11 +526,11 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   `focus()` produces trusted ones.
 - **The shield, ordinary Runs only:** from when the test sandbox takes focus until its tests end, it is
   cut off or it is stopped:
-  - A transparent shield with a busy cursor covers the editor and the Preview. It is needed for both:
-    Monaco focuses itself in its own handler, and clicks inside the preview iframe never reach the page.
-  - Everywhere else, a capture `mousedown` listener on the page cancels the default without stopping the
-    event. Focus doesn't move, but buttons and tabs (Stop, the side-panel and bottom-panel tabs) still
-    respond. Text selection in the side panel can't start meanwhile.
+  - A transparent shield with a busy cursor covers the editor, because Monaco focuses itself in its own
+    handler. The Preview pane needs none: no app is alive while the tests run, only the pane's own text.
+  - Everywhere else, the Preview pane included, a capture `mousedown` listener on the page cancels the default
+    without stopping the event. Focus doesn't move, but buttons and tabs (Run, Debug, the side-panel and
+    bottom-panel tabs) still respond. Stop isn't on show: an ordinary Run has it only once the Preview is alive. Text selection in the side panel can't start meanwhile.
   - The 5 s cutoff caps how long this lasts. A Debug Run has no shield.
 - **Focus left:** when the test sandbox's window gets a trusted `blur` between the plan and "tests done",
   the Run reports it. A notice sits above the rows in Test output. It never says what took the focus,
@@ -517,6 +554,7 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - While the tab is hidden it counts nothing. When the tab is shown again, the count starts over. When the
   page's own one-second tick arrives more than 2 s late (the machine slept, or the tab was frozen), the
   count starts over too.
+- In an ordinary Run the preview is the only sandbox alive, so nothing but the app itself can make it miss an answer.
 - A Debug Run has no watchdog, so a breakpoint in the app can be held.
 - The rule is the pure **watchdog** module. Its inputs are ticks with their time, answers, and visibility
   changes; its output is whether the preview has stopped responding.
@@ -549,11 +587,12 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   removed (by Stop, the next Run, Reload, the watchdog or the pad going away). A `ts` problem has no
   preview, so its ordinary Run still has no Stop. This changes feature 1's rule that Stop shows only in a
   Debug Run; D15 records the change to D12.
-- **Pressing Stop** discards the Run: both sandboxes are removed at once, the test in progress becomes
+- **Pressing Stop** discards the Run: every sandbox it has alive is removed at once, the test in progress becomes
   "stopped" and later ones "not run" (as feature 1 does for a Debug Run), the status reads "Stopped by
   you", and the Preview pane reads "Stopped. Press Run to see the preview."
 - **The status names the sandbox it describes.** Feature 1's three texts that say "sandbox" now say
-  "test sandbox", for every problem, and the mounted-pad tests that assert them change with them. While
+  "test sandbox", for every problem, and the mounted-pad tests that assert them change with them. An ordinary
+  `react-ts` Run has no test sandbox left after "tests done", so it says "Tests finished". While
   a preview sandbox is alive in an ordinary Run, the status adds "· Preview live: press Stop to end it."
   "· checking types" goes before it while type rows are pending after "tests done".
 - Debug sits beside Run in every row, as in feature 1.
@@ -563,17 +602,18 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 | Compiler preparing | "Preparing…", disabled | — |
 | Compiler failed | disabled | as feature 1 |
 | Ready, no Run yet | "Run" | — |
-| Compiling, or running before the tests are done | "Run"; "Stop" if the preview is alive | "Running…" |
+| Compiling, or running before the tests are done | "Run" (no preview is alive yet) | "Running…" |
 | The code did not compile | "Run" | "Did not compile" |
-| Tests done, or the file threw while loading; test sandbox alive | "Run"; "Stop" if the preview is alive | "Test sandbox live: listening for late output" (was "Sandbox live: …") |
+| Tests done on a `ts` problem, or the file threw while loading on any; test sandbox alive | "Run" | "Test sandbox live: listening for late output" (was "Sandbox live: …") |
+| Tests done on a `react-ts` problem; test sandbox removed | "Run"; "Stop" if the preview is alive | "Tests finished" (new; proposed, not yet approved by the human) |
 | Test sandbox stopped at the cutoff while the file was still loading | "Run" (the preview never started) | "Stopped after 5 s: your file was still running or paused" (unchanged: it names no sandbox, and no preview exists) |
 | Test sandbox stopped at the cutoff in any other case | "Run"; "Stop" if the preview is alive | "Test sandbox stopped after 5 s" (was "Sandbox stopped after 5 s") |
 | The test sandbox did not start within the start limit | "Run" | "The test sandbox did not start. Press Run to try again." (was "The sandbox did not start. …") |
 | A Debug Run with a sandbox alive | "Run" and "Stop" | "Debug Run: no cutoff. Press Stop to end it." (unchanged: Stop ends both) |
 | Stopped by the user, in any Run | "Run" | "Stopped by you" |
 
-For example, a `react-ts` Run after the cutoff with the app still running reads "Test sandbox stopped
-after 5 s · Preview live: press Stop to end it." A `ts` Run reads as before, with "test sandbox" in place
+For example, a `react-ts` Run whose tests are done reads "Tests finished · Preview live: press Stop to end
+it.", and one whose test hung reads "Test sandbox stopped after 5 s · Preview live: press Stop to end it." A `ts` Run reads as before, with "test sandbox" in place
 of "sandbox". Feature 1's "Stopped after 5 s: your file was still running or paused" names no sandbox
 and stays.
 
@@ -582,7 +622,8 @@ and stays.
 | State | The pane shows |
 |---|---|
 | Before the first Run, and after Reset | "Press Run to see the preview." |
-| Starting, from the moment Run is pressed until "preview started" | "Starting the preview…". The last preview was removed as the Run started, so it is not shown. |
+| Waiting for the tests, from the moment Run or Debug is pressed until "preview starting" | "The preview starts when the tests finish." (proposed, not yet approved by the human). The last preview was removed as the Run started, so it is not shown. |
+| Starting, from "preview starting" until "preview started", and after Reload | "Starting the preview…" |
 | Running | the app |
 | Not started, when the new preview never starts | why: "The preview didn't start: your files didn't compile." / "…threw while loading." / "…were stopped while loading." / "…the test sandbox did not start." Each ends "See Console." where Console has the detail. Nothing of the last preview comes back. |
 | Preview did not start | "The preview did not start. Press Reload to try again." and Reload |
@@ -591,7 +632,9 @@ and stays.
 | Unresponsive | "The preview stopped responding." In an ordinary Run it adds "Use Debug to hold a breakpoint." Reload. |
 | Stopped | "Stopped. Press Run to see the preview." |
 
-A Reload button is present whenever there is a last Run to reload.
+A Reload button is present once the last Run's Preview has started or tried to ("preview starting"), until the next
+Run. It is never there while the tests run, or when the Preview was not started: reloading would run the app
+alongside the tests, or a file that can't load.
 
 ### Pad
 
@@ -695,20 +738,18 @@ Each is made in the ticket that needs it, and asks first.
 Drafts for the human to approve before they are committed, each in the ticket that makes it true. D13 is
 ticket 23's. Status proposed; dates are the day each is committed.
 
-**D14 — The test sandbox's placement**
-- **Decision:** filled in by the placement ticket from what was run: off-screen, in view but invisible, or in view, invisible and scaled to fit the window; at 1280×800.
-- **Why:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` must be real in tests (bank §0.5), and a `display: none` frame has none of them.
-- **Cost:** filled in by the placement ticket, including the 20-Runs measurement.
-- **Rejected alternative:** the placements not chosen, with the reason each failed or wasn't needed; a hidden `display: none` frame.
-- **Revisit when:** Chromium changes how it throttles hidden or off-screen frames, or a test needs a different viewport.
+**D14, D22 and D23** were settled by ticket 24 and are in `DECISIONS.md`. Their drafts are gone from here so there is
+one copy.
 
-**D15 — A Run starts two sandboxes from one compile: tests and preview**
-- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff, then, once it says "loaded", a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. The preview sandbox has D11's start limit too. A Debug Run turns off the cutoff and the watchdog. D1 stands: a fresh iframe per Run. Narrows D11 and D12 for the preview, which has no cutoff in any Run.
+**D15 — A Run starts two sandboxes from one compile: the tests, then the preview**
+- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
+  - A Debug Run turns off the cutoff and the watchdog. Its preview starts at "tests done", and its test sandbox stays alive until the Run is discarded (D12), so from then on the two share a thread. That is a recorded gap.
+  - Narrows D11: a `react-ts` problem's ordinary Run ends its test sandbox at "tests done", not at the cutoff, and the preview has no cutoff in any Run. A `ts` problem is unchanged.
   - Changes D12: its "Only the Debug button starts one" now holds for the test sandbox only, since every Run's preview has no cutoff. Stop shows whenever a sandbox with no cutoff is alive (a Debug Run's test sandbox, or any Run's preview), not only in a Debug Run. A `ts` problem's ordinary Run still has no Stop.
-- **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. Starting the preview after "loaded" keeps a stuck file to one core.
-- **Cost:** two renderer processes per Run, each lingering about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after; Reload needs the last compile kept.
-- **Rejected alternative:** one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed).
-- **Revisit when:** the 20-Runs measurement or later use shows slow starts, or a problem needs the preview and tests to share state.
+- **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. The two run one after the other because Chromium gives sandboxes that are on the page together one process: in ticket 24, while one looped for 2 s the other was silent for 2 s. An app in a loop would have frozen the tests while their cutoff counted.
+- **Cost:** the Preview appears only after the tests, up to the 5 s cutoff later when one hangs. Late output from finished tests is lost on React problems. Each sandbox's process lingers about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after. Reload needs the last compile kept. The old sandbox must be removed before the new one is added, or the new one waits for the old one's loop.
+- **Rejected alternative:** both at once, starting the preview at "loaded" (this entry's first draft, which wrongly counted two processes); one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed). A separate process for each was not researched.
+- **Revisit when:** later use shows slow starts, or a problem needs the preview and tests to share state.
 
 **D16 — A problem has several files, and drafts are kept per file**
 - **Decision:** a problem folder holds starter and reference folders under real file names, wrong solutions holding only the files they change, and a hidden test that imports user files by `./Name`. The manifest lists the files and names the entry file. Drafts move to one key per file, with the old single-file key migrated once. Extends D2.
@@ -718,7 +759,7 @@ ticket 23's. Status proposed; dates are the day each is committed.
 - **Revisit when:** feature 3 adds read-only files, or feature 5 needs a fresh draft per re-solve.
 
 **D17 — The sandbox policy allows inline styles**
-- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays (D23 adds to the policy only if forms need it): no network, and `url()` loads in CSS stay blocked. Narrows D9.
+- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays, and so does D23's `form-action 'none'`: no network, and `url()` loads in CSS stay blocked. Narrows D9.
 - **Why:** CSS files and Tailwind's CSS reach the sandboxes as an inline stylesheet, which `default-src 'none'` blocks.
 - **Cost:** user code can add inline styles freely, which is harmless in a sandbox with no network. Problems that need fonts or images can't have them.
 - **Rejected alternative:** a stylesheet by URL (needs network); styles applied by script from a constructed stylesheet (more code, the same effect).
@@ -751,20 +792,6 @@ ticket 23's. Status proposed; dates are the day each is committed.
 - **Cost:** a dependency and its upgrades.
 - **Rejected alternative:** hand-built dividers.
 - **Revisit when:** the layout needs something the library can't do.
-
-**D22 — The suite has a time budget per ticket**
-- **Decision:** each ticket records the suite's time before and after, as the median of three runs on a quiet machine. When the median passes 45 s, the next ticket is "make the suite faster", proposed to the human with time and memory measured. As a backstop, a ticket stops and tells the human if it adds more than 5 s or the suite passes 60 s. No test is trimmed or skipped to get under. This replaces D5's revisit line ("more than about 30 seconds"); the rest of D5 stands.
-- **Why:** the suite already takes 21 to 25 s with 467 tests (Dec 26), this feature adds many browser tests, and the commit hook runs the whole suite on every commit.
-- **Cost:** three timed runs per ticket; the suite will get slower before it gets faster.
-- **Rejected alternative:** keeping the 30 s stop (builds would halt on it within this feature); no budget at all.
-- **Revisit when:** the suite-speed ticket lands, or the commit hook stops running the whole suite.
-
-**D23 — Both sandboxes allow forms, and the policy blocks where they go** (only if the sandbox check shows it is needed)
-- **Decision:** both sandboxes are `sandbox="allow-scripts allow-forms"`, and the Content Security Policy gains `form-action 'none'`. Changes D1 (the sandbox attribute) and D9 (the policy). The rest of both stands.
-- **Why:** without `allow-forms`, a React `onSubmit` never fires, so no problem with a form could be solved. `form-action 'none'` keeps a form the user doesn't cancel from sending anything or navigating the sandbox. Filled in from what the sandbox check ran.
-- **Cost:** one more sandbox permission, for `ts` problems too, so there is one policy and one attribute to reason about.
-- **Rejected alternative:** a shim that fires `submit` itself (tests would check the shim, not the browser); telling problems not to use a form.
-- **Revisit when:** feature 3 changes the policy for the mock API (O2), or a problem needs a form that really submits.
 
 ## Testing Decisions
 
@@ -820,15 +847,21 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 - `IntersectionObserver`: a made-up infinite-scroll case passes when it scrolls for real and waits with `frames(n)`.
 
 *Preview:*
-- A Run of MADE-UP-REACT-1 gives "preview starting" after "loaded", then "preview started".
+- An ordinary Run of MADE-UP-REACT-1 gives "tests done", then "preview starting", then "preview started", and never
+  "stopped". There is never more than one sandbox on the page.
+- A test that hangs after "loaded" gives "stopped", then "preview starting", and the Preview starts at once though
+  the test's loop is still going.
+- The last test leaves an unhandled rejection: "uncaught" arrives before "tests done".
+- A Debug Run gives "preview starting" only at "tests done", with both sandboxes then alive, and a late log from the
+  test sandbox still arrives. While a test waits, there is no preview event.
 - The entry file's render reaches the preview: `main.tsx` logs a value, and "preview console" carries it.
 - No entry file: the first file's default export renders, and one that throws gives "preview render error".
 - `main.tsx` with its own `createRoot` call, with and without StrictMode: a throw on mount and a throw after a
   click each give exactly one "preview render error" and no "preview uncaught". An `onUncaughtError` the file
   passes still runs (it logs, and "preview console" carries it).
 - `react-dom/client` resolves without being on the allowed imports; `react-dom` alone doesn't.
-- A `main.tsx` that throws at its top level gives "preview load error" with that file and line, and the test
-  rows still arrive.
+- A `main.tsx` that throws at its top level gives "preview load error" with that file and line, after every test
+  has reported.
 - A preview sandbox held back from starting (as feature 1's start tests do) gives "preview did not start"
   within a short injected start limit, in an ordinary Run and a Debug Run, and its later events are ignored.
 - A `main.tsx` stuck at its top level gives "preview started", then "preview unresponsive".
@@ -844,7 +877,7 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   when stubbed back to visible the count starts over.
 - Reload after the editor's text changed runs the last Run's compile (the logged value is the old one), and
   runs no tests.
-- Stop and the next Run discard both sandboxes; events from a discarded preview are ignored. The next Run
+- Stop and the next Run discard whichever sandboxes are alive; events from a discarded preview are ignored. The next Run
   discards the old preview as it starts, before its compile: from a made-up app that logs on a timer,
   nothing more reaches the page once Run is pressed, even when the new Run doesn't compile.
 
@@ -882,7 +915,7 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 - During that wait, real Cmd+Enter starts a new Run.
 - After "tests done", a component whose late timers call `focus()`, `showModal()` and `window.focus()` leaves
   the page's focus where it was, in an ordinary Run and a Debug Run, and real typing keeps reaching the
-  editor. The same component's late log still arrives.
+  editor. The same component's late log arrives in the Debug Run only: an ordinary Run has removed the sandbox.
 - With the sandbox's visibility stubbed to hidden during a test, the Run emits "tab hidden" once, with that
   test's name.
 - A Debug Run of the same problem: a real click on the editor makes the runner emit "focus left" with that
@@ -910,8 +943,9 @@ point.
 
 *Run controls and status:*
 - A `ts` problem's ordinary Run never shows Stop.
-- A `react-ts` ordinary Run shows Stop from "preview started", and the status adds "· Preview live: press
-  Stop to end it." once the test sandbox is stopped at the cutoff.
+- A `react-ts` ordinary Run shows no Stop while its tests run and shows it from "preview started". The status then
+  reads "Tests finished · Preview live: press Stop to end it.", or, when a test hung, "Test sandbox stopped after
+  5 s · Preview live: press Stop to end it."
 - The statuses read "Test sandbox live: listening for late output", "Test sandbox stopped after 5 s" and
   "The test sandbox did not start. Press Run to try again." (feature 1's tests, updated).
 
@@ -940,14 +974,14 @@ point.
 - The app after a Run, and a real click in it reaches the app (its log arrives in the Preview group).
 - Typing in the editor without Run leaves the Preview unchanged (Q6).
 - A Run where the preview didn't start shows the reason.
-- Pressing Run with a preview showing: the pane shows "Starting the preview…" and no longer holds the
-  last app; if the new Run doesn't compile, it shows the reason and the last app doesn't come back.
+- Pressing Run with a preview showing: the pane shows "The preview starts when the tests finish." and no longer
+  holds the last app; if the new Run doesn't compile, it shows the reason and the last app doesn't come back.
 - The render-error overlay with Reload.
 - A preview load error shows its text, the file and line, and Reload; the bottom panel doesn't switch tabs.
 - A preview that did not start shows its text, and Reload starts it.
 - The unresponsive message, with "Use Debug…" in an ordinary Run.
 - Stop's message.
-- Reload restarts the app.
+- Reload restarts the app. There is no Reload while the tests run.
 - After a real click into the Preview, real Cmd+Enter starts a Run.
 - The preview can't take focus on mount: a made-up app with `autoFocus` leaves the editor focused after Run.
 
@@ -958,13 +992,14 @@ point.
   same holds when that last Run doesn't compile.
 - During an ordinary Run's tests:
   - a real click on the editor leaves the editor unfocused and its text unchanged;
-  - a real click on the Preview doesn't reach the app;
-  - the shield's computed cursor is the busy one;
-  - once the preview has started, a real click on Stop ends the Run: the test in progress reads
-    "stopped", the status "Stopped by you", and the pane "Stopped. Press Run to see the preview.";
+  - a real click on the Preview pane, which holds no app yet, leaves the tests' focus alone;
+  - the shield's computed cursor over the editor is the busy one;
+  - a real click on Run starts a new Run;
   - a real click on a bottom-panel tab switches it;
   - a real drag in the side panel selects no text.
 - During a Debug Run, a real click on the editor focuses it, and the Debug notice shows the test's name.
+- During a Debug Run's tests, a real click on Stop ends the Run: the test in progress reads "stopped", the status
+  "Stopped by you", and the pane "Stopped. Press Run to see the preview." No Preview starts.
 - During a `ts` made-up problem's Run, while its test waits on a real timer, real typing in the editor
   reaches it, and no shield appears.
 
@@ -1025,9 +1060,9 @@ point.
     "· checking" before, and "Types not checked" counted as not passed;
   - the tab-switching rule;
   - every row of the status table, and when Stop shows: never for a `ts` ordinary Run, from "preview
-    started" in a `react-ts` one, throughout a Debug Run;
-  - every Preview pane state from its events, "Starting the preview…" from the moment Run is pressed
-    included.
+    started" and never before in a `react-ts` one, throughout a Debug Run;
+  - every Preview pane state from its events, "The preview starts when the tests finish." from the moment Run is
+    pressed included, and when Reload shows.
 - **Problem data:**
   - for every problem, real and made-up, the rules under "Problem data";
   - for each made-up problem, that it is marked made-up;
@@ -1051,9 +1086,8 @@ point.
 - **Paste, drag and wheel into the test sandbox during a Run** change nothing. The suite's real keyboard
   covers typing. Paste needs a system clipboard, and drag and wheel into a hidden frame aren't reliably
   driven.
-- **Clicks into the test sandbox itself** are dropped if the chosen placement is in view. If it is
-  off-screen, real input can't reach it at all, so there is nothing to drive. The pointer listeners stay as
-  a defence.
+- **Clicks into the test sandbox itself** can't happen: it is in view but ignores the pointer, so a click goes
+  through to the pad. Ticket 24 keeps a mounted-pad test of that. The pointer listeners stay as a defence.
 - **Touch** can't happen on this machine. The touch listeners are a defence only, with no test and no
   hand check.
 - **The made-up route is absent from a production build:** build it and confirm `/made-up` is the
@@ -1061,7 +1095,8 @@ point.
 
 **Limits and rules.**
 
-- The suite-time budget (D22) replaces "stop past about 30 seconds" in every ticket of this feature:
+- The suite-time budget (`CLAUDE.md`, "Suite time"; D22) replaces "stop past about 30 seconds" in every ticket
+  of this feature:
   - record the time before and after, as the median of three quiet runs;
   - past a 45 s median, the next ticket is the suite-speed ticket, measuring time and memory (the suite
     needed about 10 GB free at its peak on Dec 26, and parallel browser files raise that);
@@ -1103,8 +1138,8 @@ process have no test, and say so.
 | Q11 | Exports-only build marks packages external | 1 |
 | Q15, Q33 | Watchdog, Debug, Stop (shown while a sandbox with no cutoff is alive), status texts naming the sandbox, hidden tab, sleep | 3 (watchdog, run view status and Stop), 1 (stubbed visibility), 2 (messages, Stop shown, statuses), H (background and sleep) |
 | Q16 | Preview console group, uncaught, overlay, no tab switch | 1, 2, 3 |
-| Q17, Q34 | Focus taken only when a test focuses something; handback, dropped input, preview can't take focus, Cmd+Enter in preview | 1, 2 (real input, a `ts` Run takes no focus), H (paste, drag, wheel, clicks into the sandbox) |
-| Q18 | Staggered start; 20-Runs measurement | 1 (stuck file never starts the preview); measurement recorded in the sandbox check ticket and D14, not a test |
+| Q17, Q34 | Focus taken only when a test focuses something; handback, dropped input, preview can't take focus, Cmd+Enter in preview | 1, 2 (real input, a `ts` Run takes no focus), H (paste, drag, wheel) |
+| Q18 | The Preview starts after the tests finish; 20-Runs measurement | 1 (order of events, one sandbox at a time, a hung test, a stuck file never starts the preview), 2 (pane text); measurement recorded in the sandbox check ticket and D14, not a test |
 | Q19 | Reload from the last compile; the old preview discarded as a new Run starts | 1, 2 |
 | Q20 | `ts` problem has no Preview | 2 |
 | Q21 | One layout, resize, collapse, retired terms | 2, H (split screen); glossary, not tested |
@@ -1138,7 +1173,6 @@ process have no test, and say so.
 - the tab-hidden notice from really hiding the tab;
 - a breakpoint held in the preview with DevTools;
 - paste, drag and wheel during a Run;
-- clicks into the test sandbox, if it is placed in view;
 - a healthy preview surviving a background tab and sleep;
 - the production build having no made-up route.
 
@@ -1172,7 +1206,14 @@ process have no test, and say so.
   happens.
 - Switching to another window or app mid-Run can still blur the tests in any Run; the notice says so.
 - Hiding or fully covering the tab mid-Run stops animation frames and observers in any Run; the notice says so.
-- After "tests done", a late animation frame or observer in the test sandbox never fires; late timers do.
+- **Late output from finished tests is lost on a `react-ts` problem's ordinary Run,** because its test sandbox is
+  removed at "tests done". A `ts` problem's still arrives until the cutoff.
+- In a Debug Run, after "tests done", a late animation frame or observer in the test sandbox never fires; late
+  timers do.
+- **In a Debug Run, after "tests done", the test sandbox and the Preview share one thread.** A loop or a breakpoint
+  in either freezes the other, and there is no cutoff or watchdog to end it. A Preview made while a late timer of
+  the tests loops or is paused may reach its start limit, and Reload can't free an app that is looping, because the
+  test sandbox keeps the process alive. Stop, then Debug, clears all of these.
 - Monaco's underlines (TypeScript 5.9.3) may rarely disagree with the type rows (6.0.3); the rows win.
 - A pass can still be forged by user code (O11). The preview sandbox doesn't change that.
 - While paused in a Debug Run, DevTools still shows the hidden tests (D12's known gap).
@@ -1207,7 +1248,8 @@ Nothing is marked to cut. They are built in number order, with two exceptions:
 
 - **Ticket 24, the sandbox check, comes first,** before ticket 23 (menu and routes). It is the one ticket that
   can change the plan. Ticket 23 comes second.
-- **Ticket 43 (the tests hand focus back) comes soon after ticket 34** (React in the test sandbox). Until it
-  lands, every React Run whose tests focus something leaves focus in the hidden sandbox.
+- **Ticket 43 (the tests hand focus back) comes soon after ticket 34** (React in the test sandbox), and before ticket
+  36 (the Preview). Until it lands, every React Run whose tests focus something leaves focus in the hidden sandbox.
+  It also removes the test sandbox at "tests done", which ticket 36 builds on.
 
 If something can't fit, it is raised at the Dec 31 checkpoint, not cut in the spec.

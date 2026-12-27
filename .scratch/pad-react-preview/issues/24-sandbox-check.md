@@ -89,6 +89,8 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Dependencies; D
 
   The test sandbox held today's plain runtime. The React runtime (ticket 34) will take longer to parse there.
 - **Two sandboxes on the page at once share one process,** in Chromium and in Chrome (3 of 3 each, with the old sandbox attribute too). While one looped for 2 s, the other was silent for 2 s; the page wasn't. So a Preview that loops while the tests run freezes them, and their cutoff keeps counting; a looping test freezes the Preview. D15's draft counted "two renderer processes per Run", which was wrong.
+- **Decided by the human, Dec 26 2026: the Preview starts after the tests finish,** so nothing of the app runs while the tests do. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The spec ("Sandboxes") and D15's draft hold the rule; tickets 34, 36, 37, 39, 40, 43, 44 and 46 changed with it.
+  - **The order matters: remove, then add.** A new sandbox added after a looping one was removed, even in the same step, was alive in 7 ms. Added before the removal, it waited 3.5 s for the loop to end. Four trials each, in Chromium and in Chrome.
 - **Suite time:** 20.42 s before (20.36, 20.42, 20.51; 467 tests), 21.12 s after (20.90, 21.12, 21.40; 477 tests). It adds 0.70 s.
 - **For ticket 44:** the plain form's Enter test presses a real key, because a script's own keydown submits nothing. Once the test sandbox drops real keys, that test has to change. Ticket 34's user-event test covers Enter from then on.
 - **For ticket 46:** until D17 allows inline styles, a `style` attribute in markup is ignored in the sandbox. This ticket's hidden tests set styles by script.

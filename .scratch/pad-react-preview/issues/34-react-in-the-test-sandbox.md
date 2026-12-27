@@ -33,6 +33,6 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
 
 **Notes:**
 
-- **Build ticket 43 soon after this one,** not at its place in the numbering. Until it lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox, and the user has to click back into the editor.
+- **Build ticket 43 soon after this one,** and before ticket 36, not at its place in the numbering. Until it lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox, and the user has to click back into the editor.
 - The spike notes (`docs/runner-spike-notes.md`, "How React, RTL and user-event got into the iframe" and "What broke along the way") hold the clock shim, the act flag and where the runtime's script has to sit.
 - MADE-UP-REACT-1 grows later: its entry file in ticket 36, `rng` in ticket 42, its CSS file in ticket 46.

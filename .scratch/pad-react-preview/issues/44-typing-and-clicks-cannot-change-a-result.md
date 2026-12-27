@@ -18,17 +18,18 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run (Droppe
 
 *On the page, in an ordinary Run, from when the tests take focus until they end, are cut off or are stopped*
 
-- [ ] A transparent shield with a busy cursor covers the editor and the Preview.
-- [ ] Everywhere else a click moves no focus and starts no text selection, but buttons and tabs still respond, Stop included.
+- [ ] A transparent shield with a busy cursor covers the editor. The Preview pane needs none: no app is alive while the tests run.
+- [ ] Everywhere else, the Preview pane included, a click moves no focus and starts no text selection, but buttons and tabs still respond. Stop isn't on show then, so a click on Run stands for the buttons.
 - [ ] A Debug Run has no shield and blocks no clicks. A `ts` problem's Run never shows the shield and never drops a key.
 
 *Proof, with real input only*
 
 - [ ] While a made-up test holds focus on an input and waits on a real timer, real typing doesn't change the input and the test passes.
-- [ ] The spec's list under "Focus during a Run" in the mounted-pad tests is covered: the editor, the Preview, the cursor, Stop, a bottom-panel tab, a drag in the side panel, Cmd+Enter twice, a click on the editor in a Debug Run, and typing during a `ts` problem's Run.
-- [ ] **Hand check:** paste, drag and wheel into the test sandbox during a Run change nothing. If ticket 24 placed the sandbox in view, clicks into it are dropped too.
+- [ ] The spec's list under "Focus during a Run" in the mounted-pad tests is covered: the editor, the Preview pane, the cursor over the editor, Run, a bottom-panel tab, a drag in the side panel, Cmd+Enter twice, a click on the editor and on Stop in a Debug Run, and typing during a `ts` problem's Run.
+- [ ] **Hand check:** paste, drag and wheel into the test sandbox during a Run change nothing. Clicks can't reach it: ticket 24 made it ignore the pointer, and keeps a test of that.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**
 
 - A test that dispatches its own events proves nothing here, because they are untrusted. None is written.
+- **Ticket 24's plain-form test presses a real Enter in the test sandbox,** in `src/runner/runner.testSandbox.browser.test.ts`. Dropping real keys breaks it on purpose. Ticket 34's user-event form test covers Enter by then, so ask the human before changing or removing it.
