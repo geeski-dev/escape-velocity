@@ -290,8 +290,9 @@ New events. Every event says whether it comes from the tests or the preview.
 - **Loaders:** `.ts` as TypeScript, `.tsx` as TSX with React's automatic JSX runtime, `.css` as CSS.
 - **Resolution (file rules):** a relative import is `./Name` or `./Name.ext` and must name a file in the
   set. Otherwise it is a compile error: "There is no file named X." Folders and `../` are compile errors.
-  The name's case must match, as on a disk that tells `App` from `app`: `./app` doesn't find `App.tsx`
-  (ticket 27).
+  The name's case must match, as on a disk that tells `App` from `app`: `./app` doesn't find `App.tsx`.
+  When only the case differs, the error names the file: "There is no file named app. Did you mean
+  App.tsx?" (ticket 27).
   Hidden tests import user files the same way, never with `import * as` (content rule C9, reworded).
 - **Import rule:** a package must be on the problem's allowed imports, as today. The React runtime now
   provides `react` and `react-dom` (and their JSX runtime entries), so an allowed React import resolves.
@@ -1060,7 +1061,8 @@ point.
   - `App.ts` beside `App.tsx`, the reverse, and `app.ts` are refused, and `App.css` beside `App.tsx` is not;
   - `App.css.ts` beside `App.css`, and the reverse, are refused;
   - `Name.d.ts`, `App.d.ts` and `App.d.css.ts` are refused;
-  - what a relative import may name, with and without an extension, and that its case must match.
+  - what a relative import may name, with and without an extension, and that its case must match, with
+    "Did you mean App.tsx?" when only the case differs.
 - **Draft migration:**
   - an old key with no new keys moves;
   - existing new keys win;

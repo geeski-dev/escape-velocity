@@ -35,7 +35,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
   - esbuild's own texts named a file as `"pad:helpers.ts"`. They now say `"helpers.ts"`.
   - A compile error with no place names no file. It used to name `solution.ts`. A Node test covers it (`compileError.test.ts`): turning esbuild's message into a compile error is now a pure module.
   - The unknown-file, folder and `../` errors are also tested from the hidden test.
-  - A name's case must match: `./app` doesn't find `App.tsx`. Kept, because a project on a disk that tells them apart behaves so. The spec's "Compiler" section and its "File rules" test list now say so.
+  - A name's case must match: `./app` doesn't find `App.tsx`. Kept, because a project on a disk that tells them apart behaves so. The human confirmed it and added a hint (Dec 27 2026): when only the case differs, the error is "There is no file named app. Did you mean App.tsx?" The spec's "Compiler" section and its "File rules" test list now say so.
   - The pad sends the files in the files list's order, so missing-export errors come in that order. It sent them in the starter's order.
   - The compiler's two esbuild plugins are one, so no check depends on which plugin runs first.
   - Names and wording: `resolveImport` (was `importedFile`), `foundAs` (was `importNames`), `buildName` for `pad:` plus a file's name, `files` for the test helpers' parameter, one home and one comment for `FileTexts` (`runner.ts`), and no "set" for a problem's files in what this ticket wrote.
@@ -45,12 +45,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
   Not changed: the one-time edits to the tests' hand-built Run inputs (the review's "shotgun surgery"), which have nothing left to fix.
 - **Still open, in the spec's "Known gaps":** a user's file that reads a name through another user's file's empty re-export compiles, and throws a `ReferenceError` when the name is called. The rule only covers what the hidden test imports.
 - `GLOSSARY.md`: "File rules" also says what a relative import may name.
-- **Proposed D24, for the human to approve. Not in `DECISIONS.md` yet.**
-
-  > ## D24 — The missing-export rule runs per user file and reads real exports from the build's code
-  > - **Date / status:** 2026-12-27 / proposed
-  > - **Decision:** the rule covers each user file the hidden test imports names from. Those files are the entry points of one build, in the esm format and without the hidden test, which also holds whatever user files they import. A file's exports are the names in the code esbuild writes for it, read with acorn, among those the metafile lists. The metafile still says when a file is CommonJS. A name the metafile lists and the code doesn't export gets "No export named X: it is re-exported from a file that does not export it." This narrows D10: "builds the user's file alone", "takes its export list from esbuild's metafile" and "`./solution`" no longer hold. The rest of D10 stands.
-  > - **Why:** ticket 27. A Run takes several files (D16), and a hidden test imports more than one. For a TypeScript file the metafile also lists a name re-exported from a file that lacks it, because esbuild can't tell it from a type. The bundle then compiled, and the test failed with a `ReferenceError` on a name esbuild made up. Seen with esbuild-wasm 0.28.2 on Dec 27 2026.
-  > - **Cost:** one acorn parse per imported user file per Run. The rule relies on esbuild writing a file's exports as `export { … }` lists; if an upgrade changes that, every Run reports missing exports and JSU-1's tests fail. A user's file that reads a name through another file's empty re-export still compiles and throws when the name is called (the spec's "Known gaps").
-  > - **Rejected alternative:** `verbatimModuleSyntax` in the build's TypeScript options (tried: the metafile and the build were unchanged); following re-exports through the files with acorn (a second linker beside esbuild's); loading the user's files as JavaScript so that esbuild reports the re-export (a type re-exported without `type` is legal under the pad's type options, and would become an error).
-  > - **Revisit when:** esbuild's metafile leaves out a re-export that finds nothing, or a user file's empty re-export needs a compile error too.
+- **D24 is accepted (the human, Dec 27 2026)** and in `DECISIONS.md`: the missing-export rule runs per user file and reads real exports from the build's code. It narrows D10.
+- **The suite time above was measured before the "Did you mean" hint,** which adds six tests: five in Node, and one compile in the runner's tests.
