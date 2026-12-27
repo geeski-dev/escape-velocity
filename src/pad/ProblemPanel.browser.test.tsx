@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../theme.css'
 import { manifest as jsu1 } from '../problems/JSU-1/manifest'
+import { madeUpAscension } from '../problems/madeUpManifests'
 import type { Manifest } from '../problems/problem'
 import { ProblemPanel } from './ProblemPanel'
 
@@ -57,5 +58,26 @@ describe('the problem panel at its narrowest', () => {
     // The string is shown in all four places.
     expect(panel.textContent.split(UNBROKEN)).toHaveLength(5)
     expect(tooWide(mounted)).toEqual([])
+  })
+})
+
+describe('what the problem panel calls the problem', () => {
+  const panelText = () => page.getByRole('region', { name: 'Problem' }).element().textContent
+
+  it('is its ID and title in Orbit', () => {
+    mountPanel(jsu1)
+
+    expect(page.getByRole('heading', { name: jsu1.title }).element()).toBeVisible()
+    expect(panelText()).toContain('JSU-1')
+  })
+
+  it('is its codename in Ascension, with no title and no ID', () => {
+    // Made up (madeUpManifests.ts), never a real Ascension problem.
+    const manifest = madeUpAscension('MADE-UP-ASCENSION', 'Vega')
+    mountPanel(manifest)
+
+    expect(panelText()).not.toContain(manifest.title)
+    expect(panelText()).not.toContain('MADE-UP-ASCENSION')
+    expect(page.getByRole('heading', { name: 'Vega' }).element()).toBeVisible()
   })
 })
