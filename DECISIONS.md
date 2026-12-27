@@ -147,3 +147,11 @@ repo's `DECISIONS.md`.
 - **Cost:** one more sandbox permission, for `ts` problems too, so there is one policy and one attribute to reason about.
 - **Rejected alternative:** a shim that fires `submit` itself (tests would check the shim, not the browser); telling problems not to use a form.
 - **Revisit when:** feature 3 changes the policy for the mock API (O2), or a problem needs a form that really submits.
+
+## D13 — The app routes with react-router
+- **Date / status:** 2026-12-26 / accepted
+- **Decision:** `react-router` maps URLs to the main menu, the pool lists, the pad and a not-found screen. Each problem has its own URL; an Ascension problem's URL uses its codename.
+- **Why:** a second problem needs a way to open it, and features 5 and 6 add screens of their own. Grant's choice.
+- **Cost:** a dependency and its upgrades; deep URLs need a server that falls back to `index.html`.
+- **Rejected alternative:** a hand-rolled router on the History API: no dependency, but every later screen extends it by hand.
+- **Revisit when:** a screen needs data loading the router can't give, or the router's upgrades start to cost more than it saves.
