@@ -33,6 +33,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
 
 **Notes:**
 
+- **Before this ticket starts, `/red-team` runs on the spec once more** (decided by the human, Dec 26 2026, after PR #27's review). The change to start the Preview after the tests added requirements the first pass never saw: the wait for an unhandled rejection before "tests done" (ticket 43), when Reload shows, ticket 40's Reload test, user story 92 and the "Tests finished" status. If it hasn't run, stop and ask the human.
 - **Build ticket 43 soon after this one,** and before ticket 36, not at its place in the numbering. Until it lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox, and the user has to click back into the editor.
 - The spike notes (`docs/runner-spike-notes.md`, "How React, RTL and user-event got into the iframe" and "What broke along the way") hold the clock shim, the act flag and where the runtime's script has to sit.
 - MADE-UP-REACT-1 grows later: its entry file in ticket 36, `rng` in ticket 42, its CSS file in ticket 46.

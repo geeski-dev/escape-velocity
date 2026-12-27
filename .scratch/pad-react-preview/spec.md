@@ -256,7 +256,7 @@ New events. Every event says whether it comes from the tests or the preview.
 
 | Event | Carries | When |
 |---|---|---|
-| preview starting | nothing | The tests finished ("tests done", or "stopped" after "loaded"); the preview sandbox is being made. |
+| preview starting | nothing | The tests finished ("tests done", or cut off after "loaded"); the preview sandbox is being made. A Stop starts no Preview. |
 | preview started | nothing | The preview sandbox is alive. Sent before any of the user's code runs in it. |
 | preview did not start | nothing | The preview sandbox gave no sign of life within the start limit. It is removed. |
 | preview load error | error | The preview bundle threw while loading, for example in `main.tsx`, which the test sandbox never loads. |
@@ -308,7 +308,7 @@ New events. Every event says whether it comes from the tests or the preview.
 ### Sandboxes
 
 - **Two per Run, one after the other, from one compile.** Each is a fresh iframe with `sandbox="allow-scripts allow-forms"`, the runtime
-  inlined in `srcdoc`, and the policy below. D1 stands: a fresh iframe per Run.
+  inlined in `srcdoc`, and the policy below. D1 stands: a fresh iframe per sandbox.
 - **The policy** keeps D9's no-network rule and adds `style-src 'unsafe-inline'`, so a stylesheet can be
   applied. Fonts, images and other `url()` loads stay blocked. This narrows D9 on purpose; see D17.
 - **Forms are settled by running them first** (the sandbox check ticket). A throwaway React form, whose
@@ -735,8 +735,10 @@ Each is made in the ticket that needs it, and asks first.
 
 ### Proposed `DECISIONS.md` entries
 
-Drafts for the human to approve before they are committed, each in the ticket that makes it true. D13 is
-ticket 23's. Status proposed; dates are the day each is committed.
+Drafts for the human to approve before they are committed, each in the first ticket that makes any of it true. D13 is
+ticket 23's. D15 is ticket 43's: it removes the test sandbox at "tests done", which is D15's narrowing of D11, before
+ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describes. Status proposed; dates are the day
+each is committed.
 
 **D14, D22 and D23** were settled by ticket 24 and are in `DECISIONS.md`. Their drafts are gone from here so there is
 one copy.
@@ -821,7 +823,8 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 
 *Forms, kept as runner tests:*
 - A plain DOM form's `submit` handler runs by click and by Enter in the test sandbox (ticket 24, the sandbox
-  check).
+  check). The Enter is a real key, so ticket 44 changes that half: once the test sandbox drops real keys, the test
+  asserts that a real Enter there is dropped and submits nothing.
 - A made-up React form's `onSubmit` fires by click and by Enter in the test sandbox, through user-event
   (ticket 34), and by real click and real Enter in the preview (ticket 36).
 - A form the user doesn't cancel, pointed at a URL the test watches, sends no request, and the sandbox still
