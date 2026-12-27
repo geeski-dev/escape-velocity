@@ -27,7 +27,10 @@ export function fileNameError(name: string, others: readonly string[] = []): str
   if (/\.d\.(.*\.)?ts$/.test(lowerName)) {
     return `"${name}" is a declaration file, which has types but no code.`
   }
-  if (!/^.+\.(ts|tsx|css)$/.test(name)) return `"${name}" is not a name ending in .ts, .tsx or .css.`
+  // A name has something before its first dot that is not a space: `..ts` and ` .ts` have not.
+  if (/^\s*\./.test(name) || !/\.(ts|tsx|css)$/.test(name)) {
+    return `"${name}" is not a name ending in .ts, .tsx or .css.`
+  }
 
   const same = others.find((other) => other.toLowerCase() === lowerName)
   if (same !== undefined) return `"${name}" is the same name as "${same}".`

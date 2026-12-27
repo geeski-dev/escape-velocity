@@ -16,6 +16,13 @@ describe('a file name on its own', () => {
     },
   )
 
+  it.each(['..ts', ' .ts', '...tsx', ' .hooks.ts', '.hooks.ts', '\t.css'])(
+    'is refused with nothing, or only spaces, before its first dot: "%s"',
+    (name) => {
+      expect(fileNameError(name)).toBe(`"${name}" is not a name ending in .ts, .tsx or .css.`)
+    },
+  )
+
   it.each(['components/Card.tsx', '../App.tsx', './App.tsx', 'styles\\App.css'])(
     'is refused in a folder: %s',
     (name) => {
