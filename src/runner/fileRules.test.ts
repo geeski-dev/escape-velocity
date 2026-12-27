@@ -112,12 +112,23 @@ describe('a relative import', () => {
     ['./helpers.js', 'helpers.js'],
     ['./App.ts', 'App.ts'],
     ['./App.scss', 'App.scss'],
-    // As a project on a disk that tells `App` from `app` would.
-    ['./app', 'app'],
     ['./hidden-test', 'hidden-test'],
     ['.helpers', '.helpers'],
   ])('finds no file when none has the name: %s', (importPath, name) => {
     expect(resolveImport(importPath, names)).toEqual({ error: `There is no file named ${name}.` })
+  })
+
+  // The case must match, as on a disk that tells `App` from `app`. The error names the near miss.
+  it.each([
+    ['./app', 'app', 'App.tsx'],
+    ['./app.tsx', 'app.tsx', 'App.tsx'],
+    ['./APP.CSS', 'APP.CSS', 'App.css'],
+    ['./Helpers', 'Helpers', 'helpers.ts'],
+    ['./app.Hooks.ts', 'app.Hooks.ts', 'App.hooks.ts'],
+  ])('finds no file when only the case differs, and names the file it nearly is: %s', (importPath, name, file) => {
+    expect(resolveImport(importPath, names)).toEqual({
+      error: `There is no file named ${name}. Did you mean ${file}?`,
+    })
   })
 
   it.each([

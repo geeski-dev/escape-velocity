@@ -207,6 +207,7 @@ describe("an import that names none of the user's files", () => {
   it.each([
     ['a file that is not there', './helper', 'There is no file named helper.'],
     ['a file under another extension', './units.tsx', 'There is no file named units.tsx.'],
+    ['a file in another case', './Units', 'There is no file named Units. Did you mean units.ts?'],
     ['a folder', './lib/units', 'Imports from a folder are not allowed: ./lib/units'],
     ['a file up a folder', '../units', "Imports from outside the problem's files are not allowed: ../units"],
   ])('is a compile error in the file that holds it: %s', async (_, importPath, text) => {

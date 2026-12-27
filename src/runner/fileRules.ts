@@ -53,6 +53,7 @@ export type ResolvedImport = { file: string } | { error: string }
 /**
  * The file among `names` that an import of a file means. `importPath` is the import as written:
  * `./Name` or `./Name.ext`. The name's case must match, as on a disk that tells `App` from `app`.
+ * When only the case differs, the error names the file it nearly is.
  */
 export function resolveImport(importPath: string, names: readonly string[]): ResolvedImport {
   if (importPath.split(/[/\\]/).includes('..')) {
@@ -64,5 +65,9 @@ export function resolveImport(importPath: string, names: readonly string[]): Res
     return { error: `Imports from a folder are not allowed: ${importPath}` }
   }
   const file = names.find((candidate) => foundAs(candidate).includes(name))
-  return file === undefined ? { error: `There is no file named ${name}.` } : { file }
+  if (file !== undefined) return { file }
+  const lowerName = name.toLowerCase()
+  const nearly = names.find((candidate) => foundAs(candidate.toLowerCase()).includes(lowerName))
+  const hint = nearly === undefined ? '' : ` Did you mean ${nearly}?`
+  return { error: `There is no file named ${name}.${hint}` }
 }
