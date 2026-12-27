@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../theme.css'
+import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/solution.ts?raw'
 import { createRunner } from '../runner/runner'
 import { monaco } from './monaco'
@@ -21,7 +22,7 @@ it('makes every request to its own origin, from mounting the pad through both Ru
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  root.render(<Pad runner={createRunner()} />)
+  root.render(<Pad runner={createRunner()} problem={jsu1} />)
   try {
     await expect.element(page.getByRole('textbox', { name: 'Code' })).toBeInTheDocument()
     await page.getByRole('button', { name: 'Run' }).click()

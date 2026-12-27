@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Manifest } from '../problems/problem'
+import { shownAs } from '../problems/shownAs'
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 
@@ -9,15 +10,19 @@ interface ProblemPanelProps {
   className?: string
 }
 
-/** The problem as the user reads it. Everything shown comes from the manifest. */
+/**
+ * The problem as the user reads it. Everything shown comes from the manifest. An Ascension
+ * problem is shown by its codename, with no title and no ID.
+ */
 export function ProblemPanel({ manifest, className }: ProblemPanelProps) {
-  const { id, title, difficulty, target, window: windowMinutes } = manifest
+  const { id, title } = shownAs(manifest)
+  const { difficulty, target, window: windowMinutes } = manifest
   const { prompt, contract, contractNotes, core } = manifest
   return (
     <Panel title="Problem" collapses="left" className={className}>
       <div className="flex flex-col gap-4 p-3 text-sm wrap-anywhere">
         <div>
-          <p className="font-code text-xs text-muted">{id}</p>
+          {id !== null && <p className="font-code text-xs text-muted">{id}</p>}
           <h3 className="mt-1 text-base font-semibold">{title}</h3>
           <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             <Fact term="Difficulty">{difficulty} of 5</Fact>

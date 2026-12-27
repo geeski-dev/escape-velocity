@@ -93,3 +93,17 @@ This ticket is not in the spec. It comes from Grant's decisions of Dec 25 2026, 
 - **Star Charts is not in `docs/product.md` or `GLOSSARY.md` yet.** The main menu leaves room for it, but this ticket adds no Star Charts entry, link or glossary row.
 - The Dec 17 background picks put "Ringed giant" on the main menu (`docs/product.md`, O9). That is `base-theme`'s, not this ticket's.
 - Drafts keyed by problem ID mean a re-solve opens the old answer; that is feature 5's to solve (build notes, "Feature 5").
+- **Suite time:** 21.03 s before (20.94, 21.03, 21.35; 477 tests), 23.15 s after (23.11, 23.15, 23.39; 533 tests). It adds 2.12 s.
+- **`vite.config.ts` changed; approved by the human, Dec 26 2026.** `react-router` joins `optimizeDeps.include`. Without it, Vite found the package in the middle of a cold test run and reloaded the test page, and that run ended with an error. A warm cache hides it, so it would have come back on a fresh clone.
+- **The arrow never disappears (the human, Dec 26 2026, after code review).** This changes the first Note, "The arrow is focus, drawn". The arrow still follows keyboard focus whenever an option has it. When focus leaves the options, for example after a click on blank space, the arrow stays on the option it was last on, Enter opens that option, and Up and Down carry on from there. One case the rule left open: while the way back has the focus, Enter opens the way back, as on any focused link.
+- **Hover moves the arrow on mouse movement, not on `mouseenter`.** The browser also fires `mouseenter` when a list opens under a mouse at rest, which would take the arrow off the first option.
+- **Code review verdicts (the human, Dec 26 2026).** Fixed:
+  - One module, `src/problems/shownAs.ts`, decides what may be shown of a problem: title, ID and codename.
+  - The menu and the not-found screen share one `Screen`.
+  - The tests read an option by what it says, not by its place in the markup.
+  - The two route tests that covered several behaviours are split.
+  - `servePad.mjs` refuses to start when something already answers on its port.
+
+  Skipped: the mount code the menu's test helpers share with the pad's, and a suite test of the real `BrowserRouter` in `src/main.tsx`. The built app was driven through its URLs by script instead.
+- **The leak scripts** serve the pad with `vite preview`, through a new `leak/servePad.mjs`, and open `/orbit/JSU-1`. Clicking through from `/` would not do: they reload the page after saving a draft, and a reload of a deep URL needs the fallback. `docs/private/trace-tools/twenty-runs.mjs` has the same change, at the human's request. `share.mjs` (one trial, before the port check was added) and `twenty-runs.mjs` were run; the other leak scripts share the server and URL but were not.
+- **The hand check is deferred, not skipped.** Its steps are in `docs/private/bug-bash.md`, "Other things to check", in the row from ticket 23.

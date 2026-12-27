@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import '../theme.css'
+import { jsu1 } from '../problems/JSU-1/problem'
 import { createRunner, type Runner } from '../runner/runner'
 import { Pad } from './Pad'
 
@@ -14,7 +15,7 @@ async function withPad(runner: Runner, check: () => Promise<void>) {
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  root.render(<Pad runner={runner} />)
+  root.render(<Pad runner={runner} problem={jsu1} />)
   try {
     await check()
   } finally {

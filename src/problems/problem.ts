@@ -80,6 +80,9 @@ export interface AscensionManifest extends ManifestFields {
  */
 export type Manifest = OrbitManifest | AscensionManifest
 
+/** Which mode a problem is written for. */
+export type Pool = Manifest['pool']
+
 export interface Problem {
   manifest: Manifest
   /** The code the problem opens with. Text: nothing lints or type-checks it. */
