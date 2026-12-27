@@ -290,6 +290,8 @@ New events. Every event says whether it comes from the tests or the preview.
 - **Loaders:** `.ts` as TypeScript, `.tsx` as TSX with React's automatic JSX runtime, `.css` as CSS.
 - **Resolution (file rules):** a relative import is `./Name` or `./Name.ext` and must name a file in the
   set. Otherwise it is a compile error: "There is no file named X." Folders and `../` are compile errors.
+  The name's case must match, as on a disk that tells `App` from `app`: `./app` doesn't find `App.tsx`
+  (ticket 27).
   Hidden tests import user files the same way, never with `import * as` (content rule C9, reworded).
 - **Import rule:** a package must be on the problem's allowed imports, as today. The React runtime now
   provides `react` and `react-dom` (and their JSX runtime entries), so an allowed React import resolves.
@@ -1058,7 +1060,7 @@ point.
   - `App.ts` beside `App.tsx`, the reverse, and `app.ts` are refused, and `App.css` beside `App.tsx` is not;
   - `App.css.ts` beside `App.css`, and the reverse, are refused;
   - `Name.d.ts`, `App.d.ts` and `App.d.css.ts` are refused;
-  - what a relative import may name, with and without an extension.
+  - what a relative import may name, with and without an extension, and that its case must match.
 - **Draft migration:**
   - an old key with no new keys moves;
   - existing new keys win;
@@ -1230,6 +1232,11 @@ process have no test, and say so.
   the tests loops or is paused may reach its start limit, and Reload can't free an app that is looping, because the
   test sandbox keeps the process alive. Stop, then Debug, clears all of these.
 - Monaco's underlines (TypeScript 5.9.3) may rarely disagree with the type rows (6.0.3); the rows win.
+- **A user's file that reads a name through another file's empty re-export fails when it runs.** `b.ts` has
+  `export { x } from './c'`, `c.ts` has no `x`, and `a.ts` imports `x` from `./b` and calls it. esbuild
+  can't tell `x` from a type, so it compiles, and the call throws a `ReferenceError` that names `x2`,
+  esbuild's name for it. The missing-export rule catches the same re-export when the hidden test is the
+  one that imports the name (ticket 27).
 - A pass can still be forged by user code (O11). The preview sandbox doesn't change that.
 - While paused in a Debug Run, DevTools still shows the hidden tests (D12's known gap).
 - The preview sandbox can still navigate itself and send one request, as the test sandbox can (feature 1's
