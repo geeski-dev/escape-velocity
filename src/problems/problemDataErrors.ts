@@ -46,6 +46,14 @@ export function problemDataErrors(folder: ProblemFolder): string[] {
   }
   for (const [name, changed] of Object.entries(folder.wrongSolutions)) {
     found.push(...unlisted(`The wrong solution "${name}"`, changed, files))
+    // It holds only the files it changes: every other file comes from the reference solution.
+    for (const [file, text] of Object.entries(changed)) {
+      if (folder.reference[file] === text) {
+        found.push(
+          `The wrong solution "${name}" has "${file}", which is the same as the reference solution's.`,
+        )
+      }
+    }
     if (!folder.testedWrongSolutions.some((tested) => sameFiles(tested, changed))) {
       found.push(
         `The wrong solution "${name}" is not listed in wrongSolutions/index.ts, so no test runs it.`,

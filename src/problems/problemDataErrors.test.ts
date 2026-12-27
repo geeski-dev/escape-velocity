@@ -83,6 +83,19 @@ describe('problemDataErrors, on made-up problems', () => {
     ])
   })
 
+  it("reports a wrong solution's file that is the same as the reference solution's", () => {
+    const changed = { ...MADE_UP_REACT.wrongSolutions.throws, 'main.tsx': '' }
+    const folder: ProblemFolder = {
+      ...MADE_UP_REACT,
+      wrongSolutions: { throws: changed },
+      testedWrongSolutions: [changed],
+    }
+
+    expect(problemDataErrors(folder)).toEqual([
+      'The wrong solution "throws" has "main.tsx", which is the same as the reference solution\'s.',
+    ])
+  })
+
   it.each([
     ['another file', { 'main.tsx': 'broken' }],
     ['the same file with another text', { 'App.tsx': 'broken' }],
