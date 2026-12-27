@@ -9,13 +9,13 @@ import losesThis from './losesThis/solution.ts?raw'
 import noDebouncing from './noDebouncing/solution.ts?raw'
 import singleCallFiresTwice from './singleCallFiresTwice/solution.ts?raw'
 import storesTimerNotArgs from './storesTimerNotArgs/solution.ts?raw'
-import type { Files } from '../../problem'
+import type { FileTexts } from '../../problem'
 import type { TestName } from '../testNames'
 
 export interface WrongSolution {
   name: string
   /** Only the files it changes. The others are the reference solution's. */
-  files: Files
+  changed: FileTexts
   /** The names of the hidden tests it fails, in order. It passes all the others. */
   fails: TestName[]
 }
@@ -23,7 +23,7 @@ export interface WrongSolution {
 export const wrongSolutions: WrongSolution[] = [
   {
     name: 'no debouncing at all',
-    files: { 'solution.ts': noDebouncing },
+    changed: { 'solution.ts': noDebouncing },
     fails: [
       'Trailing: fires once, `wait` ms after the last call of a burst',
       'Leading: fires only on the first call of each burst, with its arguments and `this`',
@@ -33,7 +33,7 @@ export const wrongSolutions: WrongSolution[] = [
   },
   {
     name: 'an arrow-function wrapper that loses `this`',
-    files: { 'solution.ts': losesThis },
+    changed: { 'solution.ts': losesThis },
     fails: [
       'Trailing: keeps `this`',
       'Leading: fires only on the first call of each burst, with its arguments and `this`',
@@ -42,27 +42,27 @@ export const wrongSolutions: WrongSolution[] = [
   },
   {
     name: 'stores the timer id but not the arguments',
-    files: { 'solution.ts': storesTimerNotArgs },
+    changed: { 'solution.ts': storesTimerNotArgs },
     fails: ["`flush()` runs the pending call now, and it doesn't fire again later"],
   },
   {
     name: '`flush()` fires with nothing pending',
-    files: { 'solution.ts': flushFiresWithNothingPending },
+    changed: { 'solution.ts': flushFiresWithNothingPending },
     fails: ['`cancel()` drops the pending call', '`flush()` does nothing when nothing is pending'],
   },
   {
     name: "keeps the arguments of a burst's first call",
-    files: { 'solution.ts': keepsFirstArguments },
+    changed: { 'solution.ts': keepsFirstArguments },
     fails: ['Trailing: uses the latest arguments'],
   },
   {
     name: 'with both edges on, a single call fires twice',
-    files: { 'solution.ts': singleCallFiresTwice },
+    changed: { 'solution.ts': singleCallFiresTwice },
     fails: ['Leading and trailing: a single call fires once'],
   },
   {
     name: 'the leading call drops its arguments',
-    files: { 'solution.ts': leadingDropsArguments },
+    changed: { 'solution.ts': leadingDropsArguments },
     fails: ['Leading: fires only on the first call of each burst, with its arguments and `this`'],
   },
 ]

@@ -1,5 +1,5 @@
 import { fileNameError } from '../runner/fileRules'
-import type { Files, Manifest } from './problem'
+import type { FileTexts, Manifest } from './problem'
 
 /** The packages that only the React runtime provides, so only a `react-ts` problem may allow them. */
 const REACT_RUNTIME_PACKAGES = [
@@ -13,12 +13,12 @@ const REACT_RUNTIME_PACKAGES = [
 /** Everything in a problem's folder that the rules read. */
 export interface ProblemFolder {
   manifest: Manifest
-  starter: Files
-  reference: Files
+  starter: FileTexts
+  reference: FileTexts
   /** Each wrong solution's own files, by the name of its folder. */
-  wrongSolutions: Record<string, Files>
+  wrongSolutions: Record<string, FileTexts>
   /** The files of each wrong solution the tests run, from `wrongSolutions/index.ts`. */
-  testedWrongSolutions: readonly Files[]
+  testedWrongSolutions: readonly FileTexts[]
   /** The names of its hidden tests, in order. */
   testNames: readonly string[]
 }
@@ -86,12 +86,12 @@ export function problemDataErrors(folder: ProblemFolder): string[] {
 
 const withoutWhitespace = (text: string) => text.replace(/\s/g, '')
 
-function sameFiles(a: Files, b: Files): boolean {
+function sameFiles(a: FileTexts, b: FileTexts): boolean {
   const names = Object.keys(a)
   return names.length === Object.keys(b).length && names.every((name) => a[name] === b[name])
 }
 
-function unlisted(where: string, held: Files, listed: string[]): string[] {
+function unlisted(where: string, held: FileTexts, listed: string[]): string[] {
   return Object.keys(held)
     .filter((name) => !listed.includes(name))
     .map((name) => `${where} has "${name}", which is not on the files list.`)

@@ -2,7 +2,7 @@
  * Every problem's folder, read from disk, reference and wrong solutions included.
  * Only tests import this: the app must never hold a solution.
  */
-import type { Files, Manifest } from './problem'
+import type { FileTexts, Manifest } from './problem'
 import type { ProblemFolder } from './problemDataErrors'
 
 const manifests = import.meta.glob<Manifest>('./*/manifest.ts', {
@@ -13,7 +13,7 @@ const testNames = import.meta.glob<readonly string[]>('./*/testNames.ts', {
   import: 'TEST_NAMES',
   eager: true,
 })
-const wrongSolutionLists = import.meta.glob<readonly { files: Files }[]>(
+const wrongSolutionLists = import.meta.glob<readonly { changed: FileTexts }[]>(
   './*/wrongSolutions/index.ts',
   { import: 'wrongSolutions', eager: true },
 )
@@ -35,7 +35,7 @@ const wrongSolutions = import.meta.glob<string>('./*/wrongSolutions/*/**', {
 })
 
 /** The files whose path starts with `folder`, keyed by the rest of their path. */
-function filesIn(folder: string, filesByPath: Files): Files {
+function filesIn(folder: string, filesByPath: FileTexts): FileTexts {
   return Object.fromEntries(
     Object.entries(filesByPath).flatMap(([path, text]) =>
       path.startsWith(folder) ? [[path.slice(folder.length), text]] : [],
@@ -47,7 +47,7 @@ function filesIn(folder: string, filesByPath: Files): Files {
 export function readFiles(
   name: string,
 ): Pick<ProblemFolder, 'starter' | 'reference' | 'wrongSolutions'> {
-  const wrong: Record<string, Files> = {}
+  const wrong: Record<string, FileTexts> = {}
   for (const [path, text] of Object.entries(filesIn(`./${name}/wrongSolutions/`, wrongSolutions))) {
     const [solution, ...file] = path.split('/')
     wrong[solution] = { ...wrong[solution], [file.join('/')]: text }
@@ -64,7 +64,7 @@ function readFolder(name: string): ProblemFolder {
     manifest: manifests[`./${name}/manifest.ts`],
     ...readFiles(name),
     testedWrongSolutions: (wrongSolutionLists[`./${name}/wrongSolutions/index.ts`] ?? []).map(
-      ({ files }) => files,
+      ({ changed }) => changed,
     ),
     testNames: testNames[`./${name}/testNames.ts`] ?? [],
   }

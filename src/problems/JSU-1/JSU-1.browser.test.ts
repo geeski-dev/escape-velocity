@@ -43,8 +43,8 @@ describe("JSU-1's hidden tests, through the runner", () => {
 
   it.each(wrongSolutions)(
     'fail exactly where the wrong solution says: $name',
-    async ({ files, fails }) => {
-      const events = await runToTestsDone(files['solution.ts'], problem)
+    async ({ changed, fails }) => {
+      const events = await runToTestsDone(changed['solution.ts'], problem)
 
       const namesWith = (result: 'passed' | 'failed') =>
         events.flatMap((event) =>

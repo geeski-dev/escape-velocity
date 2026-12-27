@@ -89,19 +89,22 @@ export type Manifest = OrbitManifest | AscensionManifest
 /** Which mode a problem is written for. */
 export type Pool = Manifest['pool']
 
-/** A set of a problem's files: each one's name, and its text. */
-export type Files = Record<string, string>
+/**
+ * A set of a problem's files: each one's name, and its text. A manifest's `files` is the names
+ * alone.
+ */
+export type FileTexts = Record<string, string>
 
 export interface Problem {
   manifest: Manifest
   /** The files the problem opens with: name to text. Nothing lints or type-checks them. */
-  starter: Files
+  starter: FileTexts
   /** Never shown in the pad. */
   hiddenTestSource: string
 }
 
 /** Files read from one folder, keyed by name in place of path. */
-export function filesByName(filesByPath: Files): Files {
+export function filesByName(filesByPath: FileTexts): FileTexts {
   return Object.fromEntries(
     Object.entries(filesByPath).map(([path, text]) => [path.slice(path.lastIndexOf('/') + 1), text]),
   )
