@@ -169,7 +169,7 @@ describe('a form in the test sandbox', () => {
     unguarded.setAttribute('sandbox', 'allow-scripts allow-forms')
     unguarded.srcdoc = `<form ${attributes}></form><script>document.forms[0].submit()</script>`
     document.body.append(unguarded)
-    await expect.poll(() => heard).toEqual(['the form was sent'])
+    await pollRun(() => heard).toEqual(['the form was sent'])
     unguarded.remove()
     heard.length = 0
 
