@@ -309,9 +309,10 @@ function startSandbox(
   const runId = crypto.randomUUID()
   const framesOf = stackFrames(sourceMap)
   const iframe = document.createElement('iframe')
-  // Scripts only. Without `allow-same-origin` the sandbox gets an opaque origin,
-  // so it can't reach the page's document or storage.
-  iframe.setAttribute('sandbox', 'allow-scripts')
+  // Scripts, and forms so that a `submit` event fires (DECISIONS.md D23); the document's
+  // policy keeps a form from being sent. Without `allow-same-origin` the sandbox gets an
+  // opaque origin, so it can't reach the page's document or storage.
+  iframe.setAttribute('sandbox', 'allow-scripts allow-forms')
   placeTestSandbox(iframe, stack)
   iframe.srcdoc = sandboxDocument
 

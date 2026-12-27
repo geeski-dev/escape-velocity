@@ -283,7 +283,7 @@ These are the helpers the runner supplies to tests (bank §0.2). They arrive wit
 
 **Starting point from the spike** (`docs/runner-spike-notes.md`). Each dependency is still proposed under the harness rule.
 - esbuild-wasm in the parent page bundles the user's files and the hidden test into one script.
-- Each Run uses a fresh iframe (`sandbox="allow-scripts"`). React, RTL, user-event, the fake clock and the test runner are pre-bundled and inlined into its `srcdoc`, so the iframe fetches nothing.
+- Each Run uses a fresh iframe (`sandbox="allow-scripts"`; `allow-forms` was added on Dec 26, `DECISIONS.md` D23). React, RTL, user-event, the fake clock and the test runner are pre-bundled and inlined into its `srcdoc`, so the iframe fetches nothing.
 - Console output and test results return over `postMessage`. A 5-second timeout removes a stuck iframe.
 - Hidden tests use a small hand-rolled `test()` with chai's `expect`, and `@sinonjs/fake-timers` behind `clock`.
 

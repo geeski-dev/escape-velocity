@@ -1,0 +1,2 @@
+<!-- Tells the page that it was asked for, when a sandbox's form is sent to it. -->
+<svg xmlns="http://www.w3.org/2000/svg"><script>parent.postMessage('the form was sent', '*')</script></svg>

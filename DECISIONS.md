@@ -131,3 +131,11 @@ repo's `DECISIONS.md`.
   - 20 Runs in 20 s with two sandboxes each: every sandbox started within 42 ms in Chromium and 83 ms in Chrome, against D11's 1 s line. Renderers peaked at 14, from 4.
 - **Rejected alternative:** off-screen (no animation frame ever fired, and observers never reported a scroll); in view but not scaled (an observer with no `root` saw the target 51% in view at 1,182 px wide and not at all at 900 px); a hidden `display: none` frame.
 - **Revisit when:** Chromium changes how it throttles hidden or off-screen frames, or a test needs a different viewport.
+
+## D23 — Every sandbox allows forms, and the policy blocks where they go
+- **Date / status:** 2026-12-26 / accepted
+- **Decision:** every sandbox is `sandbox="allow-scripts allow-forms"`, and the Content Security Policy gains `form-action 'none'`. Changes D1 (the sandbox attribute) and D9 (the policy). The rest of both stands.
+- **Why:** without `allow-forms` a form's `submit` event never fires, so no problem with a form could be solved. Ticket 24 ran a React form: with only `allow-scripts`, neither a click nor Enter reached `onSubmit`; with `allow-forms`, both did, through user-event and by real input. `allow-forms` alone let a form nobody cancelled send its request and replace the document. With `form-action 'none'` it sent nothing and the document stayed.
+- **Cost:** one more sandbox permission, for `ts` problems too, so there is one policy and one attribute to reason about.
+- **Rejected alternative:** a shim that fires `submit` itself (tests would check the shim, not the browser); telling problems not to use a form.
+- **Revisit when:** feature 3 changes the policy for the mock API (O2), or a problem needs a form that really submits.
