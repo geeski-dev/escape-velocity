@@ -31,6 +31,7 @@ const callsRemind: RunProblem = {
   `,
   requires: [],
   allowedImports: [],
+  stack: 'ts',
 }
 
 describe('stack frames', () => {

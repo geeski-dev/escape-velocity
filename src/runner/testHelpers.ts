@@ -45,7 +45,7 @@ export const LOADED: RunEvent = { type: 'loaded' }
 
 export const STOPPED: RunEvent = { type: 'stopped' }
 
-/** The sandboxes on the page now. The runner's are the only iframes its tests make. */
+/** Every iframe on the page now. Those are the runner's sandboxes, unless a test adds its own. */
 export const sandboxes = () => document.querySelectorAll('iframe')
 
 /** A problem with no tests: its hidden test only loads the user's file. */
@@ -53,6 +53,7 @@ export const NO_TESTS: RunProblem = {
   hiddenTestSource: `import './solution'`,
   requires: [],
   allowedImports: [],
+  stack: 'ts',
 }
 
 export const TESTS_DONE: RunEvent = { type: 'tests done' }

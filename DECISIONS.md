@@ -122,3 +122,12 @@ repo's `DECISIONS.md`.
 - **Cost:** a looping Debug Run keeps a core busy until Stop or the next Run, and for about 10 s after. While paused, DevTools shows the hidden tests (the spec's "Known gaps").
 - **Rejected alternative:** a switch that changes what Run does, because left on it would give every Run no cutoff.
 - **Revisit when:** `modes-timer` decides whether Ascension offers a Debug Run (O5).
+
+## D14 — The test sandbox is drawn in view, invisible and scaled to fit the window
+- **Date / status:** 2026-12-26 / accepted
+- **Decision:** the test sandbox is a 1280×800 iframe fixed at the window's top left, transparent, behind the pad and ignoring the pointer, scaled down when the window is smaller. The page lays it out as soon as it is added. Every problem gets it. Only a `react-ts` problem's may take focus (`allow="focus-without-user-activation"`).
+- **Why:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` must be real in tests (bank §0.5), and a `display: none` frame has none of them. Ticket 24 ran three placements at four window sizes, and only this one passed everything.
+- **Cost:** the sandbox is really on the page, so it has to be kept from the Tab key and from screen readers. The scale uses CSS division of lengths, which older browsers drop. Without the immediate layout, 12 of 20 sandboxes in a fresh page started at 0×0, where `focus()` does nothing; no kept test catches that reliably.
+  - 20 Runs in 20 s with two sandboxes each: every sandbox started within 42 ms in Chromium and 83 ms in Chrome, against D11's 1 s line. Renderers peaked at 14, from 4.
+- **Rejected alternative:** off-screen (no animation frame ever fired, and observers never reported a scroll); in view but not scaled (an observer with no `root` saw the target 51% in view at 1,182 px wide and not at all at 900 px); a hidden `display: none` frame.
+- **Revisit when:** Chromium changes how it throttles hidden or off-screen frames, or a test needs a different viewport.

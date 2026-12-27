@@ -350,7 +350,7 @@ describe('the sandbox', () => {
 
     expect(sandboxes()).toHaveLength(1)
     expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts')
-    expect(sandboxes()[0].checkVisibility()).toBe(false)
+    expect(sandboxes()[0].checkVisibility({ opacityProperty: true })).toBe(false)
   })
 
   it('is fresh for every Run', async () => {

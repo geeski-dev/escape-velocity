@@ -61,6 +61,7 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone('', threeTests)
 
@@ -86,6 +87,7 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone(`console.log('evaluated')`, twoTests)
 
@@ -112,6 +114,7 @@ describe('a Run of a problem', () => {
       `,
       requires: [],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone('', registersLate)
 
@@ -248,6 +251,7 @@ describe("a failed assertion whose text does not start with the latest expect ca
     `,
     requires: [],
     allowedImports: [],
+    stack: 'ts',
   }
 
   it("gives the whole of chai's text as the message, and no detail", async () => {
@@ -335,6 +339,7 @@ describe('a test that fails because code threw', () => {
       `,
       requires: [],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone(`export function fail() { throw ${thrown} }`, twoTests)
 
@@ -374,6 +379,7 @@ describe('the clock', () => {
       `,
       requires: ['clock'],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone('', twoTests)
 
@@ -396,6 +402,7 @@ describe('the clock', () => {
       `,
       requires: ['clock'],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone(
       `
@@ -423,6 +430,7 @@ describe('the clock', () => {
       `,
       requires: ['clock'],
       allowedImports: [],
+      stack: 'ts',
     }
     const events = await runToTestsDone('', awaitsThenTicks)
 
@@ -517,6 +525,7 @@ describe('a console call', () => {
     `,
     requires: [],
     allowedImports: [],
+    stack: 'ts',
   }
 
   it("carries a test's name while that test is in progress, and none before the tests", async () => {
@@ -638,6 +647,7 @@ describe('an error that nothing catches', () => {
     `,
     requires: [],
     allowedImports: [],
+    stack: 'ts',
   }
 
   const pause = `export const pause = () => new Promise((resolve) => setTimeout(resolve, 30))`
@@ -732,6 +742,7 @@ describe('an infinite loop inside a test', () => {
       `,
       requires: [],
       allowedImports: [],
+      stack: 'ts',
     }
     const { events } = start('', twoTests, 300)
 
