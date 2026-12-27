@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
@@ -61,9 +61,11 @@ interface PadProps {
    * shows a second problem gives each its own pad, with a `key`.
    */
   problem: Problem
+  /** The way out of the pad, shown before the Run button. The pad itself knows no routes. */
+  backLink?: ReactNode
 }
 
-export function Pad({ runner, problem }: PadProps) {
+export function Pad({ runner, problem, backLink }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
   const [draftAtOpen] = useState(() => readDraft(problem.manifest.id))
   const initialCode = draftAtOpen.code ?? problem.starter
@@ -131,6 +133,7 @@ export function Pad({ runner, problem }: PadProps) {
     <main className="@container h-screen bg-surface font-ui text-text">
       <div className="flex h-full flex-col gap-3 p-3">
         <div className="flex items-center gap-3">
+          {backLink}
           <button
             type="button"
             disabled={!canRun}
