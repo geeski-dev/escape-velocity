@@ -10,7 +10,7 @@ describe("JSU-1's problem data", () => {
   it("has the manifest's contract, exactly, in the starter", () => {
     const { manifest, starter } = jsu1
 
-    expect(withoutWhitespace(starter)).toContain(withoutWhitespace(manifest.contract))
+    expect(withoutWhitespace(starter['solution.ts'])).toContain(withoutWhitespace(manifest.contract))
   })
 
   // This checks the list, not hiddenTest.ts, which Node can't load. JSU-1.browser.test.ts holds the

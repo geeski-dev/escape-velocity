@@ -7,7 +7,7 @@ import { codenameSlug, poolPath, problemAt, problemPath } from './problemPaths'
 // The Ascension pool is empty, so these use made-up problems (madeUpManifests.ts), never real ones.
 const MADE_UP_ASCENSION = madeUpAscension('MADE-UP-ASCENSION', 'Vega')
 
-const problem = (manifest: Manifest): Problem => ({ manifest, starter: '', hiddenTestSource: '' })
+const problem = (manifest: Manifest): Problem => ({ manifest, starter: {}, hiddenTestSource: '' })
 const orbit = problem(MADE_UP_ORBIT)
 const ascension = problem(MADE_UP_ASCENSION)
 const PROBLEMS = [orbit, ascension]

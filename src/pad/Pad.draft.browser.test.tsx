@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { pollRun } from '../runner/testHelpers'
 import { jsu1 } from '../problems/JSU-1/problem'
-import referenceSolution from '../problems/JSU-1/solution.ts?raw'
+import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
 import {
   ALL_PASSED,
   consoleLines,
@@ -112,7 +112,7 @@ describe('Reset to starter', () => {
     await answer('Reset').click()
 
     await expect.element(dialog()).not.toBeInTheDocument()
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
     expect(savedDraft()).toBeNull()
   })
 
@@ -134,7 +134,7 @@ describe('Reset to starter', () => {
     await userEvent.keyboard('{End}2')
     await resetButton().click()
     await answer('Reset').click()
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
 
     // With no click first: the Reset leaves the focus in the editor.
     await userEvent.keyboard('{Meta>}z{/Meta}')
@@ -190,7 +190,7 @@ describe('storage that fails', () => {
     await expect.element(editorInput()).toBeInTheDocument()
     // Before any edit: the user hears of it before writing anything.
     expect(notice().element().textContent).toBe(NOTICE)
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
     await fillEditor(`${referenceSolution}\nconsole.log('still runs')`)
     expect(notice().element().textContent).toBe(NOTICE)
     press('Run')
@@ -206,7 +206,7 @@ describe('storage that fails', () => {
     await resetButton().click()
     await answer('Reset').click()
 
-    expect(editorText()).toBe(jsu1.starter)
+    expect(editorText()).toBe(jsu1.starter['solution.ts'])
     expect(notice().element()).toBeVisible()
   })
 

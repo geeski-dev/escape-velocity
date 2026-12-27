@@ -68,7 +68,9 @@ interface PadProps {
 export function Pad({ runner, problem, backLink }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
   const [draftAtOpen] = useState(() => readDraft(problem.manifest.id))
-  const initialCode = draftAtOpen.code ?? problem.starter
+  /** The one file the editor shows: the first on the problem's list. */
+  const starter = problem.starter[problem.manifest.files[0]]
+  const initialCode = draftAtOpen.code ?? starter
   /** Whether the browser's storage worked when last used. */
   const [storageWorks, setStorageWorks] = useState(draftAtOpen.worked)
   /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
@@ -192,7 +194,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
                 code.current = edited
                 setStorageWorks(saveDraft(problem.manifest.id, edited))
               }}
-              starter={problem.starter}
+              starter={starter}
               onReset={() => setStorageWorks(removeDraft(problem.manifest.id))}
               className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />

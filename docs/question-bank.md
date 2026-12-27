@@ -59,6 +59,9 @@ Each problem's header line reads: `type · format · stack · difficulty · Targ
 | **Traps** | Wrong turns. `[code]` = visible in final code · `[process]` = only visible in snapshots/narration |
 | **Warmups** | Part B items that build the fundamentals. **This list is the single source of truth**; the warmups' "Feeds" column is generated from it. |
 | **Seen at** | Where the shape has been reported (R03; aggregated candidate reports unless marked official) |
+| **files** | The names of the user's files, in tab order (e.g. `App.tsx`, `App.css`). The Contract describes the first one, whose starter text contains it, ignoring whitespace. The starter folder and the reference folder hold exactly these names. Which names are allowed is in `src/runner/fileRules.ts`. |
+| **entryFile** | `react-ts` only: the file on the list that the Preview renders, or none. |
+| **tailwind** | `react-ts` only: whether Tailwind styles the problem. |
 | **pool** | `orbit` · `ascension`. A problem belongs to one pool, never both. |
 | **blockKind** | `dsa` · `data-model` · `practical`: one DSA pattern, one data-model shape or one practical skill. The field the pools and the content skill use; `type` and `format` stay for this bank's filters. What each kind carries is in the table below. |
 | **families** | The families the problem belongs to, as a list of one or more. The same family can appear in both pools, as different problems. |
@@ -80,7 +83,9 @@ No data-model block is built until `typecheck` exists (feature 2).
 
 A data model's shape, state and invariant are not manifest fields: they are shape items, checked against an answer key (feature 8, `shape-items`).
 
-**Reserved fields** filled when a problem is implemented: `starter_files[]`, `readonly_files[]`, `tests[]` (each tagged `core | level:N | stretch`, visible or hidden), `reference_solution`, `version`, `tests_hash` (so changed tests don't silently invalidate old attempts), `status` (`draft → calibrated` after one real attempt), `strict_mode`, `briefing_faq` (briefing feature, v4 in `product.md`: pre-written Arbiter answers).
+**Reserved fields** filled when a problem is implemented: `readonly_files[]` (feature 3), `tests[]` (each tagged `core | level:N | stretch`, visible or hidden), `reference_solution`, `version`, `tests_hash` (so changed tests don't silently invalidate old attempts), `status` (`draft → calibrated` after one real attempt), `strict_mode`, `briefing_faq` (briefing feature, v4 in `product.md`: pre-written Arbiter answers).
+
+Starter files are no longer reserved: **files** lists them, and their text is in the problem's starter folder (`DECISIONS.md` D16).
 
 Cover stories are **fresh on purpose**: the canonical name is in the title so you know the family, the domain is new so Ascension tests recognising the shape rather than recalling a solution.
 

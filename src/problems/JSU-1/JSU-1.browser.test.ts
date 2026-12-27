@@ -3,9 +3,9 @@ import { createRunner, type RunEvent } from '../../runner/runner'
 import { pollRun, trackRuns } from '../../runner/testHelpers'
 import { toRunProblem } from '../problem'
 import { jsu1 } from './problem'
-import referenceSolution from './solution.ts?raw'
+import referenceSolution from './reference/solution.ts?raw'
 import { TEST_NAMES } from './testNames'
-import keepsFirstArguments from './wrongSolutions/keepsFirstArguments.ts?raw'
+import keepsFirstArguments from './wrongSolutions/keepsFirstArguments/solution.ts?raw'
 import { wrongSolutions } from './wrongSolutions'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
@@ -30,7 +30,7 @@ describe("JSU-1's hidden tests, through the runner", () => {
   })
 
   it('all fail for the starter, which compiles and loads', async () => {
-    const events = await runToTestsDone(jsu1.starter, problem)
+    const events = await runToTestsDone(jsu1.starter['solution.ts'], problem)
 
     expect(events).toEqual([
       { type: 'started' },
@@ -43,8 +43,8 @@ describe("JSU-1's hidden tests, through the runner", () => {
 
   it.each(wrongSolutions)(
     'fail exactly where the wrong solution says: $name',
-    async ({ source, fails }) => {
-      const events = await runToTestsDone(source, problem)
+    async ({ files, fails }) => {
+      const events = await runToTestsDone(files['solution.ts'], problem)
 
       const namesWith = (result: 'passed' | 'failed') =>
         events.flatMap((event) =>

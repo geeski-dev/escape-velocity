@@ -31,17 +31,17 @@ const idleRunner: Runner = {
 // MADE UP FOR TESTS (madeUpManifests.ts): the Ascension pool is empty today.
 const madeUpOrbit: Problem = {
   manifest: MADE_UP_ORBIT,
-  starter: '// made-up Orbit starter\n',
+  starter: { 'solution.ts': '// made-up Orbit starter\n' },
   hiddenTestSource: '',
 }
 const vega: Problem = {
   manifest: madeUpAscension('MADE-UP-A', 'Vega'),
-  starter: '// made-up Vega starter\n',
+  starter: { 'solution.ts': '// made-up Vega starter\n' },
   hiddenTestSource: '',
 }
 const titan: Problem = {
   manifest: madeUpAscension('MADE-UP-B', 'Titan'),
-  starter: '// made-up Titan starter\n',
+  starter: { 'solution.ts': '// made-up Titan starter\n' },
   hiddenTestSource: '',
 }
 const WITH_MADE_UP = [jsu1, vega, madeUpOrbit, titan]
@@ -148,14 +148,14 @@ describe('a problem\'s own URL', () => {
     mountApp('/orbit/JSU-1')
 
     expect(heading('Debounce with cancel and flush').element()).toBeVisible()
-    await editorText().toBe(jsu1.starter)
+    await editorText().toBe(jsu1.starter['solution.ts'])
   })
 
   it('opens an Ascension problem by its codename, with no title or ID on the screen', async () => {
     mountApp('/ascension/vega')
 
     expect(heading('Vega').element()).toBeVisible()
-    await editorText().toBe(vega.starter)
+    await editorText().toBe(vega.starter['solution.ts'])
     expect(screenText()).not.toContain('Made-up Ascension problem')
     expect(screenText()).not.toContain('MADE-UP-A')
   })
@@ -199,7 +199,7 @@ describe('moving from one problem to another', () => {
 
     // Straight from pad to pad, as Back and Forward can go.
     goTo('/orbit/MADE-UP-ORBIT')
-    await editorText().toBe(madeUpOrbit.starter)
+    await editorText().toBe(madeUpOrbit.starter['solution.ts'])
     monaco.editor.getEditors()[0].setValue('// my made-up draft')
     goTo('/orbit/JSU-1')
 
