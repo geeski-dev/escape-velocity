@@ -9,4 +9,5 @@ export const oneTestProblem: RunProblem = {
   hiddenTestSource,
   requires: ['clock'],
   allowedImports: [],
+  stack: 'ts',
 }

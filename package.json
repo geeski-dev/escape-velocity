@@ -16,13 +16,17 @@
     "@jridgewell/trace-mapping": "0.3.31",
     "@monaco-editor/react": "4.7.0",
     "@sinonjs/fake-timers": "15.5.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "acorn": "8.19.2",
     "chai": "6.3.0",
     "esbuild-wasm": "0.28.2",
     "monaco-editor": "0.58.0",
     "node-inspect-extracted": "3.3.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-resizable-panels": "4.28.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

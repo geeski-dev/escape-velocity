@@ -19,3 +19,8 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler (CSS); Sandboxes 
 - [ ] Importing a `.css` file that doesn't exist gives "There is no file named X."
 - [ ] A CSS file's editor tab is highlighted as CSS.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
+
+**Notes:**
+
+- In an ordinary Run the two sandboxes are never alive together, so a test that compares their styles compares two sets of events, not two iframes.
+- Until this ticket's policy change, a `style` attribute in markup is ignored in the sandbox (found in ticket 24).

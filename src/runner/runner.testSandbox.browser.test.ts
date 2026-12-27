@@ -1,0 +1,190 @@
+/** Where the test sandbox is drawn, who can reach it, and what a form in it does. */
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import announcerPath from './fixtures/announcesItself.svg?no-inline'
+import { drawnProblem } from './fixtures/drawnProblem/problem'
+import { createRunner, type RunEvent, type RunProblem } from './runner'
+import { LOADED, log, NO_TESTS, pollRun, sandboxes, trackRuns } from './testHelpers'
+
+const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
+
+/** What each hidden test reported: its name, then "passed" or why it failed. */
+const results = (events: RunEvent[]) =>
+  events
+    .filter((event) => event.type === 'test')
+    .map((event) => [event.name, event.result === 'passed' ? 'passed' : event.message])
+
+/** Puts a focused text box on the page, as the editor is when a Run starts. */
+function focusedTextBox() {
+  const textBox = document.createElement('input')
+  document.body.append(textBox)
+  textBox.focus()
+  return textBox
+}
+
+/** Collects what `announcesItself.svg` says, for as long as the test lasts. */
+function hearAnnouncer() {
+  const heard: unknown[] = []
+  const onMessage = ({ data }: MessageEvent) => {
+    if (data === 'the form was sent') heard.push(data)
+  }
+  window.addEventListener('message', onMessage)
+  onTestFinished(() => window.removeEventListener('message', onMessage))
+  return heard
+}
+
+afterEach(() => {
+  discardRuns()
+  document.body.innerHTML = ''
+})
+
+describe('the test sandbox', () => {
+  // The hidden tests hold the sizes and the entries they expect, so passing at every window
+  // size is what shows that the window's size changes none of them.
+  it.each([
+    [1280, 800],
+    [1182, 800],
+    [900, 600],
+  ])('has real focus, layout, frames and observers in a %i by %i window', async (width, height) => {
+    await page.viewport(width, height)
+
+    const events = await runToTestsDone('', drawnProblem)
+
+    expect(results(events)).toEqual([
+      ['focus() focuses an element, and its focus event is trusted', 'passed'],
+      ['an element that fills the window is 1280 by 800', 'passed'],
+      ['animation frames fire', 'passed'],
+      ['an observer with a root reports an element scrolled into it', 'passed'],
+      ['an observer with no root reports an element scrolled into the window', 'passed'],
+    ])
+  })
+
+  it('may take focus for a `react-ts` problem only', async () => {
+    const reactRun = start('', { ...NO_TESTS, stack: 'react-ts' })
+    await pollRun(() => reactRun.events).toContainEqual(LOADED)
+    expect(sandboxes()[0].getAttribute('allow')).toBe('focus-without-user-activation')
+
+    const tsRun = start('', { ...NO_TESTS, stack: 'ts' })
+    await pollRun(() => tsRun.events).toContainEqual(LOADED)
+    expect(sandboxes()[0].hasAttribute('allow')).toBe(false)
+  })
+
+  it("leaves focus where it was when a `ts` problem's code asks for it", async () => {
+    const textBox = focusedTextBox()
+
+    await runToTestsDone(`
+      const input = document.createElement('input')
+      document.body.append(input)
+      input.focus()
+    `)
+
+    expect(document.activeElement).toBe(textBox)
+  })
+
+  it("is not a stop for the user's Tab key", async () => {
+    focusedTextBox()
+    const { events } = start(`document.body.append(document.createElement('input'))`)
+    await pollRun(() => events).toContainEqual(LOADED)
+
+    await userEvent.keyboard('{Tab}')
+
+    expect(document.activeElement).not.toBe(sandboxes()[0])
+  })
+})
+
+describe('a form in the test sandbox', () => {
+  /** Shows a form with one text box, already focused, and a button. */
+  const SHOW_FORM = `
+    import { expect, test } from 'pad:test'
+
+    function showForm(attributes = '') {
+      document.body.innerHTML = '<form ' + attributes + '><input name="q"><button>Send</button></form>'
+      const form = document.querySelector('form')!
+      form.querySelector('input')!.focus()
+      return { form, button: form.querySelector('button')! }
+    }
+  `
+
+  const formProblem = (tests: string): RunProblem => ({
+    hiddenTestSource: SHOW_FORM + tests,
+    requires: [],
+    allowedImports: [],
+    stack: 'react-ts',
+  })
+
+  it("runs the form's submit handler on a click", async () => {
+    const events = await runToTestsDone(
+      '',
+      formProblem(`
+        test('submits', () => {
+          const { form, button } = showForm()
+          let submits = 0
+          form.addEventListener('submit', (event) => {
+            event.preventDefault()
+            submits += 1
+          })
+          button.click()
+          expect(submits).to.equal(1)
+        })
+      `),
+    )
+
+    expect(results(events)).toEqual([['submits', 'passed']])
+  })
+
+  it("runs the form's submit handler on Enter", async () => {
+    // A real key: a script's own keydown submits nothing. It lands in the sandbox because the
+    // form's text box has focus there.
+    const { events, ended } = start(
+      '',
+      formProblem(`
+        test('submits', async () => {
+          const { form } = showForm()
+          const submitted = new Promise<void>((resolve) => {
+            form.addEventListener('submit', (event) => {
+              event.preventDefault()
+              resolve()
+            })
+          })
+          console.log('waiting for Enter')
+          await submitted
+        })
+      `),
+    )
+    await pollRun(() => events).toContainEqual(log('waiting for Enter', 'submits'))
+
+    await userEvent.keyboard('{Enter}')
+    await ended
+
+    expect(results(events)).toEqual([['submits', 'passed']])
+  })
+
+  it('sends nothing when nobody cancels the submit, and stays the same document', async () => {
+    const announcer = new URL(announcerPath, location.href).href
+    const attributes = `action="${announcer}"`
+    const heard = hearAnnouncer()
+    // A form with the same address is sent from a sandbox with no policy, so silence below is
+    // a refusal and not a broken fixture.
+    const unguarded = document.createElement('iframe')
+    unguarded.setAttribute('sandbox', 'allow-scripts allow-forms')
+    unguarded.srcdoc = `<form ${attributes}></form><script>document.forms[0].submit()</script>`
+    document.body.append(unguarded)
+    await pollRun(() => heard).toEqual(['the form was sent'])
+    unguarded.remove()
+    heard.length = 0
+
+    const { events } = start(
+      '',
+      formProblem(`
+        test('submits', () => {
+          const { button } = showForm(${JSON.stringify(attributes)})
+          button.click()
+          setTimeout(() => console.log('still the same document'), 500)
+        })
+      `),
+    )
+
+    await pollRun(() => events).toContainEqual(log('still the same document'))
+    expect(heard).toEqual([])
+  })
+})

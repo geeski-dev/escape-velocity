@@ -344,13 +344,13 @@ describe('a file that throws while loading', () => {
 })
 
 describe('the sandbox', () => {
-  it('is one invisible iframe that allows scripts and nothing else', async () => {
+  it('is one invisible iframe that allows scripts and forms and nothing else', async () => {
     const { events } = start(`console.log('running')`)
     await pollRun(() => events).toContainEqual(LOADED)
 
     expect(sandboxes()).toHaveLength(1)
-    expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts')
-    expect(sandboxes()[0].checkVisibility()).toBe(false)
+    expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts allow-forms')
+    expect(sandboxes()[0].checkVisibility({ opacityProperty: true })).toBe(false)
   })
 
   it('is fresh for every Run', async () => {
@@ -414,9 +414,9 @@ describe('the network policy', () => {
       'meta[http-equiv="Content-Security-Policy"], script',
     )
 
-    // The policy as the spec gives it ("Sandbox").
+    // The policy as the spec gives it ("Sandbox"), with D23's addition for forms.
     expect(policy.getAttribute('content')).toBe(
-      "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'",
+      "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; form-action 'none'",
     )
     expect(runtime.tagName).toBe('SCRIPT')
   })

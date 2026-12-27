@@ -290,6 +290,24 @@ describe('a Run', () => {
     await pollRun(consoleLines).toEqual(['second Run'])
   })
 
+  it('lets clicks through to the pad while its test sandbox is drawn over the window', async () => {
+    await padWithCode(`console.log('to be cleared')\n${referenceSolution}`)
+    await userEvent.click(runButton())
+    await expect.element(status()).toHaveTextContent(LIVE_STATUS)
+    const { width, height } = sandboxes()[0].getBoundingClientRect()
+    expect([width, height]).toEqual([window.innerWidth, window.innerHeight])
+
+    // Real clicks: the browser gives each to whatever is on top at that point.
+    await userEvent.click(editorPanel())
+    await expect.element(editorInput()).toHaveFocus()
+    await userEvent.click(page.getByRole('button', { name: 'Clear' }))
+    expect(consoleLines()).toEqual([])
+
+    // The driver waits for whatever is in a click's way to go. The sandbox still being here is
+    // what shows that the clicks went through it.
+    expect(sandboxes()).toHaveLength(1)
+  })
+
   it('removes its sandbox when the pad goes away', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')

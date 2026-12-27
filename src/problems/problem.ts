@@ -1,5 +1,5 @@
 /** What a problem is made of. Each one is a folder in this area (DECISIONS.md D2). */
-import type { Capability, RunProblem } from '../runner/runner'
+import type { Capability, RunProblem, Stack } from '../runner/runner'
 import type { Codename } from './codenames'
 
 /** The fields every manifest has, whichever pool it is in. */
@@ -17,7 +17,7 @@ interface ManifestFields {
    * carries is in the block-kind table, `docs/question-bank.md` §0.1.
    */
   format: 'ui' | 'js' | 'dsa' | 'modeling' | 'dom' | 'extend' | 'tests' | 'backend' | 'perf'
-  stack: 'react-ts' | 'ts' | 'vanilla'
+  stack: Stack
   difficulty: 1 | 2 | 3 | 4 | 5
   /** Interview pace for an experienced candidate, in minutes. */
   target: number
@@ -90,6 +90,6 @@ export interface Problem {
 
 /** The part of a problem that a Run needs. */
 export function toRunProblem({ manifest, hiddenTestSource }: Problem): RunProblem {
-  const { requires, allowedImports } = manifest
-  return { hiddenTestSource, requires, allowedImports }
+  const { requires, allowedImports, stack } = manifest
+  return { hiddenTestSource, requires, allowedImports, stack }
 }

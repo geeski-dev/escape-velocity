@@ -46,6 +46,9 @@ export interface RunError {
 /** A helper the runner supplies to hidden tests, named by its code. */
 export type Capability = 'clock'
 
+/** What a problem is written in. */
+export type Stack = 'react-ts' | 'ts' | 'vanilla'
+
 /** How one hidden test ended. */
 export type TestOutcome =
   | { result: 'passed' }
@@ -124,6 +127,8 @@ export interface RunProblem {
   requires: Capability[]
   /** The packages the problem lets the user's code and the hidden test import. */
   allowedImports: string[]
+  /** What the problem is written in. Only a `react-ts` problem's test sandbox may take focus. */
+  stack: Stack
 }
 
 export interface RunInput extends RunProblem {
@@ -177,6 +182,7 @@ export function createRunner({
         hiddenTestSource,
         requires,
         allowedImports,
+        stack: problemStack,
         cutoffMs = CUTOFF_MS,
         startLimitMs = START_LIMIT_MS,
       },
@@ -209,7 +215,8 @@ export function createRunner({
             removeSandboxAndTimers()
             listener({ type: 'did not start' })
           }, startLimitMs)
-          const removeSandbox = startSandbox(sandboxDocument, { script, requires }, sourceMap, (event) => {
+          const request = { script, requires }
+          const removeSandbox = startSandbox(sandboxDocument, problemStack, request, sourceMap, (event) => {
             if (event.type === 'started') {
               // Only the first counts. A later one can only be from user code, which can reach
               // its Run's port while it loads (O11), and it must not restart the cutoff.
@@ -255,6 +262,38 @@ function compilerFailure(error: unknown): Compiled {
 
 const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
 
+/** The size the test sandbox is drawn at, whatever the size of the browser window. */
+const TEST_SANDBOX_WIDTH = 1280
+const TEST_SANDBOX_HEIGHT = 800
+
+/**
+ * Hides the test sandbox from the user but draws it, so that layout, animation frames
+ * and `IntersectionObserver` are real in it (DECISIONS.md D14), and focus too for a
+ * `react-ts` problem. It is in view, because Chromium stops the frames of a sandbox that
+ * is off-screen. It is scaled to fit the window, because an observer with no root sees
+ * only what the window shows. The scale changes nothing inside it.
+ */
+function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
+  // Without this a script's `focus()` does nothing in it. No other stack has a use for focus.
+  if (problemStack === 'react-ts') iframe.setAttribute('allow', 'focus-without-user-activation')
+  // Out of reach of the Tab key and of screen readers. A click goes through it, below.
+  iframe.tabIndex = -1
+  iframe.setAttribute('aria-hidden', 'true')
+  Object.assign(iframe.style, {
+    position: 'fixed',
+    top: '0',
+    left: '0',
+    zIndex: '-1',
+    width: `${TEST_SANDBOX_WIDTH}px`,
+    height: `${TEST_SANDBOX_HEIGHT}px`,
+    border: '0',
+    opacity: '0',
+    pointerEvents: 'none',
+    transformOrigin: '0 0',
+    transform: `scale(min(1, 100vw / ${TEST_SANDBOX_WIDTH}px, 100vh / ${TEST_SANDBOX_HEIGHT}px))`,
+  })
+}
+
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
  * each error's stack turned into frames by the script's source map. Returns the
@@ -262,6 +301,7 @@ const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
  */
 function startSandbox(
   sandboxDocument: string,
+  problemStack: Stack,
   run: Omit<RunRequest, 'runId'>,
   sourceMap: string,
   listener: RunListener,
@@ -269,10 +309,11 @@ function startSandbox(
   const runId = crypto.randomUUID()
   const framesOf = stackFrames(sourceMap)
   const iframe = document.createElement('iframe')
-  // Scripts only. Without `allow-same-origin` the sandbox gets an opaque origin,
-  // so it can't reach the page's document or storage.
-  iframe.setAttribute('sandbox', 'allow-scripts')
-  iframe.style.display = 'none'
+  // Scripts, and forms so that a `submit` event fires (DECISIONS.md D23); the document's
+  // policy keeps a form from being sent. Without `allow-same-origin` the sandbox gets an
+  // opaque origin, so it can't reach the page's document or storage.
+  iframe.setAttribute('sandbox', 'allow-scripts allow-forms')
+  placeTestSandbox(iframe, problemStack)
   iframe.srcdoc = sandboxDocument
 
   // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
@@ -300,6 +341,10 @@ function startSandbox(
   )
 
   document.body.append(iframe)
+  // Asking for its box makes the page lay it out now. Left to the page's next frame, that
+  // could come after the script had started, in a window still 0 by 0, where `focus()` does
+  // nothing (ticket 24).
+  iframe.getBoundingClientRect()
 
   return () => {
     // Without a handler, a message already on its way is dropped when it arrives.

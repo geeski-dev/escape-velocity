@@ -10,4 +10,5 @@ export const awaitingProblem: RunProblem = {
   hiddenTestSource,
   requires: [],
   allowedImports: [],
+  stack: 'ts',
 }
