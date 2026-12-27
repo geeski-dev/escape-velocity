@@ -40,3 +40,15 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Problem data; D16; Config 
 
   Skipped: two small helpers that both trim paths, and `fileRules.ts` holding two of the compiler's names.
 - **Four scripts in `docs/private/`** (git-ignored) read JSU-1's reference solution by path and now use the new one. They were not run.
+- **Review of PR 29: verdicts (the human, Dec 27 2026).** Fixed:
+  - The spec's "Problem data" list and D16 record the one-line re-export, marked temporary. Ticket 30 has the decision as a checkbox.
+  - A wrong solution's file with the same text as the reference solution's breaks a rule, so "only the files it changes" is checked.
+  - Ticket 28 builds the step that lays a wrong solution over the reference solution, as a checkbox there. It also has a note that its made-up folders will change the check that the folders on disk are exactly `PROBLEMS`.
+  - A Node test (`src/problems/problemFolders.test.ts`) fails if any file but a test imports `problemFolders.ts`, which loads every reference solution. A test, not a lint rule, so no config changed. It reads import paths, so it would not see a glob that matches the file.
+  - The record of name to text is `FileTexts`, and a wrong solution's own files are its `changed`. `files` is always the manifest's list of names.
+  - A name with nothing, or only spaces, before its first dot is refused (`..ts`, ` .ts`).
+  - The spec's story 26, its "File rules" test list and ticket 48 name every refusal the code makes. The spec's "Problem data" list names `wrongSolutions/index.ts` and `testNames.ts`.
+  - `GLOSSARY.md`: "starter files" are the files in the starter folder, and still not a name for the files list.
+
+  Skipped: the React package list typed out in the rules and in their test, the three spellings of "the first file's starter text", and the PR body's nits.
+- **Suite time after the review's fixes:** 23.24 s (23.23, 23.24, 23.36; 606 tests), 0.94 s over this ticket's "before". A single run of the PR's head the same day, before the fixes, took 23.29 s (597 tests), so most of the gap to 22.60 s is probably the machine and not the nine new tests. That is a guess.

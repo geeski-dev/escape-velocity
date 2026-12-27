@@ -33,10 +33,15 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 - [ ] The problem data test gains two rules: a problem with a hidden type test requires `typecheck`, and `typeTest` names are unique.
 - [ ] The checker core has Node tests on the real TypeScript, and the wordings and counts are in the run view's Node tests.
 - [ ] D18 is committed once the human approves it.
+
+*A decision left by ticket 26*
+
+- [ ] **Decide (the human):** whether hidden tests and wrong solutions are type-checked through the type checker's core, with the reference files resolved virtually and a wrong solution's files laid over them (ticket 28's step). If so, the one-line re-exports beside hidden tests go, JSU-1's `solution.ts` first, and the spec's "Problem data" list and D16 lose their temporary line. If not, the re-export stays, both lose the word "temporary", and this ticket says how a wrong solution that imports a file it doesn't change is type-checked.
+
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**
 
 - Ticket 31 covers a check that runs too long, one that breaks, and a hidden type test that doesn't load. Until then those cases may leave the rows on "checking…".
 - React's types arrive in ticket 35.
-- **To decide in this ticket (the human, Dec 26 2026):** once the type checker's core exists, decide whether hidden tests and wrong solutions are type-checked through it, with the reference files resolved virtually and a wrong solution's files laid over them. The re-export files beside hidden tests could then go, and would never be part of the format the content skill writes. Until then (ticket 26), a one-line re-export makes a hidden test type-check. That is fine for JSU-1, but it costs one extra file per imported file in every problem, and it doesn't cover a wrong solution that imports a file it doesn't change.
+- **Why the decision above is here (the human, Dec 26 2026; made a checkbox Dec 27 2026):** since ticket 26, a one-line re-export makes a hidden test type-check. That is fine for JSU-1, but it costs one extra file per imported file in every problem, and it doesn't cover a wrong solution that imports a file it doesn't change. If the core takes over, the re-exports need never be part of the format the content skill writes.

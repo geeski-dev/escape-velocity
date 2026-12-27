@@ -68,7 +68,7 @@ change a result.
 23. As the user, I want to add a file of my own, so that I can pull a hook or a component into its own file as I would in an interview.
 24. As the user, I want to delete a file I added, after one confirmation, so that I can undo a split I don't want.
 25. As the user, I want starter files to be impossible to rename or delete, so that I can't break the problem's contract by accident.
-26. As the user, I want a new file's name refused when it clashes with another file (ignoring case), uses a reserved name, has a folder in it, or isn't `.ts`, `.tsx` or `.css`, so that every name the pad accepts works. The same goes for a script whose name differs only by `.ts` or `.tsx`, and for a `.d.ts` name.
+26. As the user, I want a new file's name refused when it clashes with another file (ignoring case), uses a reserved name, has a folder in it, or isn't `.ts`, `.tsx` or `.css`, so that every name the pad accepts works. The same goes for a script whose name, without its `.ts` or `.tsx`, is another script's name or another file's whole name (`App.css.ts` beside `App.css`), for any name TypeScript reads as a declaration file (`App.d.ts`, `App.d.css.ts`), and for a name with nothing, or only spaces, before its first dot.
 27. As the user, I want my files' drafts kept separately, so that a reload restores every file as I left it.
 28. As the user, I want the JSU-1 draft I saved before this feature to still open, so that no work is lost to the new format.
 29. As the user, I want Reset to put every starter file back and delete my added files, after one confirmation that names the files it will delete, so that I can start over cleanly.
@@ -194,9 +194,12 @@ A problem stays a folder of real files with a typed manifest (D2). Inside the fo
 
 - **Starter files** in a starter folder, under their real names (`App.tsx`, `App.css`, `main.tsx`; `solution.ts` for JSU-1).
 - **The reference solution** in a reference folder, under the same names.
-- **Wrong solutions**, one folder each, holding only the files that wrong solution changes; every other file comes from the reference solution.
+- **Wrong solutions**, one folder each, holding only the files that wrong solution changes; every other file comes from the reference solution. Ticket 28 builds the step that lays one over the other.
+- **The wrong solutions' list**, `wrongSolutions/index.ts`: each wrong solution's name, the files it changes and the hidden tests it fails. Only tests import it.
 - **The hidden test**, `.ts` for a `ts` problem and `.tsx` for a `react-ts` problem.
+- **The hidden tests' names**, `testNames.ts`, in order.
 - **The hidden type test**, when the problem has one.
+- **Temporary: a one-line re-export** beside the hidden test for each user file it imports (`solution.ts` for JSU-1). The hidden test imports `./solution`, which `tsc` looks for beside it, and the reference solution is a folder down. It is not a user file and not on the files list. Ticket 30 decides whether the type checker's core replaces it; until then a problem needs one.
 
 The manifest gains:
 
@@ -211,6 +214,8 @@ Rules, checked by a Node test over every problem, real and made-up:
   contract string, ignoring whitespace. For JSU-1 that is `solution.ts`; for a `react-ts` problem, the
   main component's file, which is also the file the preview falls back to with no entry file.
 - Each wrong solution's files are on the list.
+- No file of a wrong solution has the same text as the reference solution's file of that name.
+- `wrongSolutions/index.ts` lists every wrong solution's folder, so a test runs each.
 - The entry file, if any, is on the list.
 - Every name passes the file rules.
 - A `ts` problem has no entry file, no Tailwind and no React package in its allowed imports. A React package is
@@ -662,7 +667,8 @@ alongside the tests, or a file that can't load.
 - Each file has its own Monaco model and undo history, and its language follows its extension.
 - **Adding files** (last ticket): Files has a New file control.
   - Names follow the file rules: flat, `.ts`, `.tsx` or `.css`, unique against every other file ignoring
-    case. Reserved names are refused: the hidden test's internal names and `pad:test`.
+    case. Reserved names are refused: the hidden test's internal names and `pad:test`. So is a name with
+    nothing, or only spaces, before its first dot (`..ts`, ` .ts`).
   - A `.ts` or `.tsx` name is also refused when another script file has the same name without its extension,
     ignoring case (`App.ts` beside `App.tsx`), because `./App` would match both and TypeScript picks `App.ts`.
     The same goes for a script whose name without its extension is another file's whole name (`App.css.ts`
@@ -758,11 +764,11 @@ one copy.
 - **Revisit when:** later use shows slow starts, or a problem needs the preview and tests to share state.
 
 **D16 — A problem has several files, and drafts are kept per file**
-- **Decision:** a problem folder holds starter and reference folders under real file names, wrong solutions holding only the files they change, and a hidden test that imports user files by `./Name`. The manifest lists the files and names the entry file. Drafts move to one key per file, with the old single-file key migrated once. Extends D2.
+- **Decision:** a problem folder holds starter and reference folders under real file names, wrong solutions holding only the files they change, and a hidden test that imports user files by `./Name`. The manifest lists the files and names the entry file. Drafts move to one key per file, with the old single-file key migrated once. Temporary: a one-line re-export beside the hidden test, one for each user file it imports, lets the hidden test type-check until ticket 30 (`.scratch/pad-react-preview/issues/30-type-rows.md`) decides whether the type checker's core replaces it. Extends D2.
 - **Why:** React problems are written as several files, and the content skill needs the format final before it writes one. Read-only files wait for feature 3.
 - **Cost:** a draft-key migration now and probably another in feature 5; every problem's files list must match its folders, checked by a test.
 - **Rejected alternative:** one file per problem until feature 3 (React problems would be written twice); one draft key per problem holding every file.
-- **Revisit when:** feature 3 adds read-only files, or feature 5 needs a fresh draft per re-solve.
+- **Revisit when:** feature 3 adds read-only files, feature 5 needs a fresh draft per re-solve, or ticket 30 decides how hidden tests and wrong solutions are type-checked.
 
 **D17 — The sandbox policy allows inline styles**
 - **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays, and so does D23's `form-action 'none'`: no network, and `url()` loads in CSS stay blocked. Narrows D9.
@@ -1048,8 +1054,10 @@ point.
   - a genuinely stuck preview is still found after a late tick.
 - **File rules:**
   - accepted and refused names (extension, folder, case-insensitive clash, reserved names);
+  - `..ts` and ` .ts` are refused: nothing, or only spaces, before the first dot;
   - `App.ts` beside `App.tsx`, the reverse, and `app.ts` are refused, and `App.css` beside `App.tsx` is not;
-  - `Name.d.ts` and `App.d.ts` are refused;
+  - `App.css.ts` beside `App.css`, and the reverse, are refused;
+  - `Name.d.ts`, `App.d.ts` and `App.d.css.ts` are refused;
   - what a relative import may name, with and without an extension.
 - **Draft migration:**
   - an old key with no new keys moves;

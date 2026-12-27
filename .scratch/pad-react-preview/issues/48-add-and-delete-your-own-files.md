@@ -11,7 +11,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files
 **Acceptance criteria:**
 
 - [ ] The Files tab has a New file control. A valid name opens as an editor tab and appears in Files.
-- [ ] A name is refused, with a message that says why, when the file rules refuse it: a folder in it, another extension, `.d.ts`, a reserved name, a clash with another file ignoring case, or a script name that differs only by `.ts` or `.tsx`.
+- [ ] A name is refused, with a message that says why, when the file rules refuse it: a folder in it, another extension, nothing or only spaces before its first dot (`..ts`), a declaration file's name (`App.d.ts`, `App.d.css.ts`), a reserved name, a clash with another file ignoring case, or a script whose name without `.ts` or `.tsx` is another script's name or another file's whole name (`App.ts` beside `App.tsx`, `App.css.ts` beside `App.css`).
 - [ ] An added file has a delete button with one confirmation. Deleting removes its tab, its draft and its place in the saved list. Starter files have no delete, and no file can be renamed.
 - [ ] Added files' names are saved under `escape-velocity:files:<problem ID>`. They and their drafts survive a reload.
 - [ ] Reset's confirmation names the added files, for example "This also deletes App.hooks.ts and Card.tsx. Deleted files can't be brought back." After it they are gone. With no added files, it reads as before.
