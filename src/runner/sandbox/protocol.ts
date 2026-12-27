@@ -18,17 +18,15 @@ export interface RunRequest {
  */
 export const TEST_API_PARAMETER = '__padTestApi'
 
-/** The user's file, under the name every message shows for it. */
-export const USER_FILE = 'solution.ts'
-
-/** The esbuild namespace the compiled script's files live in. */
+/**
+ * The esbuild namespace the compiled script's files live in. esbuild names a file in
+ * it `namespace:path`, which is the name a user's file has among the sources of the
+ * compiled script's source map.
+ */
 export const BUILD_NAMESPACE = 'pad'
 
-/**
- * The name the user's file has among the compiled script's source map's sources.
- * esbuild names a file in a namespace `namespace:path`.
- */
-export const USER_FILE_SOURCE = `${BUILD_NAMESPACE}:${USER_FILE}`
+/** The name esbuild gives a file of the build: `pad:solution.ts`. */
+export const buildName = (file: string) => `${BUILD_NAMESPACE}:${file}`
 
 /**
  * The name the sandbox gives the compiled script, with a `sourceURL` comment.

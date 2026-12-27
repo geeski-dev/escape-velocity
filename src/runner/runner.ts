@@ -10,21 +10,29 @@ export type PrepareResult = { status: 'ready' } | { status: 'failed'; error: str
 
 export type ConsoleLevel = 'log' | 'info' | 'warn' | 'error' | 'debug'
 
+/**
+ * Files by name: each one's name, and its text. A manifest's `files` is the names alone.
+ */
+export type FileTexts = Record<string, string>
+
 /** One reason the user's code did not compile. */
 export interface CompileError {
-  /** The file as the user knows it: `solution.ts`. Null when the compiler itself failed. */
+  /**
+   * The file as the user knows it: `solution.ts`. Null when the error is in no one file, or
+   * the compiler itself failed.
+   */
   file: string | null
   /** Both counted from 1, as an editor shows them. Null when the error has no place in the file. */
   position: { line: number; column: number } | null
   text: string
   /**
-   * Whether the error is that the user's file lacks an export the hidden test imports.
+   * Whether the error is that `file` lacks an export the hidden test imports from it.
    * The pad goes by this, never by the text.
    */
   missingExport: boolean
 }
 
-/** A place in the user's file. */
+/** A place in one of the user's files. */
 export interface Frame {
   file: string
   line: number
@@ -37,7 +45,7 @@ export interface RunError {
   name: string
   message: string
   /**
-   * The frames of its stack that are in the user's file, in stack order. Empty when
+   * The frames of its stack that are in the user's files, in stack order. Empty when
    * none are, when it was not an error object, and for a failed assertion.
    */
   frames: Frame[]
@@ -121,7 +129,7 @@ export const START_LIMIT_MS = 10_000
 
 /** What a Run needs from a problem. */
 export interface RunProblem {
-  /** The source of the problem's hidden test, which imports the user's code as `./solution`. */
+  /** The source of the problem's hidden test, which imports the user's files as `./Name`. */
   hiddenTestSource: string
   /** The capabilities the hidden test needs. */
   requires: Capability[]
@@ -132,8 +140,11 @@ export interface RunProblem {
 }
 
 export interface RunInput extends RunProblem {
-  /** The user's code, compiled as `solution.ts`. */
-  code: string
+  /**
+   * The user's files: every file of the problem, in the order of its files list.
+   * Missing-export errors come in that order.
+   */
+  files: FileTexts
   /**
    * Defaults to `CUTOFF_MS`. Tests pass a shorter one. Null for a Debug Run, which has no
    * cutoff: its sandbox lives until the Run is discarded, and it never emits "stopped".
@@ -178,7 +189,7 @@ export function createRunner({
 
     run(
       {
-        code,
+        files,
         hiddenTestSource,
         requires,
         allowedImports,
@@ -198,7 +209,7 @@ export function createRunner({
       discardCurrentRun = discard
 
       void startCompiler(wasmURL)
-        .then(() => compile({ code, hiddenTestSource, allowedImports }))
+        .then(() => compile({ files, hiddenTestSource, allowedImports }))
         // Before the step that calls the listener, so only the compiler's failures are caught.
         .catch(compilerFailure)
         .then((compiled) => {
@@ -216,7 +227,8 @@ export function createRunner({
             listener({ type: 'did not start' })
           }, startLimitMs)
           const request = { script, requires }
-          const removeSandbox = startSandbox(sandboxDocument, problemStack, request, sourceMap, (event) => {
+          const framesOf = stackFrames(sourceMap, Object.keys(files))
+          const removeSandbox = startSandbox(sandboxDocument, problemStack, request, framesOf, (event) => {
             if (event.type === 'started') {
               // Only the first counts. A later one can only be from user code, which can reach
               // its Run's port while it loads (O11), and it must not restart the cutoff.
@@ -296,18 +308,17 @@ function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
 
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
- * each error's stack turned into frames by the script's source map. Returns the
- * function that removes the sandbox and silences it.
+ * each error's stack turned into frames by `framesOf`. Returns the function that
+ * removes the sandbox and silences it.
  */
 function startSandbox(
   sandboxDocument: string,
   problemStack: Stack,
   run: Omit<RunRequest, 'runId'>,
-  sourceMap: string,
+  framesOf: (stack: string | null) => Frame[],
   listener: RunListener,
 ): () => void {
   const runId = crypto.randomUUID()
-  const framesOf = stackFrames(sourceMap)
   const iframe = document.createElement('iframe')
   // Scripts, and forms so that a `submit` event fires (DECISIONS.md D23); the document's
   // policy keeps a form from being sent. Without `allow-same-origin` the sandbox gets an
@@ -354,7 +365,7 @@ function startSandbox(
   }
 }
 
-/** The event with its error's stack, if it has one, replaced by the frames in the user's file. */
+/** The event with its error's stack, if it has one, replaced by the frames in the user's files. */
 function withFrames(event: SandboxEvent, framesOf: (stack: string | null) => Frame[]): RunEvent {
   const mapped = ({ stack, ...error }: SandboxError): RunError => ({
     ...error,

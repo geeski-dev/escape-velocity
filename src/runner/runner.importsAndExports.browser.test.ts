@@ -1,26 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import { createRunner, type CompileError, type RunProblem } from './runner'
-import { NO_TESTS, pollRun, trackRuns } from './testHelpers'
+import { log, NO_TESTS, pollRun, trackRuns } from './testHelpers'
 
-const { start, discardRuns } = trackRuns(createRunner())
-
-/**
- * Runs the user's code against a problem that must not compile. Returns the
- * compile errors, having checked that they are all the Run emitted and that no
- * sandbox was made.
- */
-async function compileErrors(code: string, problem: RunProblem): Promise<CompileError[]> {
-  const { events } = start(code, problem)
-  await pollRun(() => events).not.toHaveLength(0)
-
-  // A Run emits "compile error" in place of making a sandbox, so that event alone, with no
-  // iframe on the page, means none was made.
-  expect(events).toEqual([{ type: 'compile error', errors: expect.any(Array) }])
-  expect(document.querySelectorAll('iframe')).toHaveLength(0)
-  const [event] = events
-  return event.type === 'compile error' ? event.errors : []
-}
+const { start, runToTestsDone, compileErrors, discardRuns } = trackRuns(createRunner())
 
 afterEach(discardRuns)
 
@@ -94,38 +77,33 @@ describe('the test API', () => {
 })
 
 describe('the hidden test', () => {
-  it("cannot be imported by the user's file", async () => {
-    const errors = await compileErrors(`import './hidden-test'\n`, oneTestProblem)
+  // It is not one of the user's files, so the file rules find no file by its name.
+  it.each(['hidden-test', 'hidden-test.ts'])(
+    "cannot be imported by the user's file: ./%s",
+    async (name) => {
+      const errors = await compileErrors(`import './${name}'\n`, oneTestProblem)
 
-    // esbuild's own text, as esbuild-wasm 0.28.2 gives it for a file that isn't there.
-    expect(errors).toEqual([
-      {
-        file: 'solution.ts',
-        position: { line: 1, column: 8 },
-        text: 'Could not resolve "./hidden-test"',
-        missingExport: false,
-      },
-    ])
-  })
+      expect(errors).toEqual([
+        {
+          file: 'solution.ts',
+          position: { line: 1, column: 8 },
+          text: `There is no file named ${name}.`,
+          missingExport: false,
+        },
+      ])
+    },
+  )
 })
 
 describe("the user's file", () => {
-  it('is reached by the hidden test as `./solution` alone: with its extension it is not found', async () => {
+  it('is reached by the hidden test with its extension, as it is without', async () => {
     const importsWithExtension: RunProblem = {
       ...NO_TESTS,
       hiddenTestSource: `import './solution.ts'`,
     }
-    const errors = await compileErrors('', importsWithExtension)
+    const events = await runToTestsDone(`console.log('reached')`, importsWithExtension)
 
-    // esbuild's own text, as esbuild-wasm 0.28.2 gives it for a file that isn't there.
-    expect(errors).toEqual([
-      {
-        file: 'hidden-test.ts',
-        position: { line: 1, column: 8 },
-        text: 'Could not resolve "./solution.ts"',
-        missingExport: false,
-      },
-    ])
+    expect(events).toContainEqual(log('reached'))
   })
 })
 

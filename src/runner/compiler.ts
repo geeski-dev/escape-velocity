@@ -1,22 +1,18 @@
 // The package's `browser` entry is CommonJS, so the ESM build is named outright
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
-import { HIDDEN_TEST_FILE, TEST_API_MODULE } from './fileRules'
+import { compileError } from './compileError'
+import { HIDDEN_TEST_FILE, importPathsOf, resolveImport, TEST_API_MODULE } from './fileRules'
 import {
   exportedNames,
   importedNames,
   isPackageImport,
+  namesExportedBy,
   isURLImport,
   packageName,
 } from './importsAndExports'
-import type { CompileError, RunInput } from './runner'
-import {
-  BUILD_NAMESPACE,
-  SCRIPT_URL,
-  TEST_API_PARAMETER,
-  USER_FILE,
-  USER_FILE_SOURCE,
-} from './sandbox/protocol'
+import type { CompileError, FileTexts, RunInput } from './runner'
+import { BUILD_NAMESPACE, buildName, SCRIPT_URL, TEST_API_PARAMETER } from './sandbox/protocol'
 
 let started: Promise<void> | undefined
 
@@ -29,20 +25,18 @@ export function startCompiler(wasmURL: string): Promise<void> {
   return started
 }
 
-/** The path the hidden test imports the user's file by. */
-const USER_FILE_IMPORT = './solution'
-
 /** The part of a Run's input that the compiler needs. */
-export type CompileInput = Pick<RunInput, 'code' | 'hiddenTestSource' | 'allowedImports'>
+export type CompileInput = Pick<RunInput, 'files' | 'hiddenTestSource' | 'allowedImports'>
 
 /**
  * The compiled script and its source map, as JSON. The map leads from a place
- * in the script back to the file it came from (`pad:solution.ts` for the user's).
+ * in the script back to the file it came from (`pad:solution.ts` for a user's
+ * file of that name).
  */
 export type Compiled = { script: string; sourceMap: string } | { errors: CompileError[] }
 
 /**
- * Compiles the user's code and the hidden test to one script the sandbox can
+ * Compiles the user's files and the hidden test to one script the sandbox can
  * evaluate, or reports why it can't be.
  */
 export async function compile(input: CompileInput): Promise<Compiled> {
@@ -63,15 +57,15 @@ export async function compile(input: CompileInput): Promise<Compiled> {
       outfile: SCRIPT_URL,
       sourcemap: 'external',
       sourcesContent: false,
-      // In this order: the import rule sees only what is not one of the build's own files.
-      plugins: [inMemoryFiles(input, HIDDEN_TEST_FILE), importRule(input.allowedImports)],
+      plugins: [buildFiles(input)],
     })
     const output = (extension: string) =>
       result.outputFiles.find(({ path }) => path.endsWith(`${SCRIPT_URL}${extension}`))!.text
     return { script: output(''), sourceMap: output('.map') }
   } catch (error) {
     if (!isBuildFailure(error)) throw error
-    return { errors: error.errors.map(compileError) }
+    const files = [...Object.keys(input.files), HIDDEN_TEST_FILE]
+    return { errors: error.errors.map((message) => compileError(message, files)) }
   }
 }
 
@@ -79,34 +73,33 @@ function isBuildFailure(error: unknown): error is esbuild.BuildFailure {
   return error instanceof Error && Array.isArray((error as Partial<esbuild.BuildFailure>).errors)
 }
 
-function compileError({ text, location }: esbuild.Message): CompileError {
-  if (!location) return { file: USER_FILE, position: null, text, missingExport: false }
-  return {
-    file: withoutNamespace(location.file),
-    position: { line: location.line, column: columnInCharacters(location) },
-    text,
-    missingExport: false,
-  }
-}
-
 /**
- * The missing-export rule: an error for each name the hidden test imports that
- * the user's file doesn't export, in the order the hidden test first reads them.
- * It is the runner's own error, with no place: the import is in the hidden test,
+ * The missing-export rule: an error for each name the hidden test imports from a
+ * user's file that the file doesn't export. They come file by file, and within a
+ * file in the order the hidden test first reads the names. Each is the runner's own
+ * error, against the file and with no place in it: the import is in the hidden test,
  * which the user never sees.
  */
 async function missingExportErrors(input: CompileInput): Promise<CompileError[]> {
-  const imported = importedNames(await withoutTypes(input.hiddenTestSource), USER_FILE_IMPORT)
+  const hiddenTest = await withoutTypes(input.hiddenTestSource)
+  const imported = Object.keys(input.files)
+    .map((file) => ({ file, names: importedNames(hiddenTest, importPathsOf(file)) }))
+    .filter(({ names }) => names.length > 0)
   if (imported.length === 0) return []
-  const exported = await userFileExports(input)
-  return imported
-    .filter((name) => !exported.includes(name))
-    .map((name) => ({
-      file: USER_FILE,
-      position: null,
-      text: name === 'default' ? 'No default export.' : `No export named ${name}.`,
-      missingExport: true,
-    }))
+  const exports = await exportsOf(input, imported.map(({ file }) => file))
+  return imported.flatMap(({ file, names }) => {
+    const { listed, exported } = exports[file]
+    return names
+      .filter((name) => !exported.includes(name))
+      .map((name) => {
+        const lacks = name === 'default' ? 'No default export' : `No export named ${name}`
+        // Listed and not exported: the file names it in a re-export that finds nothing.
+        const why = listed.includes(name)
+          ? ': it is re-exported from a file that does not export it.'
+          : '.'
+        return { file, position: null, text: lacks + why, missingExport: true }
+      })
+  })
 }
 
 /**
@@ -130,98 +123,90 @@ async function withoutTypes(hiddenTestSource: string): Promise<string> {
   return code
 }
 
+/** What a user's file exports: the names esbuild lists, and those of them it really exports. */
+interface FileExports {
+  listed: string[]
+  exported: string[]
+}
+
 /**
- * The names the user's file exports, from esbuild's metafile. It is built alone,
- * in the esm format, so the metafile lists its own exports. A failure throws, as
+ * The exports of each of these user's files. Each is an entry point of one build in the
+ * esm format, without the hidden test, so esbuild's metafile and the code it writes
+ * hold the file's own exports. The build holds whatever user's files they import, so a
+ * name one re-exports from another counts, if the other exports it. A failure throws, as
  * the bundle's would.
  */
-async function userFileExports(input: CompileInput): Promise<string[]> {
-  const { metafile } = await esbuild.build({
-    entryPoints: [USER_FILE],
+async function exportsOf(input: CompileInput, files: string[]): Promise<Record<string, FileExports>> {
+  const { metafile, outputFiles } = await esbuild.build({
+    entryPoints: files,
     bundle: true,
     write: false,
+    // Nothing is written. Several entry points need somewhere to be told apart.
+    outdir: 'exports',
     format: 'esm',
     logLevel: 'silent',
     metafile: true,
-    plugins: [inMemoryFiles(input, USER_FILE), importRule(input.allowedImports)],
+    plugins: [buildFiles(input)],
   })
-  const output = Object.values(metafile.outputs).find(
-    ({ entryPoint }) => entryPoint === USER_FILE_SOURCE,
-  )!
-  return exportedNames(metafile.inputs[USER_FILE_SOURCE].format, output.exports)
-}
-
-/** esbuild names a file in a namespace `namespace:path`. */
-function withoutNamespace(file: string): string {
-  const prefix = `${BUILD_NAMESPACE}:`
-  return file.startsWith(prefix) ? file.slice(prefix.length) : file
-}
-
-/**
- * esbuild counts a column in UTF-8 bytes from 0. An editor counts it in UTF-16
- * code units from 1, which is what the user is shown.
- */
-function columnInCharacters({ lineText, column }: esbuild.Location): number {
-  const bytesBefore = new TextEncoder().encode(lineText).subarray(0, column)
-  return new TextDecoder().decode(bytesBefore).length + 1
+  const outputs = Object.entries(metafile.outputs)
+  return Object.fromEntries(
+    files.map((file) => {
+      const source = buildName(file)
+      const [outputPath, output] = outputs.find(([, { entryPoint }]) => entryPoint === source)!
+      const { text } = outputFiles.find(({ path }) => path.endsWith(`/${outputPath}`))!
+      const listed = exportedNames(metafile.inputs[source].format, output.exports)
+      // Only what is listed: a file esbuild reads as CommonJS lists none, whatever its code exports.
+      const exported = namesExportedBy(text).filter((name) => listed.includes(name))
+      return [file, { listed, exported }]
+    }),
+  )
 }
 
 /**
- * Serves the build's files from memory, starting at `entryPoint`: the page has
- * no file system. It finds the user's file and the test API for the hidden test alone. It finds nothing
- * for the user's file, and leaves the rejecting to what comes next: `importRule`
- * rejects the test API, and esbuild a path to a file.
+ * Answers every import of the build and serves its files from memory: the page has no
+ * file system. One plugin, so the order of the checks is in one place:
+ *
+ * 1. The hidden test alone finds the test API.
+ * 2. An import of a URL is refused.
+ * 3. The import rule: a package that is not on the problem's allowed list is a compile
+ *    error that names the package. That refuses the test API for a user's file.
+ * 4. Anything else names a file, and finds a user's file by the file rules, from a
+ *    user's file and from the hidden test alike.
  */
-function inMemoryFiles(
-  { code, hiddenTestSource }: CompileInput,
-  entryPoint: string,
-): esbuild.Plugin {
-  const files: Record<string, string> = {
-    [USER_FILE]: code,
+function buildFiles({ files, hiddenTestSource, allowedImports }: CompileInput): esbuild.Plugin {
+  const contents: FileTexts = {
+    ...files,
     [HIDDEN_TEST_FILE]: hiddenTestSource,
     // The test API is already in the sandbox, which hands it to the script.
     [TEST_API_MODULE]: `module.exports = ${TEST_API_PARAMETER}`,
   }
+  const names = Object.keys(files)
   const inMemory = (file: string) => ({ path: file, namespace: BUILD_NAMESPACE })
+  const refused = (text: string) => ({ errors: [{ text }] })
 
   return {
-    name: 'in-memory-files',
+    name: 'build-files',
     setup(build) {
       build.onResolve({ filter: /.*/ }, ({ path, importer, kind }) => {
-        if (kind === 'entry-point') return inMemory(entryPoint)
-        if (importer !== HIDDEN_TEST_FILE) return undefined
-        if (path === USER_FILE_IMPORT) return inMemory(USER_FILE)
-        if (path === TEST_API_MODULE) return inMemory(TEST_API_MODULE)
-        return undefined
-      })
-      build.onLoad({ filter: /.*/, namespace: BUILD_NAMESPACE }, ({ path }) => ({
-        contents: files[path],
-        loader: 'ts',
-      }))
-    },
-  }
-}
-
-/**
- * The import rule: an import of a package that is not on the problem's allowed
- * list is a compile error that names the package.
- */
-function importRule(allowedImports: string[]): esbuild.Plugin {
-  return {
-    name: 'import-rule',
-    setup(build) {
-      build.onResolve({ filter: /.*/ }, ({ path }) => {
+        if (kind === 'entry-point') return inMemory(path)
+        if (path === TEST_API_MODULE && importer === HIDDEN_TEST_FILE) return inMemory(path)
         // Before the package check: `//…` would pass it as a file path, and `https://…` would
         // be named as the package `https:`.
-        if (isURLImport(path)) return { errors: [{ text: `Imports from a URL are not allowed: ${path}` }] }
-        // What the rule lets through is left to esbuild, which reports that it can't find it:
-        // the build has no other files, and nothing provides a problem's packages yet.
-        if (!isPackageImport(path)) return undefined
-        const importedPackage = packageName(path)
-        if (allowedImports.includes(importedPackage)) return undefined
-        const text = `This problem does not provide the package ${importedPackage}.`
-        return { errors: [{ text }] }
+        if (isURLImport(path)) return refused(`Imports from a URL are not allowed: ${path}`)
+        if (isPackageImport(path)) {
+          const importedPackage = packageName(path)
+          // Left to esbuild, which reports that it can't find it: nothing provides a problem's
+          // packages yet.
+          if (allowedImports.includes(importedPackage)) return undefined
+          return refused(`This problem does not provide the package ${importedPackage}.`)
+        }
+        const found = resolveImport(path, names)
+        return 'file' in found ? inMemory(found.file) : refused(found.error)
       })
+      build.onLoad({ filter: /.*/, namespace: BUILD_NAMESPACE }, ({ path }) => ({
+        contents: contents[path],
+        loader: 'ts',
+      }))
     },
   }
 }

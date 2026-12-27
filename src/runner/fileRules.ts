@@ -1,4 +1,4 @@
-/** Which names a user's file may have. */
+/** Which names a user's file may have, and what a relative import may name. */
 
 /** The hidden test's name in the build: where the build starts. */
 export const HIDDEN_TEST_FILE = 'hidden-test.ts'
@@ -13,7 +13,7 @@ export const TEST_API_MODULE = 'pad:test'
 const RESERVED_NAMES = [HIDDEN_TEST_FILE, 'hidden-test.tsx', TEST_API_MODULE]
 
 /** The names an import may find a file by: its own, and a script's without its extension. */
-const importNames = (name: string) => [name, name.replace(/\.tsx?$/, '')]
+const foundAs = (name: string) => [name, name.replace(/\.tsx?$/, '')]
 
 /**
  * Why a problem can't have a file with this name beside the `others`, or null if
@@ -36,8 +36,33 @@ export function fileNameError(name: string, others: readonly string[] = []): str
   if (same !== undefined) return `"${name}" is the same name as "${same}".`
 
   const clash = others.find((other) =>
-    importNames(other.toLowerCase()).some((found) => importNames(lowerName).includes(found)),
+    foundAs(other.toLowerCase()).some((found) => foundAs(lowerName).includes(found)),
   )
   if (clash !== undefined) return `"${name}" clashes with "${clash}": one import could mean either.`
   return null
+}
+
+/** The paths an import may find this file by, as written: `./App.tsx` and `./App`. */
+export function importPathsOf(name: string): string[] {
+  return [...new Set(foundAs(name))].map((found) => `./${found}`)
+}
+
+/** What an import that names a file finds among the user's files: the file, or why it finds none. */
+export type ResolvedImport = { file: string } | { error: string }
+
+/**
+ * The file among `names` that an import of a file means. `importPath` is the import as written:
+ * `./Name` or `./Name.ext`. The name's case must match, as on a disk that tells `App` from `app`.
+ */
+export function resolveImport(importPath: string, names: readonly string[]): ResolvedImport {
+  if (importPath.split(/[/\\]/).includes('..')) {
+    return { error: `Imports from outside the problem's files are not allowed: ${importPath}` }
+  }
+  const name = importPath.replace(/^\.\//, '')
+  // `.` and `./` are the folder the files are in.
+  if (name === '' || name === '.' || /[/\\]/.test(name)) {
+    return { error: `Imports from a folder are not allowed: ${importPath}` }
+  }
+  const file = names.find((candidate) => foundAs(candidate).includes(name))
+  return file === undefined ? { error: `There is no file named ${name}.` } : { file }
 }

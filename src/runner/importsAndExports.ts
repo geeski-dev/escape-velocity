@@ -26,8 +26,9 @@ export function packageName(importPath: string): string {
 }
 
 /**
- * The names a file exports, from esbuild's metafile: its input's format and its
- * output's export list, when the file is built alone in the `esm` format.
+ * The names esbuild lists as a file's exports, from its metafile: its input's format
+ * and its output's export list, when the file is built as an entry point in the `esm`
+ * format. Not all of them need be real: see `namesExportedBy`.
  *
  * The only way to export a name is `export`. esbuild reads a file as CommonJS
  * when it mentions `module` or `exports`, has a top-level `this`, calls `eval`
@@ -39,11 +40,29 @@ export function exportedNames(format: 'cjs' | 'esm' | undefined, exports: string
 }
 
 /**
- * The names a module reads from the module it imports as `importPath`, once
- * each, in the order they first appear. `source` is JavaScript: TypeScript is
- * stripped first.
+ * The names a built file really exports, read from the code esbuild wrote for it in
+ * the `esm` format. The metafile's list can't be used alone: for a TypeScript file it
+ * also holds a name the file re-exports from a file that doesn't export it, because
+ * esbuild can't tell that name from a type. The code leaves such a name out.
+ *
+ * esbuild writes a file's exports as lists, `export { a, b as c }`, a default export
+ * among them as `x as default`. No other form of export is read.
  */
-export function importedNames(source: string, importPath: string): string[] {
+export function namesExportedBy(code: string): string[] {
+  const program = parse(code, { ecmaVersion: 'latest', sourceType: 'module' })
+  return program.body.flatMap((statement) =>
+    statement.type === 'ExportNamedDeclaration'
+      ? statement.specifiers.flatMap(({ exported }) => nameOf(exported) ?? [])
+      : [],
+  )
+}
+
+/**
+ * The names a module reads from the module it imports by any of `importPaths`,
+ * once each, in the order they first appear. `source` is JavaScript: TypeScript
+ * is stripped first.
+ */
+export function importedNames(source: string, importPaths: readonly string[]): string[] {
   const program = parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
   const names = new Set<string>()
   // The local names of the namespace imports: what is read from each is imported.
@@ -51,7 +70,8 @@ export function importedNames(source: string, importPath: string): string[] {
   const add = (name: string | undefined) => name !== undefined && names.add(name)
 
   for (const statement of program.body) {
-    if (statement.type !== 'ImportDeclaration' || statement.source.value !== importPath) continue
+    if (statement.type !== 'ImportDeclaration') continue
+    if (!importPaths.includes(String(statement.source.value))) continue
     for (const specifier of statement.specifiers) {
       if (specifier.type === 'ImportDefaultSpecifier') add('default')
       else if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(specifier.local.name)

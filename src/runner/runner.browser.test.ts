@@ -9,6 +9,7 @@ import {
   logged,
   NO_TESTS,
   NO_TESTS_RAN,
+  oneFile,
   pollRun,
   sandboxes,
   STOPPED,
@@ -486,7 +487,7 @@ describe('the cutoff', () => {
 
   it('counts from "started", on the page\'s real clock', async () => {
     const heardAt: Partial<Record<RunEvent['type'], number>> = {}
-    const handle = runner.run({ code: '', ...NO_TESTS, cutoffMs: 150 }, (event) => {
+    const handle = runner.run({ files: oneFile(''), ...NO_TESTS, cutoffMs: 150 }, (event) => {
       heardAt[event.type] = performance.now()
     })
     keep(handle)
@@ -512,7 +513,7 @@ describe('the cutoff', () => {
       }, 500)
     `
     const input = {
-      code: postsStartedAgain,
+      files: oneFile(postsStartedAgain),
       ...NO_TESTS,
       cutoffMs: 1_000,
       startLimitMs: TEST_START_LIMIT_MS,
@@ -539,7 +540,7 @@ describe('the cutoff', () => {
     const events: RunEvent[] = []
     // Not polled for: `expect.poll` moves faked timers forward each time it looks.
     await new Promise<void>((loaded) => {
-      const handle = runner.run({ code: `console.log('running')`, ...NO_TESTS }, (event) => {
+      const handle = runner.run({ files: oneFile(`console.log('running')`), ...NO_TESTS }, (event) => {
         events.push(event)
         if (event.type === 'loaded') loaded()
       })
@@ -561,7 +562,7 @@ describe('a Run with no cutoff', () => {
     const events: RunEvent[] = []
     // Not polled for: `expect.poll` moves faked timers forward each time it looks.
     const handle = await new Promise<RunHandle>((loaded) => {
-      const input = { code: `console.log('running')`, ...NO_TESTS, cutoffMs: null }
+      const input = { files: oneFile(`console.log('running')`), ...NO_TESTS, cutoffMs: null }
       const run = runner.run(input, (event) => {
         events.push(event)
         if (event.type === 'loaded') loaded(run)
@@ -701,7 +702,7 @@ describe('discarding a Run', () => {
   it('silences events its sandbox had already posted', async () => {
     const events: RunEvent[] = []
     const handle = runner.run(
-      { code: `for (let i = 0; i < 50; i++) console.log('burst')`, ...NO_TESTS },
+      { files: oneFile(`for (let i = 0; i < 50; i++) console.log('burst')`), ...NO_TESTS },
       (event) => {
         events.push(event)
         // Discard on the first log, while the other 49 are still on their way.
@@ -717,7 +718,7 @@ describe('discarding a Run', () => {
 
   it('from its own "started" event removes the sandbox it has just made', async () => {
     const events: RunEvent[] = []
-    const handle = runner.run({ code: `console.log('never heard')`, ...NO_TESTS }, (event) => {
+    const handle = runner.run({ files: oneFile(`console.log('never heard')`), ...NO_TESTS }, (event) => {
       events.push(event)
       if (event.type === 'started') handle.discard()
     })

@@ -1,5 +1,5 @@
 /** What a problem is made of. Each one is a folder in this area (DECISIONS.md D2, D16). */
-import type { Capability, RunProblem, Stack } from '../runner/runner'
+import type { Capability, FileTexts, RunProblem, Stack } from '../runner/runner'
 import type { Codename } from './codenames'
 
 /** The fields every manifest has, whichever pool it is in. */
@@ -88,12 +88,6 @@ export type Manifest = OrbitManifest | AscensionManifest
 
 /** Which mode a problem is written for. */
 export type Pool = Manifest['pool']
-
-/**
- * A set of a problem's files: each one's name, and its text. A manifest's `files` is the names
- * alone.
- */
-export type FileTexts = Record<string, string>
 
 export interface Problem {
   manifest: Manifest
