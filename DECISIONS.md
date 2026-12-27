@@ -132,6 +132,14 @@ repo's `DECISIONS.md`.
 - **Rejected alternative:** off-screen (no animation frame ever fired, and observers never reported a scroll); in view but not scaled (an observer with no `root` saw the target 51% in view at 1,182 px wide and not at all at 900 px); a hidden `display: none` frame.
 - **Revisit when:** Chromium changes how it throttles hidden or off-screen frames, or a test needs a different viewport.
 
+## D22 — A suite-time budget per ticket replaces D5's 30-second line
+- **Date / status:** 2026-12-26 / accepted
+- **Decision:** D5's revisit line, "`pnpm test` takes more than about 30 seconds", is replaced by a time budget per ticket. The budget and what to do when it is passed are in `CLAUDE.md`, "Suite time". The rest of D5 stands.
+- **Why:** the suite takes about 21 s (median of three on Dec 26: 20.4 s with 467 tests, 21.1 s with 477) and feature 2 adds many browser tests, so builds would halt on the 30 s line within the feature.
+- **Cost:** three timed runs per ticket; the suite will get slower before it gets faster.
+- **Rejected alternative:** keeping the 30 s stop; no budget at all.
+- **Revisit when:** the suite-speed ticket lands, or the commit hook stops running the whole suite.
+
 ## D23 — Every sandbox allows forms, and the policy blocks where they go
 - **Date / status:** 2026-12-26 / accepted
 - **Decision:** every sandbox is `sandbox="allow-scripts allow-forms"`, and the Content Security Policy gains `form-action 'none'`. Changes D1 (the sandbox attribute) and D9 (the policy). The rest of both stands.

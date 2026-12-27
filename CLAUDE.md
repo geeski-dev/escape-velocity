@@ -27,6 +27,14 @@ instead of `curl`). Stop and give the human the exact command to run.
 Never change a lint, test, type-check or package config to get green. If a config change is genuinely
 needed, say why first; editing those files asks the human.
 
+## Suite time
+
+- Every ticket records the suite's time before and after in its Notes: the median of three `pnpm test` runs with
+  nothing else running.
+- If the median passes 45 s, the next ticket is "make the suite faster". Propose it, with time and memory measured.
+- Stop and tell the human if a ticket adds more than 5 s or the suite passes 60 s.
+- Never trim or skip a test to get under. Why there is a budget: `DECISIONS.md` D22.
+
 ## Workflow
 
 - Plan: `/grill-me` → `/to-spec` → `/red-team <spec path>` → `/to-tickets`. Specs, red-team findings and
