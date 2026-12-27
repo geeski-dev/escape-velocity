@@ -605,7 +605,7 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 | Compiling, or running before the tests are done | "Run" (no preview is alive yet) | "Running…" |
 | The code did not compile | "Run" | "Did not compile" |
 | Tests done on a `ts` problem, or the file threw while loading on any; test sandbox alive | "Run" | "Test sandbox live: listening for late output" (was "Sandbox live: …") |
-| Tests done on a `react-ts` problem; test sandbox removed | "Run"; "Stop" if the preview is alive | "Tests finished" (new; proposed, not yet approved by the human) |
+| Tests done on a `react-ts` problem; test sandbox removed | "Run"; "Stop" if the preview is alive | "Tests finished" (new; approved by the human on Dec 26 2026) |
 | Test sandbox stopped at the cutoff while the file was still loading | "Run" (the preview never started) | "Stopped after 5 s: your file was still running or paused" (unchanged: it names no sandbox, and no preview exists) |
 | Test sandbox stopped at the cutoff in any other case | "Run"; "Stop" if the preview is alive | "Test sandbox stopped after 5 s" (was "Sandbox stopped after 5 s") |
 | The test sandbox did not start within the start limit | "Run" | "The test sandbox did not start. Press Run to try again." (was "The sandbox did not start. …") |
@@ -622,7 +622,7 @@ and stays.
 | State | The pane shows |
 |---|---|
 | Before the first Run, and after Reset | "Press Run to see the preview." |
-| Waiting for the tests, from the moment Run or Debug is pressed until "preview starting" | "The preview starts when the tests finish." (proposed, not yet approved by the human). The last preview was removed as the Run started, so it is not shown. |
+| Waiting for the tests, from the moment Run or Debug is pressed until "preview starting" | "The preview starts when the tests finish." (approved by the human on Dec 26 2026). The last preview was removed as the Run started, so it is not shown. |
 | Starting, from "preview starting" until "preview started", and after Reload | "Starting the preview…" |
 | Running | the app |
 | Not started, when the new preview never starts | why: "The preview didn't start: your files didn't compile." / "…threw while loading." / "…were stopped while loading." / "…the test sandbox did not start." Each ends "See Console." where Console has the detail. Nothing of the last preview comes back. |

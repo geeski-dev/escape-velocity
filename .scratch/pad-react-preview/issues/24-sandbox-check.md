@@ -95,3 +95,4 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Dependencies; D
 - **For ticket 44:** the plain form's Enter test presses a real key, because a script's own keydown submits nothing. Once the test sandbox drops real keys, that test has to change. Ticket 34's user-event test covers Enter from then on.
 - **For ticket 46:** until D17 allows inline styles, a `style` attribute in markup is ignored in the sandbox. This ticket's hidden tests set styles by script.
 - The measuring script is `docs/private/trace-tools/twenty-runs.mjs` (git-ignored). The other probes were thrown away.
+- **Hand check deferred, not skipped.** The pad with the sandbox drawn over it is still to be checked by hand. The steps are in `docs/private/bug-bash.md` (git-ignored), "Other things to check", the row from ticket 24.

@@ -25,7 +25,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
 *The pane*
 
 - [ ] The Preview sits beside the editor. Below 1,200 px they split 50/50. A `ts` problem has no Preview, and its editor takes the space.
-- [ ] It shows, in the spec's words: "Press Run to see the preview." before the first Run and after Reset; "The preview starts when the tests finish." from the moment Run is pressed until they do (**proposed wording: ask the human before building it**); "Starting the preview…" from then until the app is there; the app; or the reason it didn't start.
+- [ ] It shows, in the spec's words: "Press Run to see the preview." before the first Run and after Reset; "The preview starts when the tests finish." from the moment Run is pressed until they do (wording approved by the human on Dec 26 2026); "Starting the preview…" from then until the app is there; the app; or the reason it didn't start.
 - [ ] Typing without pressing Run leaves it unchanged.
 - [ ] An app with `autoFocus` leaves the editor focused after a Run.
 

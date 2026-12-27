@@ -13,7 +13,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandbo
 - [ ] A Run takes focus only when a test focuses something. A `ts` problem's Run never does.
 - [ ] The page remembers which element had focus when the Run started. When the tests end, are cut off or are stopped, focus goes back there, but only if the test sandbox still has it, or nothing does because that sandbox was removed. If the user has moved focus themselves, nothing is handed back.
 - [ ] **An ordinary Run of a `react-ts` problem ends its test sandbox at "tests done":** the runner removes it and clears the cutoff, so "stopped" never follows, and then focus goes back. Its late output is lost, on purpose. A `ts` problem's test sandbox lives on to the cutoff, as today.
-- [ ] After that the status reads "Tests finished" (**proposed wording: ask the human before building it**), because no sandbox is listening.
+- [ ] After that the status reads "Tests finished" (wording approved by the human on Dec 26 2026), because no sandbox is listening.
 - [ ] Before "tests done", the test sandbox waits until an unhandled rejection caused by the last test has been reported. A runner test covers it, on a `react-ts` problem.
 - [ ] In a Debug Run of a `react-ts` problem the test sandbox lives on, so when "tests done" arrives the page does the spec's three steps at once: hands focus back, sets the test sandbox's iframe to `display: none`, and from then on returns focus at once if the iframe still takes it.
 - [ ] In a Debug Run, late timers, console output and uncaught errors from the test sandbox still arrive.
