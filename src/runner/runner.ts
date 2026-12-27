@@ -127,7 +127,7 @@ export interface RunProblem {
   requires: Capability[]
   /** The packages the problem lets the user's code and the hidden test import. */
   allowedImports: string[]
-  /** Only a `react-ts` problem's test sandbox may take focus. */
+  /** What the problem is written in. Only a `react-ts` problem's test sandbox may take focus. */
   stack: Stack
 }
 
@@ -182,7 +182,7 @@ export function createRunner({
         hiddenTestSource,
         requires,
         allowedImports,
-        stack,
+        stack: problemStack,
         cutoffMs = CUTOFF_MS,
         startLimitMs = START_LIMIT_MS,
       },
@@ -216,7 +216,7 @@ export function createRunner({
             listener({ type: 'did not start' })
           }, startLimitMs)
           const request = { script, requires }
-          const removeSandbox = startSandbox(sandboxDocument, stack, request, sourceMap, (event) => {
+          const removeSandbox = startSandbox(sandboxDocument, problemStack, request, sourceMap, (event) => {
             if (event.type === 'started') {
               // Only the first counts. A later one can only be from user code, which can reach
               // its Run's port while it loads (O11), and it must not restart the cutoff.
@@ -273,9 +273,9 @@ const TEST_SANDBOX_HEIGHT = 800
  * is off-screen. It is scaled to fit the window, because an observer with no root sees
  * only what the window shows. The scale changes nothing inside it.
  */
-function placeTestSandbox(iframe: HTMLIFrameElement, stack: Stack) {
+function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
   // Without this a script's `focus()` does nothing in it. No other stack has a use for focus.
-  if (stack === 'react-ts') iframe.setAttribute('allow', 'focus-without-user-activation')
+  if (problemStack === 'react-ts') iframe.setAttribute('allow', 'focus-without-user-activation')
   // Out of reach of the Tab key and of screen readers. A click goes through it, below.
   iframe.tabIndex = -1
   iframe.setAttribute('aria-hidden', 'true')
@@ -301,7 +301,7 @@ function placeTestSandbox(iframe: HTMLIFrameElement, stack: Stack) {
  */
 function startSandbox(
   sandboxDocument: string,
-  stack: Stack,
+  problemStack: Stack,
   run: Omit<RunRequest, 'runId'>,
   sourceMap: string,
   listener: RunListener,
@@ -313,7 +313,7 @@ function startSandbox(
   // policy keeps a form from being sent. Without `allow-same-origin` the sandbox gets an
   // opaque origin, so it can't reach the page's document or storage.
   iframe.setAttribute('sandbox', 'allow-scripts allow-forms')
-  placeTestSandbox(iframe, stack)
+  placeTestSandbox(iframe, problemStack)
   iframe.srcdoc = sandboxDocument
 
   // The sandbox reports on a port of this Run's own, not to the page's window. Chromium
