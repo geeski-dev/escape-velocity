@@ -9,7 +9,7 @@ import losesThis from './losesThis/solution.ts?raw'
 import noDebouncing from './noDebouncing/solution.ts?raw'
 import singleCallFiresTwice from './singleCallFiresTwice/solution.ts?raw'
 import storesTimerNotArgs from './storesTimerNotArgs/solution.ts?raw'
-import type { FileTexts } from '../../problem'
+import type { FileTexts } from '../../../runner/runner'
 import type { TestName } from '../testNames'
 
 export interface WrongSolution {

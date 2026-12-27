@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fileNameError } from './fileRules'
+import { fileNameError, resolveImport, importPathsOf } from './fileRules'
 
 describe('a file name on its own', () => {
   it.each(['App.tsx', 'solution.ts', 'App.css', 'App.hooks.ts', 'main.tsx'])(
@@ -80,4 +80,79 @@ describe('a name beside the other files', () => {
       `"${name}" clashes with "${other}": one import could mean either.`,
     )
   })
+})
+
+describe('a relative import', () => {
+  const names = ['solution.ts', 'helpers.ts', 'App.tsx', 'App.css', 'App.hooks.ts']
+
+  it.each([
+    ['./helpers', 'helpers.ts'],
+    ['./helpers.ts', 'helpers.ts'],
+    ['./App', 'App.tsx'],
+    ['./App.tsx', 'App.tsx'],
+    ['./App.css', 'App.css'],
+    ['./App.hooks', 'App.hooks.ts'],
+  ])('finds a file by its name, and a script without its extension: %s', (importPath, file) => {
+    expect(resolveImport(importPath, names)).toEqual({ file })
+  })
+
+  it.each([
+    ['helpers.ts', ['./helpers.ts', './helpers']],
+    ['App.tsx', ['./App.tsx', './App']],
+    ['App.hooks.ts', ['./App.hooks.ts', './App.hooks']],
+    ['App.css', ['./App.css']],
+  ])('may be written in these ways to find %s, and each finds it', (name, importPaths) => {
+    expect(importPathsOf(name)).toEqual(importPaths)
+    for (const importPath of importPaths) expect(resolveImport(importPath, names)).toEqual({ file: name })
+  })
+
+  it.each([
+    ['./helper', 'helper'],
+    ['./helpers.tsx', 'helpers.tsx'],
+    ['./helpers.js', 'helpers.js'],
+    ['./App.ts', 'App.ts'],
+    ['./App.scss', 'App.scss'],
+    ['./hidden-test', 'hidden-test'],
+    ['.helpers', '.helpers'],
+  ])('finds no file when none has the name: %s', (importPath, name) => {
+    expect(resolveImport(importPath, names)).toEqual({ error: `There is no file named ${name}.` })
+  })
+
+  // The case must match, as on a disk that tells `App` from `app`. The error names the near miss.
+  it.each([
+    ['./app', 'app', 'App.tsx'],
+    ['./app.tsx', 'app.tsx', 'App.tsx'],
+    ['./APP.CSS', 'APP.CSS', 'App.css'],
+    ['./Helpers', 'Helpers', 'helpers.ts'],
+    ['./app.Hooks.ts', 'app.Hooks.ts', 'App.hooks.ts'],
+  ])('finds no file when only the case differs, and names the file it nearly is: %s', (importPath, name, file) => {
+    expect(resolveImport(importPath, names)).toEqual({
+      error: `There is no file named ${name}. Did you mean ${file}?`,
+    })
+  })
+
+  it.each([
+    './components/Card',
+    './components/helpers',
+    './helpers/',
+    './helpers.ts/index',
+    './',
+    '.',
+    '/helpers',
+    '/src/helpers.ts',
+    '.\\helpers',
+  ])('is refused when it names a folder, even one with a file\'s name: %s', (importPath) => {
+    expect(resolveImport(importPath, names)).toEqual({
+      error: `Imports from a folder are not allowed: ${importPath}`,
+    })
+  })
+
+  it.each(['../helpers', '../helpers.ts', '..', '../', '../../src/helpers', './../helpers', './x/../helpers'])(
+    'is refused when it goes up a folder, wherever that leads: %s',
+    (importPath) => {
+      expect(resolveImport(importPath, names)).toEqual({
+        error: `Imports from outside the problem's files are not allowed: ${importPath}`,
+      })
+    },
+  )
 })

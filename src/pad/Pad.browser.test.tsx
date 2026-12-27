@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
+import { MADE_UP_ORBIT } from '../problems/madeUpManifests'
+import type { Problem } from '../problems/problem'
 import { DEFINE_GET_STUCK, frameAt, pollRun, sandboxes, wait } from '../runner/testHelpers'
 import {
   ALL_PASSED,
@@ -20,6 +22,7 @@ import {
   mountPad,
   neverStartingRunner,
   padContainer,
+  padOnProblem,
   padReadyToRun,
   padWithCode,
   press,
@@ -203,6 +206,42 @@ describe("a failure message that holds text from the user's code", () => {
       .toEqual([['labels the power', 'failed', expect.stringContaining(value)]])
     // The whole line is the runner's own text for the failure, which is chai's.
     expect(testRows()[0][2]).toBe(reported[0])
+  })
+})
+
+describe('a problem with several files', () => {
+  it("runs every file, in the files list's order: the editor's, and the others as their starters have them", async () => {
+    // MADE UP FOR TESTS. Not a problem: the editor's file reads a word from a second file.
+    // Its starter holds the files in another order than its files list.
+    const twoFiles: Problem = {
+      manifest: { ...MADE_UP_ORBIT, id: 'MADE-UP-TWO-FILES', files: ['solution.ts', 'words.ts'] },
+      starter: {
+        'words.ts': `export const WORD = 'from the second file'\n`,
+        'solution.ts': `export function madeUp(): void {}\n`,
+      },
+      hiddenTestSource: `
+        import { expect, test } from 'pad:test'
+        import { word } from './solution'
+
+        test('reads the second file', () => {
+          expect(word()).to.equal('from the second file')
+        })
+      `,
+    }
+    const edited = `import { WORD } from './words'\nexport const word = () => WORD\n`
+    const sent: string[][] = []
+    await padOnProblem(twoFiles, edited, {
+      prepare: () => runner.prepare(),
+      run: (input, listener) => {
+        sent.push(Object.keys(input.files))
+        return runner.run(input, listener)
+      },
+    })
+
+    press('Run')
+
+    await pollRun(testRows).toEqual([['reads the second file', 'passed']])
+    expect(sent).toEqual([['solution.ts', 'words.ts']])
   })
 })
 

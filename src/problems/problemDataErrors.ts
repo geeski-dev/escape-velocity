@@ -1,5 +1,6 @@
 import { fileNameError } from '../runner/fileRules'
-import type { FileTexts, Manifest } from './problem'
+import type { FileTexts } from '../runner/runner'
+import type { Manifest } from './problem'
 
 /** The packages that only the React runtime provides, so only a `react-ts` problem may allow them. */
 const REACT_RUNTIME_PACKAGES = [

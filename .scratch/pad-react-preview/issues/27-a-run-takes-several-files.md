@@ -22,3 +22,28 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
 **Notes:**
 
 - `.tsx` and React arrive in ticket 34, `.css` in ticket 46.
+- **Suite time:** 22.69 s before (22.67, 22.69, 23.10; 606 tests), 23.23 s after the review's fixes (23.00, 23.23, 24.00; 667 tests). It adds 0.54 s. Before the fixes, nine runs each had medians of 23.02 s (base) and 23.66 s (653 tests).
+- **One run of twelve failed, on a test this ticket didn't touch (Dec 27 2026).** `runner.testSandbox.browser.test.ts`, "has real focus, layout, frames and observers in a 900 by 600 window": its last hidden test, the observer with no root, never reported, and the Run stopped at the cutoff. It was the second of nine runs before the review's fixes; the three runs after them passed. The base commit passed nine of nine. That test's hidden test imports no user file, so its compile does the same work as before. A guess: more browser tests make the suite a little busier, and that case is sensitive to timing (ticket 24's placement table). Twelve runs can't show whether this ticket made it likelier. The failed run's output is in `docs/private/trace-tools/failures/ticket-27-run-2-of-9.txt`.
+- **Wording the spec doesn't give.** A folder import says "Imports from a folder are not allowed: ./lib/units", and a `../` import "Imports from outside the problem's files are not allowed: ../units", after the URL rule's "Imports from a URL are not allowed: …". An absolute path counts as a folder import. In "There is no file named X.", X is the import without its `./`.
+- **Two tests changed because the ticket reverses what they pinned** (`runner.importsAndExports.browser.test.ts`):
+  - The hidden test importing `./solution.ts` used to be "Could not resolve". It now resolves, and the test says so.
+  - A user's file importing `./hidden-test` used to get esbuild's "Could not resolve". It now gets "There is no file named hidden-test."
+- **The runner's made-up problem is written in its test file** (`runner.severalFiles.browser.test.ts`), three `.ts` files as text, so each test can swap one file. A mounted-pad test uses a second made-up problem of two files to show that the second file's starter reaches the Run.
+- **Loaders are unchanged:** every file is still read as TypeScript, until tickets 34 and 46.
+- **Code review verdicts (the human, Dec 27 2026): fix everything.** Fixed:
+  - **A re-export of a name the other file lacks passed the missing-export rule.** esbuild's metafile lists such a name, the bundle compiled, and the test failed with "ReferenceError: triple2 is not defined". The rule now reads a file's real exports from the code esbuild writes for it. The error says "No export named triple: it is re-exported from a file that does not export it."
+  - esbuild's own texts named a file as `"pad:helpers.ts"`. They now say `"helpers.ts"`.
+  - A compile error with no place names no file. It used to name `solution.ts`. A Node test covers it (`compileError.test.ts`): turning esbuild's message into a compile error is now a pure module.
+  - The unknown-file, folder and `../` errors are also tested from the hidden test.
+  - A name's case must match: `./app` doesn't find `App.tsx`. Kept, because a project on a disk that tells them apart behaves so. The human confirmed it and added a hint (Dec 27 2026): when only the case differs, the error is "There is no file named app. Did you mean App.tsx?" The spec's "Compiler" section and its "File rules" test list now say so.
+  - The pad sends the files in the files list's order, so missing-export errors come in that order. It sent them in the starter's order.
+  - The compiler's two esbuild plugins are one, so no check depends on which plugin runs first.
+  - Names and wording: `resolveImport` (was `importedFile`), `foundAs` (was `importNames`), `buildName` for `pad:` plus a file's name, `files` for the test helpers' parameter, one home and one comment for `FileTexts` (`runner.ts`), and no "set" for a problem's files in what this ticket wrote.
+  - `padOnProblem` mounts a pad on another problem, so no test passes the default runner to reach a later parameter.
+  - The failed run's output is kept (above).
+
+  Not changed: the one-time edits to the tests' hand-built Run inputs (the review's "shotgun surgery"), which have nothing left to fix.
+- **Still open, in the spec's "Known gaps":** a user's file that reads a name through another user's file's empty re-export compiles, and throws a `ReferenceError` when the name is called. The rule only covers what the hidden test imports.
+- `GLOSSARY.md`: "File rules" also says what a relative import may name.
+- **D24 is accepted (the human, Dec 27 2026)** and in `DECISIONS.md`: the missing-export rule runs per user file and reads real exports from the build's code. It narrows D10.
+- **The suite time above was measured before the "Did you mean" hint,** which adds six tests: five in Node, and one compile in the runner's tests.

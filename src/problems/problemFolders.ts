@@ -3,7 +3,8 @@
  * Only tests import this: the app must never hold a solution. `problemFolders.test.ts` fails if
  * any other file does.
  */
-import type { FileTexts, Manifest } from './problem'
+import type { FileTexts } from '../runner/runner'
+import type { Manifest } from './problem'
 import type { ProblemFolder } from './problemDataErrors'
 
 const manifests = import.meta.glob<Manifest>('./*/manifest.ts', {

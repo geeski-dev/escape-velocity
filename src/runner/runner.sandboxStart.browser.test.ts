@@ -9,6 +9,7 @@ import {
   NEVER_ALIVE_DOCUMENT,
   NO_TESTS,
   NO_TESTS_RAN,
+  oneFile,
   pollRun,
   sandboxes,
   SHORT_START_LIMIT_MS,
@@ -45,7 +46,7 @@ describe('a sandbox that never comes alive', () => {
 
   /** A Run that never starts: its short start limit ends it, and its log is never heard. */
   const NEVER_STARTS = {
-    code: `console.log('never heard')`,
+    files: oneFile(`console.log('never heard')`),
     ...NO_TESTS,
     startLimitMs: SHORT_START_LIMIT_MS,
   }
@@ -77,7 +78,7 @@ describe('a sandbox that never comes alive', () => {
     // Only the page's timers are faked; no test waits out the real 10 seconds.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const events: RunEvent[] = []
-    handles.push(neverAlive.run({ code: '', ...NO_TESTS }, (event) => events.push(event)))
+    handles.push(neverAlive.run({ files: oneFile(''), ...NO_TESTS }, (event) => events.push(event)))
     // The runner sets the start limit in the step that makes the iframe.
     await sandboxMade()
 
@@ -135,7 +136,7 @@ describe('a sandbox that comes alive late', () => {
     const events: RunEvent[] = []
     const heardAt: Partial<Record<RunEvent['type'], number>> = {}
     const input = {
-      code: `console.log('running')`,
+      files: oneFile(`console.log('running')`),
       ...NO_TESTS,
       cutoffMs: 300,
       startLimitMs: TEST_START_LIMIT_MS,
@@ -157,7 +158,7 @@ describe('a sandbox that comes alive late', () => {
   it('is not heard once the start limit has ended its Run', async () => {
     const events: RunEvent[] = []
     // The start limit is half the 600 ms the sandbox takes to come alive.
-    const input = { code: `console.log('too late')`, ...NO_TESTS, startLimitMs: SHORT_START_LIMIT_MS }
+    const input = { files: oneFile(`console.log('too late')`), ...NO_TESTS, startLimitMs: SHORT_START_LIMIT_MS }
     handles.push(late.run(input, (event) => events.push(event)))
 
     await pollRun(() => events).toContainEqual(DID_NOT_START)
@@ -180,7 +181,7 @@ describe('a sandbox that has said it is alive', () => {
     let hearStarted = () => {}
     const started = new Promise<void>((resolve) => (hearStarted = resolve))
     handles.push(
-      runner.run({ code: '', ...NO_TESTS }, (event) => {
+      runner.run({ files: oneFile(''), ...NO_TESTS }, (event) => {
         events.push(event)
         if (event.type === 'started') hearStarted()
       }),

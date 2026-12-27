@@ -69,7 +69,8 @@ export function Pad({ runner, problem, backLink }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
   const [draftAtOpen] = useState(() => readDraft(problem.manifest.id))
   /** The one file the editor shows: the first on the problem's list. */
-  const starter = problem.starter[problem.manifest.files[0]]
+  const editedFile = problem.manifest.files[0]
+  const starter = problem.starter[editedFile]
   const initialCode = draftAtOpen.code ?? starter
   /** Whether the browser's storage worked when last used. */
   const [storageWorks, setStorageWorks] = useState(draftAtOpen.worked)
@@ -95,7 +96,15 @@ export function Pad({ runner, problem, backLink }: PadProps) {
   function start(pressed: RunView) {
     setView(pressed)
     const cutoffMs = pressed.debug ? null : CUTOFF_MS
-    const input = { code: code.current, ...toRunProblem(problem), cutoffMs }
+    // Every file of the problem, in the order of its files list: the editor's, and the others
+    // as their starters have them.
+    const files = Object.fromEntries(
+      problem.manifest.files.map((name) => [
+        name,
+        name === editedFile ? code.current : problem.starter[name],
+      ]),
+    )
+    const input = { files, ...toRunProblem(problem), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {
       setView((shown) => afterEvent(shown, event))

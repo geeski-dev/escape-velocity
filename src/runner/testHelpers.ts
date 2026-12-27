@@ -2,14 +2,15 @@
 import { beforeAll, expect } from 'vitest'
 import {
   CUTOFF_MS,
+  type CompileError,
   type ConsoleLevel,
+  type FileTexts,
   type Frame,
   type RunEvent,
   type RunHandle,
   type Runner,
   type RunProblem,
 } from './runner'
-import { USER_FILE } from './sandbox/protocol'
 import { buildSandboxDocument } from './sandbox/sandboxDocument'
 
 /**
@@ -48,6 +49,12 @@ export const STOPPED: RunEvent = { type: 'stopped' }
 /** Every iframe on the page now. Those are the runner's sandboxes, unless a test adds its own. */
 export const sandboxes = () => document.querySelectorAll('iframe')
 
+/** The file the tests' problems import, where a test gives no other. */
+const SOLUTION_FILE = 'solution.ts'
+
+/** The user's files when there is only the one the tests' problems import: `solution.ts`. */
+export const oneFile = (code: string): FileTexts => ({ [SOLUTION_FILE]: code })
+
 /** A problem with no tests: its hidden test only loads the user's file. */
 export const NO_TESTS: RunProblem = {
   hiddenTestSource: `import './solution'`,
@@ -75,17 +82,17 @@ export const logged = (
 export const log = (text: string, testName: string | null = null) => logged('log', text, testName)
 
 /**
- * Where `marker` appears in the user's code, as a frame: line and column counted
- * from 1, in characters, as an editor shows them. A test puts its marker where
+ * Where `marker` appears in the code of a user's file, as a frame: line and column
+ * counted from 1, in characters, as an editor shows them. A test puts its marker where
  * Chromium places the frame: the `new` of `new Error`, or the start of a call.
  */
-export function frameAt(code: string, marker: string): Frame {
+export function frameAt(code: string, marker: string, file = SOLUTION_FILE): Frame {
   const index = code.indexOf(marker)
   if (index < 0 || code.includes(marker, index + 1)) {
     throw new Error(`The marker ${marker} must appear exactly once`)
   }
   const before = code.slice(0, index).split('\n')
-  return { file: USER_FILE, line: before.length, column: before.at(-1)!.length + 1 }
+  return { file, line: before.length, column: before.at(-1)!.length + 1 }
 }
 
 /**
@@ -124,7 +131,7 @@ const RESULTS_ARE_IN: RunEvent['type'][] = [...RUN_ENDS, 'load error']
 export function runUntilResultsAreIn(runner: Runner, code: string) {
   return new Promise<RunEvent[]>((resolve) => {
     const events: RunEvent[] = []
-    const input = { code, ...NO_TESTS, startLimitMs: TEST_START_LIMIT_MS }
+    const input = { files: oneFile(code), ...NO_TESTS, startLimitMs: TEST_START_LIMIT_MS }
     const handle = runner.run(input, (event) => {
       events.push(event)
       if (!RESULTS_ARE_IN.includes(event.type)) return
@@ -150,17 +157,23 @@ export function trackRuns(runner: Runner) {
   })
 
   /**
-   * Starts a Run of the user's code against a problem, under the tests' start
-   * limit, and collects what it emits. Tests of the cutoff pass a short one, and
-   * tests of a Debug Run pass null for none.
+   * Starts a Run of the user's files against a problem, under the tests' start
+   * limit, and collects what it emits. `files` given as code alone is the one file
+   * `solution.ts`.
+   * Tests of the cutoff pass a short one, and tests of a Debug Run pass null for none.
    * `ended` resolves at the Run's own end: "tests done", "stopped", "did not
    * start" or "compile error".
    */
-  function start(code: string, problem: RunProblem = NO_TESTS, cutoffMs?: number | null) {
+  function start(files: string | FileTexts, problem: RunProblem = NO_TESTS, cutoffMs?: number | null) {
     const events: RunEvent[] = []
     let end = () => {}
     const ended = new Promise<void>((resolve) => (end = resolve))
-    const input = { code, ...problem, cutoffMs, startLimitMs: TEST_START_LIMIT_MS }
+    const input = {
+      files: typeof files === 'string' ? oneFile(files) : files,
+      ...problem,
+      cutoffMs,
+      startLimitMs: TEST_START_LIMIT_MS,
+    }
     const handle = runner.run(input, (event) => {
       events.push(event)
       if (RUN_ENDS.includes(event.type)) end()
@@ -177,11 +190,28 @@ export function trackRuns(runner: Runner) {
      * the Run's own end, so a Run that hangs fails here by showing "stopped". If no end
      * comes within `RUN_WAIT_MS`, it fails by showing what did.
      */
-    async runToTestsDone(code: string, problem?: RunProblem) {
-      const { events, ended } = start(code, problem)
+    async runToTestsDone(files: string | FileTexts, problem?: RunProblem) {
+      const { events, ended } = start(files, problem)
       await Promise.race([ended, wait(RUN_WAIT_MS)])
       expect(events).toContainEqual(TESTS_DONE)
       return events
+    },
+
+    /**
+     * Runs the user's files against a problem that must not compile. Returns the
+     * compile errors, having checked that they are all the Run emitted and that no
+     * sandbox was made.
+     */
+    async compileErrors(files: string | FileTexts, problem: RunProblem): Promise<CompileError[]> {
+      const { events } = start(files, problem)
+      await pollRun(() => events).not.toHaveLength(0)
+
+      // A Run emits "compile error" in place of making a sandbox, so that event alone, with no
+      // iframe on the page, means none was made.
+      expect(events).toEqual([{ type: 'compile error', errors: expect.any(Array) }])
+      expect(sandboxes()).toHaveLength(0)
+      const [event] = events
+      return event.type === 'compile error' ? event.errors : []
     },
 
     /** Keeps the handle of a Run a test started itself, to be discarded with the rest. */

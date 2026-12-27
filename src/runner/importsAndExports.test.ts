@@ -3,6 +3,7 @@ import {
   exportedNames,
   importedNames,
   isPackageImport,
+  namesExportedBy,
   isURLImport,
   packageName,
 } from './importsAndExports'
@@ -66,8 +67,60 @@ describe('the names a file exports', () => {
   })
 })
 
+describe('the names a built file really exports', () => {
+  // Each code is what esbuild-wasm 0.28.2 wrote, run in Node on Dec 27 2026, for `solution.ts`
+  // built as an entry point in the esm format. The comment above each says what the file held.
+  it('are the names its code exports, each under the name it is exported by', () => {
+    // export { triple, dbl, dbl as twice, default as d } from './helpers.ts'
+    // export const own = 1
+    // `helpers.ts` exports only `dbl`. The metafile listed d, dbl, own, triple and twice.
+    const code = `// pad:helpers.ts
+function dbl() {
+}
+
+// pad:solution.ts
+var own = 1;
+export {
+  dbl,
+  own,
+  dbl as twice
+};
+`
+    expect(namesExportedBy(code)).toEqual(['dbl', 'own', 'twice'])
+  })
+
+  it('include a default export, a class and names taken out of an object', () => {
+    // const o = { a: 1, b: [2] }
+    // export const { a, b: [c] } = o
+    // export class K {}
+    // export default function () {}
+    const code = `// pad:solution.ts
+var o = { a: 1, b: [2] };
+var { a, b: [c] } = o;
+var K = class {
+};
+function solution_default() {
+}
+export {
+  K,
+  a,
+  c,
+  solution_default as default
+};
+`
+    expect(namesExportedBy(code)).toEqual(['K', 'a', 'c', 'default'])
+  })
+
+  it('are none when the file only re-exports names the other file lacks', () => {
+    // import { triple } from './helpers'
+    // export { triple }
+    // esbuild wrote no code at all. The metafile listed triple.
+    expect(namesExportedBy('')).toEqual([])
+  })
+})
+
 describe("the names the hidden test reads from the user's file", () => {
-  const names = (source: string) => importedNames(source, './solution')
+  const names = (source: string) => importedNames(source, ['./solution'])
 
   it.each([
     ['a named import', `import { remind } from './solution'`, ['remind']],
@@ -104,6 +157,15 @@ describe("the names the hidden test reads from the user's file", () => {
       solution.remind()
     `
     expect(names(source)).toEqual(['remind'])
+  })
+
+  it('include what is imported by any of the paths, in the order they appear', () => {
+    const source = `
+      import { later } from './solution.ts'
+      import { remind } from './solution'
+      import { other } from './other'
+    `
+    expect(importedNames(source, ['./solution', './solution.ts'])).toEqual(['later', 'remind'])
   })
 
   it.each([

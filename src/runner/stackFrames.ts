@@ -1,6 +1,6 @@
 import { originalPositionFor, TraceMap } from '@jridgewell/trace-mapping'
 import type { Frame } from './runner'
-import { SCRIPT_LINE_OFFSET, SCRIPT_URL, USER_FILE, USER_FILE_SOURCE } from './sandbox/protocol'
+import { buildName, SCRIPT_LINE_OFFSET, SCRIPT_URL } from './sandbox/protocol'
 
 /**
  * A line of a Chromium stack that is a place in the compiled script, with or
@@ -13,11 +13,17 @@ const FRAME_IN_SCRIPT = new RegExp(
 
 /**
  * Makes the function that turns an error's stack, as the sandbox sends it, into
- * the frames that are in the user's file, in stack order. A frame in the hidden
- * test, the test API, the runtime or the code esbuild adds is dropped. Only
- * Chromium's stack format is read.
+ * the frames that are in the user's files, in stack order, each naming its file.
+ * `files` is the names of the user's files. A frame in the hidden test, the test
+ * API, the runtime or the code esbuild adds is dropped. Only Chromium's stack
+ * format is read.
  */
-export function stackFrames(sourceMap: string): (stack: string | null) => Frame[] {
+export function stackFrames(
+  sourceMap: string,
+  files: readonly string[],
+): (stack: string | null) => Frame[] {
+  // The source map names each file as esbuild does.
+  const fileOfSource = new Map(files.map((file) => [buildName(file), file]))
   // Read only when an error with a stack arrives, which most Runs never send.
   let map: TraceMap | undefined
   return (stack) => {
@@ -33,8 +39,9 @@ export function stackFrames(sourceMap: string): (stack: string | null) => Frame[
       const column = Number(place[2]) - 1
       if (line < 1 || column < 0) return []
       const original = originalPositionFor(read, { line, column })
-      if (original.source !== USER_FILE_SOURCE || original.line === null) return []
-      return [{ file: USER_FILE, line: original.line, column: original.column + 1 }]
+      const file = original.source === null ? undefined : fileOfSource.get(original.source)
+      if (file === undefined || original.line === null) return []
+      return [{ file, line: original.line, column: original.column + 1 }]
     })
   }
 }

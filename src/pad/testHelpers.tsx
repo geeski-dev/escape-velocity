@@ -6,6 +6,7 @@ import { page, type Locator } from 'vitest/browser'
 import '../theme.css'
 import { jsu1 } from '../problems/JSU-1/problem'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
+import type { Problem } from '../problems/problem'
 import { createRunner, type Runner } from '../runner/runner'
 import { NEVER_ALIVE_DOCUMENT, SHORT_START_LIMIT_MS, TEST_START_LIMIT_MS } from '../runner/testHelpers'
 import { monaco } from './monaco'
@@ -56,6 +57,7 @@ export const ALL_PASSED = SHOWN_NAMES.map((name) => [name, 'passed'])
 let root: Root | undefined
 let container: HTMLElement | undefined
 let mountedRunner = runner
+let mountedProblem = jsu1
 
 /**
  * Call at the top of a file of mounted-pad tests. Each test then starts in a window wide
@@ -71,18 +73,19 @@ export function setUpPadTests() {
   })
 }
 
-/** Mounts the pad on JSU-1 and returns once its first render is in the document. */
-export function mountPad(padRunner = runner) {
+/** Mounts the pad, on JSU-1 unless given another problem, and returns once its first render is in the document. */
+export function mountPad(padRunner = runner, problem: Problem = jsu1) {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
   mountedRunner = padRunner
+  mountedProblem = problem
   renderPad()
 }
 
 /** Renders the mounted pad again as it is. */
 export function renderPad() {
-  flushSync(() => root?.render(<Pad runner={mountedRunner} problem={jsu1} />))
+  flushSync(() => root?.render(<Pad runner={mountedRunner} problem={mountedProblem} />))
 }
 
 export function unmountPad() {
@@ -203,7 +206,12 @@ export async function padReadyToRun() {
 
 /** Mounts a pad with code in its editor and waits until it can run. */
 export async function padWithCode(code: string, padRunner = runner) {
-  mountPad(padRunner)
+  await padOnProblem(jsu1, code, padRunner)
+}
+
+/** Mounts a pad on a problem, with code in its editor, and waits until it can run. */
+export async function padOnProblem(problem: Problem, code: string, padRunner = runner) {
+  mountPad(padRunner, problem)
   await fillEditor(code)
   await expect.element(runButton()).toBeEnabled()
 }
