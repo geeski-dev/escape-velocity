@@ -3,6 +3,8 @@ import { page, userEvent } from 'vitest/browser'
 import { pollRun } from '../runner/testHelpers'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
+import { MADE_UP_ORBIT } from '../problems/madeUpManifests'
+import type { Problem } from '../problems/problem'
 import {
   ALL_PASSED,
   consoleLines,
@@ -10,9 +12,11 @@ import {
   editorPanel,
   editorText,
   fillEditor,
+  mountPad,
   padReadyToRun,
   padWithEditor,
   press,
+  runner,
   setUpPadTests,
   SHOWN_NAMES,
   status,
@@ -21,15 +25,18 @@ import {
   unmountPad,
 } from './testHelpers'
 
-// The user's draft: kept in the browser's storage, restored on return, dropped by a Reset.
+// The user's drafts: kept in the browser's storage, restored on return, dropped by a Reset.
 // Every test drives the pad, so a pad that never calls the draft store fails here.
 
 setUpPadTests()
 
-/** Where JSU-1's draft is kept. Written out by hand: changing it would lose the user's draft. */
-const DRAFT_KEY = 'escape-velocity:draft:JSU-1'
+/** Where the draft of JSU-1's file is kept. Written out by hand: changing it would lose the user's draft. */
+const DRAFT_KEY = 'escape-velocity:draft:JSU-1/solution.ts'
+/** Where JSU-1's draft was kept before each file had its own. */
+const OLD_DRAFT_KEY = 'escape-velocity:draft:JSU-1'
 
 const savedDraft = () => localStorage.getItem(DRAFT_KEY)
+const oldDraft = () => localStorage.getItem(OLD_DRAFT_KEY)
 
 const resetButton = () => editorPanel().getByRole('button', { name: 'Reset to starter' })
 const dialog = () => page.getByRole('dialog', { name: 'Reset to starter?' })
@@ -90,6 +97,29 @@ describe('the draft', () => {
   })
 })
 
+describe('a draft saved before each file had its own', () => {
+  it('opens as the code of JSU-1\'s file, and moves to that file\'s key', async () => {
+    localStorage.setItem(OLD_DRAFT_KEY, 'const mine = 1')
+
+    await padWithEditor()
+
+    expect(editorText()).toBe('const mine = 1')
+    expect(savedDraft()).toBe('const mine = 1')
+    expect(oldDraft()).toBeNull()
+  })
+
+  it('neither replaces a newer one nor is deleted', async () => {
+    localStorage.setItem(OLD_DRAFT_KEY, 'const older = 1')
+    localStorage.setItem(DRAFT_KEY, 'const newer = 2')
+
+    await padWithEditor()
+
+    expect(editorText()).toBe('const newer = 2')
+    expect(savedDraft()).toBe('const newer = 2')
+    expect(oldDraft()).toBe('const older = 1')
+  })
+})
+
 describe('Reset to starter', () => {
   /** Mounts a pad with a draft of the user's in it, and presses "Reset to starter". */
   async function padAskingToReset() {
@@ -114,6 +144,27 @@ describe('Reset to starter', () => {
     await expect.element(dialog()).not.toBeInTheDocument()
     expect(editorText()).toBe(jsu1.starter['solution.ts'])
     expect(savedDraft()).toBeNull()
+  })
+
+  it('removes the drafts of all the problem\'s files, and no other problem\'s', async () => {
+    // MADE UP FOR TESTS: no real problem has two files yet.
+    const twoFiles: Problem = {
+      manifest: { ...MADE_UP_ORBIT, id: 'MADE-UP-TWO-FILES', files: ['solution.ts', 'words.ts'] },
+      starter: { 'solution.ts': '// made-up starter\n', 'words.ts': '// made-up words\n' },
+      hiddenTestSource: '',
+    }
+    localStorage.setItem('escape-velocity:draft:MADE-UP-TWO-FILES/solution.ts', 'const mine = 1')
+    localStorage.setItem('escape-velocity:draft:MADE-UP-TWO-FILES/words.ts', 'const word = 2')
+    localStorage.setItem(DRAFT_KEY, 'const other = 3')
+    mountPad(runner, twoFiles)
+    await expect.element(resetButton()).toBeEnabled()
+    expect(editorText()).toBe('const mine = 1')
+    await resetButton().click()
+
+    await answer('Reset').click()
+
+    expect(editorText()).toBe('// made-up starter\n')
+    expect({ ...localStorage }).toEqual({ [DRAFT_KEY]: 'const other = 3' })
   })
 
   it('makes the next Run run the starter', async () => {
@@ -222,5 +273,26 @@ describe('storage that fails', () => {
 
     await expect.element(notice()).not.toBeInTheDocument()
     expect(savedDraft()).toBe('short again')
+  })
+
+  it('keeps and opens an old draft that is too big to copy, until a Reset removes it', async () => {
+    // Really full: the old draft fits, and a copy of it beside it does not.
+    const big = 'x'.repeat(3 * 1024 * 1024)
+    localStorage.setItem(OLD_DRAFT_KEY, big)
+
+    await padWithEditor()
+
+    await expect.element(notice()).toBeVisible()
+    // Compared outside `toBe`, which would print all 3 MiB if they differed.
+    expect(editorText() === big).toBe(true)
+    expect(oldDraft() === big).toBe(true)
+    expect(savedDraft()).toBeNull()
+
+    await resetButton().click()
+    await answer('Reset').click()
+
+    // Otherwise it would be back in the editor the next time the pad opened.
+    expect(oldDraft()).toBeNull()
+    await expect.element(notice()).not.toBeInTheDocument()
   })
 })

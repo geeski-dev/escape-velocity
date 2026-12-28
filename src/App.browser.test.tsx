@@ -193,7 +193,7 @@ describe('a problem\'s own URL', () => {
 
 describe('moving from one problem to another', () => {
   it('opens the second one\'s starter, then the first one\'s own draft', async () => {
-    localStorage.setItem('escape-velocity:draft:JSU-1', '// my JSU-1 draft')
+    localStorage.setItem('escape-velocity:draft:JSU-1/solution.ts', '// my JSU-1 draft')
     mountApp('/orbit/JSU-1')
     await editorText().toBe('// my JSU-1 draft')
 
@@ -204,7 +204,7 @@ describe('moving from one problem to another', () => {
     goTo('/orbit/JSU-1')
 
     await editorText().toBe('// my JSU-1 draft')
-    expect(localStorage.getItem('escape-velocity:draft:JSU-1')).toBe('// my JSU-1 draft')
+    expect(localStorage.getItem('escape-velocity:draft:JSU-1/solution.ts')).toBe('// my JSU-1 draft')
   })
 })
 

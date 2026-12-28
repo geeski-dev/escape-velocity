@@ -8,7 +8,7 @@ import {
   type Runner,
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
-import { readDraft, removeDraft, saveDraft } from './draftStore'
+import { readDrafts, removeDrafts, saveDraft } from './draftStore'
 import { InlineText } from './InlineText'
 import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
@@ -57,7 +57,7 @@ const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
 interface PadProps {
   runner: Runner
   /**
-   * The problem open in the pad. The pad reads its draft once, when it mounts, so whatever
+   * The problem open in the pad. The pad reads its drafts once, when it mounts, so whatever
    * shows a second problem gives each its own pad, with a `key`.
    */
   problem: Problem
@@ -67,13 +67,14 @@ interface PadProps {
 
 export function Pad({ runner, problem, backLink }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
-  const [draftAtOpen] = useState(() => readDraft(problem.manifest.id))
+  const { id: problemId, files: fileNames } = problem.manifest
+  const [draftsAtOpen] = useState(() => readDrafts(problemId, fileNames))
   /** The one file the editor shows: the first on the problem's list. */
-  const editedFile = problem.manifest.files[0]
+  const editedFile = fileNames[0]
   const starter = problem.starter[editedFile]
-  const initialCode = draftAtOpen.code ?? starter
+  const initialCode = draftsAtOpen.drafts[editedFile] ?? starter
   /** Whether the browser's storage worked when last used. */
-  const [storageWorks, setStorageWorks] = useState(draftAtOpen.worked)
+  const [storageWorks, setStorageWorks] = useState(draftsAtOpen.worked)
   /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
   const code = useRef(initialCode)
   const [view, setView] = useState(NO_RUN)
@@ -99,7 +100,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
     // Every file of the problem, in the order of its files list: the editor's, and the others
     // as their starters have them.
     const files = Object.fromEntries(
-      problem.manifest.files.map((name) => [
+      fileNames.map((name) => [
         name,
         name === editedFile ? code.current : problem.starter[name],
       ]),
@@ -201,10 +202,10 @@ export function Pad({ runner, problem, backLink }: PadProps) {
               initialCode={initialCode}
               onChange={(edited) => {
                 code.current = edited
-                setStorageWorks(saveDraft(problem.manifest.id, edited))
+                setStorageWorks(saveDraft(problemId, editedFile, edited))
               }}
               starter={starter}
-              onReset={() => setStorageWorks(removeDraft(problem.manifest.id))}
+              onReset={() => setStorageWorks(removeDrafts(problemId, fileNames))}
               className="flex-1 @wide:col-start-2 @wide:row-span-full"
             />
             <Panel
