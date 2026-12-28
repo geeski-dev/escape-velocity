@@ -19,6 +19,9 @@ every rule in this file applies exactly as written. A rule changes only when its
 - `pnpm test <file>` — run one test file.
 - `pnpm dev` — frontend + API. The human runs it in their own terminal; never start it yourself (the guard blocks it).
 - `pnpm run install-hooks` — install the git pre-commit hook (once per clone).
+- In a cloud session, `scripts/cloud-session-start.sh` has already installed the dependencies and the pre-commit
+  hook. Don't run `pnpm install` yourself. If its messages at session start reported a failure, stop and tell
+  the human.
 
 ## Verify before you say done
 
