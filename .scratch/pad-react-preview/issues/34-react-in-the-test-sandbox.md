@@ -2,7 +2,7 @@
 
 **What to build:** A React problem's hidden tests render the user's components in a real browser and use them as a person would: clicking, typing, tabbing and submitting a form.
 
-**Blocked by:** 24 (Sandbox check: placement, forms and 20 Runs); 28 (Made-up problems open at `/made-up`)
+**Blocked by:** 24 (Sandbox check: placement, forms and 20 Runs); 28 (Made-up problems open at `/made-up`); 49 (Draw the test sandbox for real)
 
 **Status:** ready-for-agent
 
@@ -13,6 +13,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
 *Runtime and compiler*
 
 - [ ] A second sandbox runtime, the **React runtime**, holds React's development build, react-dom, React Testing Library and user-event. The problem's stack picks it. `ts` problems keep the plain runtime.
+- [ ] The React runtime hides every scrollbar in the test sandbox, as the plain one does (D25), and a test says so.
 - [ ] **Ask first (config):** Vite builds the second runtime beside the plain one.
 - [ ] `.tsx` files compile with React's automatic JSX runtime. `react` and `react-dom` resolve when the problem allows them.
 - [ ] The missing-export rule marks packages as external in its exports-only build: a missing export in a file that imports `react` is still reported as that. It also reads a hidden test that holds JSX.

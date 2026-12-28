@@ -345,6 +345,9 @@ New events. Every event says whether it comes from the tests or the preview.
   1. off-screen;
   2. in view but invisible (for example behind the pad, transparent), ignoring pointer input;
   3. in view, invisible, ignoring pointer input, and scaled to fit the window, so none of it is clipped.
+
+  Ticket 49 replaced the third with a fourth, **which is the one used:** the third, but almost transparent
+  (opacity 0.01) and with a line of it 1 px high left uncovered by the app along the window's top edge.
 - **What a placement must pass:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` all work,
   and focus events from a script's `focus()` are trusted. Chromium may throttle off-screen cross-origin
   frames, and a sandboxed frame counts as cross-origin.
@@ -353,11 +356,20 @@ New events. Every event says whether it comes from the tests or the preview.
     that is off-screen or clipped can fail there alone.
   - It runs at a browser window of 1280×800 and at smaller ones, 1,182 px wide included. The layout box and
     the `IntersectionObserver` entries must be the same at every size.
+  - It covers many animation frames in a row (60) on a page that changes in each, with the app covering the
+    sandbox (ticket 49). Two frames of a still page, with nothing over it, prove nothing.
+  - It runs in a browser that shows scrollbars, as a real window does (ticket 49).
 - **If every placement fails,** the ticket stops and reports to the human before anything builds on it.
 - The same ticket runs 20 Runs in 20 s with the trace tools and records start times and renderer counts
   against D11's revisit line. The placement is D14.
 - **Result (ticket 24):** the third placement. Off-screen, no animation frame fired; in view but not scaled, an
   observer with no `root` saw the target clipped at 1,182 px. The numbers are in ticket 24's Results.
+- **Correction (ticket 49):** the third placement passed ticket 24's checks but not real use. Chromium slows an
+  iframe that is never drawn to one frame a second, and in the pad it never was. The fourth placement gets every
+  frame. It needs the uncovered line and the opacity together. The numbers are in ticket 49.
+- **Scrollbars are hidden in the test sandbox,** on its page and on every element that scrolls, because macOS shows
+  or hides them by setting and by mouse or trackpad. They still scroll. The Preview keeps its normal ones. Not
+  inside a shadow root or an iframe in the sandbox: those keep their scrollbars (a known gap, D25).
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
 - **The Preview starts after the tests finish** (decided by the human on Dec 26 2026, after ticket 24). Nothing of
@@ -753,8 +765,8 @@ ticket 23's. D15 is ticket 43's: it removes the test sandbox at "tests done", wh
 ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describes. Status proposed; dates are the day
 each is committed.
 
-**D14, D22 and D23** were settled by ticket 24 and are in `DECISIONS.md`. Their drafts are gone from here so there is
-one copy. D25 corrects D14. It is ticket 49's.
+**D14, D22 and D23** were settled by ticket 24, and **D25**, which corrects D14, by ticket 49. All four are in
+`DECISIONS.md`. Their drafts are gone from here so there is one copy.
 
 **D15 — A Run starts two sandboxes from one compile: the tests, then the preview**
 - **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
@@ -808,13 +820,6 @@ one copy. D25 corrects D14. It is ticket 49's.
 - **Rejected alternative:** hand-built dividers.
 - **Revisit when:** the layout needs something the library can't do.
 
-**D25 — A sliver of the test sandbox is always drawn, so its frames never slow down**
-- **Decision:** the test sandbox stays where D14 put it, behind the app and scaled to fit the window, but at opacity 0.01, not 0. The app leaves a line 1 px high uncovered along the window's top edge, so the browser really draws part of the sandbox. It needs both: with either one alone the frames stay slow. The test sandbox hides the scrollbar of every element that scrolls in it, its page included; the Preview keeps its normal ones. This corrects D14: "transparent" no longer holds, and nor does its claim that this placement passed everything. The rest of D14 stands, its fixed size, scale, immediate layout and focus rule included.
-- **Why:** Chromium slows an iframe to one frame a second once more than three of its frames in a row were never drawn. In the pad, under D14, none ever was. On Dec 27 2026, a hidden test that changed the page each frame got 4 or 5 frames in 2 s at every window size tried, in Chromium and in Chrome, and 121 with the strip at opacity 0.01. On Dec 28, at 1280×800, the strip at opacity 0 gave 5, and so did opacity 0.01 with the sandbox fully covered. Ticket 24 asked for only two frames of a still page, with nothing covering the sandbox, so it missed this. One of its tests then failed now and then, when a sixth frame came after the 5 s cutoff.
-- **Cost:** every screen a Run starts from has to leave the strip uncovered; a test in the mounted pad catches one that doesn't. The test page is on screen at 1% in that line. It relies on how Chromium decides that a frame was drawn, which no standard describes. Hidden tests never see a scrollbar, on the page or in a scrolling element, though the Preview and a user's own window may show one.
-- **Rejected alternative:** the sandbox above the app at opacity 0.01 (also 121 frames, but it then covers the editor, and all of it is on screen at 1%); a longer cutoff (the frames would still come once a second, so tests would pass slowly or not at all); leaving the scrollbar (positions differ by 15 px between machines, and with a mouse or a trackpad).
-- **Revisit when:** the 60-frame test fails after a Chromium upgrade, a screen can't leave the strip uncovered, or a problem needs to test a scrollbar.
-
 ## Testing Decisions
 
 **What makes a good test here.** As in feature 1: a test drives a public seam and checks what the user
@@ -840,6 +845,11 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   1,182×800 and at one smaller than both (set with Vitest's `page.viewport`, as the layout tests do; the
   suite's default is 414×896). The layout box and the `IntersectionObserver` entries are the same at
   every size.
+- **Every animation frame comes** (ticket 49): in the mounted pad, a made-up hidden test moves something in each of
+  60 frames, far from the uncovered line, and finishes inside the cutoff.
+- **No scrollbar in the test sandbox** (ticket 49): the test browser shows scrollbars, and the observer tests, one
+  scrolling the page and one an element, still see the same positions.
+- **No scrollbar on the pad's own page** (ticket 49), at the four window sizes. One would make the scale too large.
 
 *Forms, kept as runner tests:*
 - A plain DOM form's `submit` handler runs by click and by Enter in the test sandbox (ticket 24, the sandbox
@@ -1114,6 +1124,9 @@ point.
   driven.
 - **Clicks into the test sandbox itself** can't happen: it is in view but ignores the pointer, so a click goes
   through to the pad. Ticket 24 keeps a mounted-pad test of that. The pointer listeners stay as a defence.
+- **Whether the test sandbox can be seen** (ticket 49): during a Debug Run whose test shows a large, bright, moving
+  box, look along the window's top edge and everywhere else, over dark and light parts of the pad. Nothing should
+  show, flicker or change colour.
 - **Touch** can't happen on this machine. The touch listeners are a defence only, with no test and no
   hand check.
 - **The made-up route is absent from a production build:** build it and confirm `/made-up` is the
@@ -1250,6 +1263,9 @@ process have no test, and say so.
 - While paused in a Debug Run, DevTools still shows the hidden tests (D12's known gap).
 - The preview sandbox can still navigate itself and send one request, as the test sandbox can (feature 1's
   known gap).
+- **Scrollbars inside a shadow root, or in an iframe inside the test sandbox, are not hidden** (ticket 49, D25).
+  The sheet that hides them is the sandbox page's own, and neither takes styles from it. A hidden test that scrolls
+  one of them may see a different layout on another machine.
 
 **Content rules this spec sets for the content skill**
 

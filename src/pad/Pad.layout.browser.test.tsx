@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page, type Locator } from 'vitest/browser'
-import { pollRun } from '../runner/testHelpers'
+import { PLACEMENT_WINDOW_SIZES, pollRun } from '../runner/testHelpers'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
 import {
   ALL_PASSED,
@@ -238,6 +238,25 @@ describe('the width where one layout becomes the other', () => {
 
     expect(padWidth()).toBe(1200)
     expectThreeColumns()
+  })
+})
+
+describe('the page around the pad', () => {
+  // The sizes the test sandbox's placement is checked at. It is scaled by the window's size, a
+  // scrollbar's included, so with one here it would be too large to fit.
+  it.each(PLACEMENT_WINDOW_SIZES)('has no scrollbar in a %i by %i window', async (width, height) => {
+    await page.viewport(width, height)
+    await padWithEditor()
+
+    const { clientWidth, clientHeight } = document.documentElement
+    expect([clientWidth, clientHeight]).toEqual([width, height])
+  })
+
+  it("is the pad's own colour where the pad leaves the window's top edge uncovered", async () => {
+    await padWithEditor()
+
+    const colourOf = (element: Element) => getComputedStyle(element).backgroundColor
+    expect(colourOf(document.documentElement)).toBe(colourOf(page.getByRole('main').element()))
   })
 })
 
