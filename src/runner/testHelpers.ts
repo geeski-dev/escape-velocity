@@ -46,6 +46,17 @@ export const LOADED: RunEvent = { type: 'loaded' }
 
 export const STOPPED: RunEvent = { type: 'stopped' }
 
+/**
+ * The window sizes the test sandbox's placement is checked at, as width and height: the size it
+ * is drawn at, the width where the pad's layout changes, one smaller than both and one larger.
+ */
+export const PLACEMENT_WINDOW_SIZES: [number, number][] = [
+  [1280, 800],
+  [1182, 800],
+  [900, 600],
+  [1700, 1000],
+]
+
 /** Every iframe on the page now. Those are the runner's sandboxes, unless a test adds its own. */
 export const sandboxes = () => document.querySelectorAll('iframe')
 

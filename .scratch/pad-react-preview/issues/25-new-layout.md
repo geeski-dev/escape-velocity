@@ -23,6 +23,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: What the panels show (Bott
 - [ ] Typed code survives every collapse, expand and change of width, and Run uses it. The editor is never remounted by a layout change.
 - [ ] The tab-switching rule and the label summaries are tested in the run view's Node tests, and the switching in the mounted pad too.
 - [ ] Ticket 19's layout tests are replaced by tests of the new layout. What they protected (no lost code, no hidden errors, no horizontal scroll) is still tested. The PR body lists each removed test and what replaces it.
+- [ ] The pad still leaves the window's top 1 px uncovered, and ticket 49's 60-frame test still passes. Nothing opaque covers that line, or the hidden tests' animation frames drop to one a second (D25).
 - [ ] `GLOSSARY.md` retires "Narrow layout" and "Wide layout" and gains "Side panel" and "Bottom panel".
 - [ ] **Hand check (the human):** 1,182 px wide, with the side panel open and collapsed.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.

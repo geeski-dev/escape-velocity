@@ -274,16 +274,32 @@ function compilerFailure(error: unknown): Compiled {
 
 const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
 
+/**
+ * The test sandbox's opacity. Not 0: Chromium would never draw it, and would slow its animation
+ * frames to one a second (DECISIONS.md D25).
+ */
+export const TEST_SANDBOX_OPACITY = '0.01'
+
+/**
+ * The height of the line along the window's top edge that the app leaves uncovered, so a sliver
+ * of the test sandbox is drawn (DECISIONS.md D25). Nothing opaque may cover it.
+ */
+export const UNCOVERED_STRIP_PX = 1
+
 /** The size the test sandbox is drawn at, whatever the size of the browser window. */
 const TEST_SANDBOX_WIDTH = 1280
 const TEST_SANDBOX_HEIGHT = 800
 
 /**
- * Hides the test sandbox from the user but draws it, so that layout, animation frames
- * and `IntersectionObserver` are real in it (DECISIONS.md D14), and focus too for a
+ * Keeps the test sandbox out of the user's sight but draws it, so that layout, animation
+ * frames and `IntersectionObserver` are real in it (DECISIONS.md D14), and focus too for a
  * `react-ts` problem. It is in view, because Chromium stops the frames of a sandbox that
  * is off-screen. It is scaled to fit the window, because an observer with no root sees
  * only what the window shows. The scale changes nothing inside it.
+ *
+ * It is behind the app, which leaves a line of it uncovered along the window's top edge, and
+ * it is almost transparent, not wholly. Chromium slows a frame that is never drawn to one
+ * animation frame a second, and it takes both to be drawn (DECISIONS.md D25).
  */
 function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
   // Without this a script's `focus()` does nothing in it. No other stack has a use for focus.
@@ -299,7 +315,7 @@ function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
     width: `${TEST_SANDBOX_WIDTH}px`,
     height: `${TEST_SANDBOX_HEIGHT}px`,
     border: '0',
-    opacity: '0',
+    opacity: TEST_SANDBOX_OPACITY,
     pointerEvents: 'none',
     transformOrigin: '0 0',
     transform: `scale(min(1, 100vw / ${TEST_SANDBOX_WIDTH}px, 100vh / ${TEST_SANDBOX_HEIGHT}px))`,
