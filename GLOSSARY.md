@@ -55,7 +55,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Narrow layout** | The pad's layout when the pad is under 1,200 px wide: two columns, with the problem panel beside a stack of the editor, the console and the test output. The only layout with collapse buttons. | two-column layout |
 | **Wide layout** | The pad's layout when the pad is 1,200 px wide or more: three columns, with the problem panel, then the editor, then the console above the test output. | three-column layout |
 | **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
-| **Draft** | The user's current code for a problem, kept in the browser so a reload doesn't lose it. Not an attempt: nothing about it is logged. | autosave, saved code |
+| **Draft** | The user's current code for one file of a problem, kept in the browser so a reload doesn't lose it. Each file has its own. Not an attempt: nothing about it is logged. | autosave, saved code |
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
 | **Runner** | The part that compiles the user's code, executes it in the sandbox and reports to the console, preview and test output. | executor, engine |
 | **Sandbox** | The isolated iframe the runner executes code in. | container, VM |

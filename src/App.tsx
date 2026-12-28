@@ -78,7 +78,7 @@ function ProblemScreen({ pool, problems, runner }: AppProps & { pool: Pool }) {
   if (!problem) return <NotFound back={MAIN_MENU} />
   return (
     <Pad
-      // A pad reads its draft once, so a second problem needs a pad of its own.
+      // A pad reads its drafts once, so a second problem needs a pad of its own.
       key={problem.manifest.id}
       runner={runner}
       problem={problem}
