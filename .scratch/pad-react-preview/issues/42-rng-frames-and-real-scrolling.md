@@ -21,4 +21,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: The test API. User stories
 **Notes:**
 
 - That the observer fires, and that every animation frame comes on a page that changes, rests on ticket 49, which corrected the placement ticket 24 chose. If either fails here, stop and tell the human.
-- Two animation frames in a row can carry the same timestamp (ticket 49, Results), so `frames(n)` counts callbacks, never timestamps.
+- Two animation frames in a row can carry the same timestamp. Ticket 49 saw it on a Linux cloud machine under load (20 of
+  2,468 Runs), never on the human's Mac (0 of 4,797). CI runs on Linux. So `frames(n)` counts callbacks, never timestamps.

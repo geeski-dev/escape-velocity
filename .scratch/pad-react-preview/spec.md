@@ -368,7 +368,8 @@ New events. Every event says whether it comes from the tests or the preview.
   iframe that is never drawn to one frame a second, and in the pad it never was. The fourth placement gets every
   frame. It needs the uncovered line and the opacity together. The numbers are in ticket 49.
 - **Scrollbars are hidden in the test sandbox,** on its page and on every element that scrolls, because macOS shows
-  or hides them by setting and by mouse or trackpad. They still scroll. The Preview keeps its normal ones.
+  or hides them by setting and by mouse or trackpad. They still scroll. The Preview keeps its normal ones. Not
+  inside a shadow root or an iframe in the sandbox: those keep their scrollbars (a known gap, D25).
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
 - **The Preview starts after the tests finish** (decided by the human on Dec 26 2026, after ticket 24). Nothing of
@@ -764,8 +765,8 @@ ticket 23's. D15 is ticket 43's: it removes the test sandbox at "tests done", wh
 ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describes. Status proposed; dates are the day
 each is committed.
 
-**D14, D22 and D23** were settled by ticket 24 and are in `DECISIONS.md`. Their drafts are gone from here so there is
-one copy. D25 corrects D14. It is ticket 49's.
+**D14, D22 and D23** were settled by ticket 24, and **D25**, which corrects D14, by ticket 49. All four are in
+`DECISIONS.md`. Their drafts are gone from here so there is one copy.
 
 **D15 — A Run starts two sandboxes from one compile: the tests, then the preview**
 - **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
@@ -818,13 +819,6 @@ one copy. D25 corrects D14. It is ticket 49's.
 - **Cost:** a dependency and its upgrades.
 - **Rejected alternative:** hand-built dividers.
 - **Revisit when:** the layout needs something the library can't do.
-
-**D25 — A sliver of the test sandbox is always drawn, so its frames never slow down**
-- **Decision:** the test sandbox stays where D14 put it, behind the app and scaled to fit the window, but at opacity 0.01, not 0. The app leaves a line 1 px high uncovered along the window's top edge, so the browser really draws part of the sandbox. It needs both: with either one alone the frames stay slow. The test sandbox hides the scrollbar of every element that scrolls in it, its page included; the Preview keeps its normal ones. This corrects D14: "transparent" no longer holds, and nor does its claim that this placement passed everything. The rest of D14 stands, its fixed size, scale, immediate layout and focus rule included.
-- **Why:** Chromium slows an iframe to one frame a second once more than three of its frames in a row were never drawn. In the pad, under D14, none ever was. On Dec 27 2026, a hidden test that changed the page each frame got 4 or 5 frames in 2 s at every window size tried, in Chromium and in Chrome, and 121 with the strip at opacity 0.01. On Dec 28, at 1280×800, the strip at opacity 0 gave 5, and so did opacity 0.01 with the sandbox fully covered. Ticket 24 asked for only two frames of a still page, with nothing covering the sandbox, so it missed this. One of its tests then failed now and then, when a sixth frame came after the 5 s cutoff.
-- **Cost:** every screen a Run starts from has to leave the strip uncovered; a test in the mounted pad catches one that doesn't. The test page is on screen at 1% in that line. It relies on how Chromium decides that a frame was drawn, which no standard describes. Hidden tests never see a scrollbar, on the page or in a scrolling element, though the Preview and a user's own window may show one.
-- **Rejected alternative:** the sandbox above the app at opacity 0.01 (also 121 frames, but it then covers the editor, and all of it is on screen at 1%); a longer cutoff (the frames would still come once a second, so tests would pass slowly or not at all); leaving the scrollbar (positions differ by 15 px between machines, and with a mouse or a trackpad).
-- **Revisit when:** the 60-frame test fails after a Chromium upgrade, a screen can't leave the strip uncovered, or a problem needs to test a scrollbar.
 
 ## Testing Decisions
 
@@ -1269,6 +1263,9 @@ process have no test, and say so.
 - While paused in a Debug Run, DevTools still shows the hidden tests (D12's known gap).
 - The preview sandbox can still navigate itself and send one request, as the test sandbox can (feature 1's
   known gap).
+- **Scrollbars inside a shadow root, or in an iframe inside the test sandbox, are not hidden** (ticket 49, D25).
+  The sheet that hides them is the sandbox page's own, and neither takes styles from it. A hidden test that scrolls
+  one of them may see a different layout on another machine.
 
 **Content rules this spec sets for the content skill**
 
