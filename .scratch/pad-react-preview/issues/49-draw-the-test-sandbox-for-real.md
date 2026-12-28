@@ -64,12 +64,13 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 
 *Focus in a real window*
 
-- [ ] In a real Chrome window that is in front, `focus()` in the test sandbox sends one trusted focus event at once. Run `focus-front.mjs` (same folder), which drives Chrome without Playwright, because Playwright makes a page believe it has focus. It says whether Chrome was in front, and a Run that wasn't answers nothing.
+- [x] In a real Chrome window that is in front, `focus()` in the test sandbox sends one trusted focus event at once. Run `focus-front.mjs` (same folder), which drives Chrome without Playwright, because Playwright makes a page believe it has focus. It says whether Chrome was in front, and a Run that wasn't answers nothing.
 - [x] The screen has to be unlocked, and the window takes the front for about 10 s, so tell the human first. If it can't be brought to the front by script, this becomes a hand check, and the Notes say so.
-- [ ] **If the event doesn't come, stop and tell the human.** Tickets 34 and 43 to 45 build on it.
-- **Open, Dec 28 2026:** `focus-front.mjs` got no focus event in a front window. `ftf.mjs`, which brings the page to
-  the front first, got one trusted event at once, headless and in a front window. Which matches a real click is a
-  guess until a hand check, so this stays unticked. Numbers under "Results on the human's Mac".
+- [x] **If the event doesn't come, stop and tell the human.** Tickets 34 and 43 to 45 build on it.
+- **Passed, Dec 28 2026, by the human's hand check:** with `focus-wait.mjs`, three real clicks on Run in a front
+  Chrome window gave 3 of 3 Runs with trusted clicks, and all five hidden tests passed, the trusted focus event
+  included. `focus-front.mjs` (CDP's click) had got no event; `ftf.mjs` (`Page.bringToFront` first) had got one. So a
+  real click works, and `focus-front.mjs`'s miss came from how it clicked. Numbers under "Results on the human's Mac".
 
 *Typing stays smooth*
 
@@ -234,11 +235,11 @@ probe scripts are in `docs/private/trace-tools/flake-900x600/evidence/mac-dec28/
   under the old placement: while keys are typed, more of its frames get through than the one a second it gets alone.
   The same run on the 144 Hz screen (by mistake, first): new minus old between −1.1 and −0.3 ms in every case.
   The first, headless measurement above was over the limit; the real-window one replaces it.
-- **Focus with a real click: not settled.** macOS blocks mouse events posted by a script here (the pointer didn't
-  move: no Accessibility access), and computer use can only read a browser. So it is a hand check in
-  `docs/private/bug-bash.md`, with `focus-wait.mjs` (in `flake-900x600/scripts/`), which waits for three real clicks
-  on Run. Two tries on Dec 28 had no clicks within their 5 minutes each, so nothing is known yet: whether no click
-  was made or the script missed them can't be told from its output.
+- **Focus with a real click: passes.** macOS blocks mouse events posted by a script here (the pointer didn't move:
+  no Accessibility access), and computer use can only read a browser, so the human clicked. `focus-wait.mjs` (in
+  `flake-900x600/scripts/`) waits for three real clicks on Run. Two tries had no clicks within their 5 minutes. The
+  third, run by the human, reported 3 of 3 Runs with trusted clicks, Chrome in front, and all five hidden tests
+  passed, the focus check included. Reported by the human; its output isn't in the evidence folder.
 - **The 480 focus failures in the 16 copies can't happen in the ordinary suite.** The file fails only after a copy
   of itself in the same page: two copies with one worker fail all four focus checks in the second. Its own suite has
   one copy. The whole browser project with one worker, so every file shares one page, passes 21 of 21 files, and in
