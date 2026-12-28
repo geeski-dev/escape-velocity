@@ -22,3 +22,12 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Drafts); D16. User st
 **Notes:**
 
 - The pad still edits one file. Ticket 32 shows two files writing two keys.
+- **Reset removes the old key too.** When an old draft can't be copied (storage is full), it stays under the old key. A Reset that left it there would bring it back the next time the pad opened. A mounted-pad test covers this with storage that is really full.
+- **An old draft left beside newer ones is ignored, not deleted,** until a Reset.
+- **Suite time (a cloud VM with 4 cores, so only the 5 s rule applies):** 46.04 s before (42.20, 46.04, 47.35; 672 tests), 45.47 s after (45.32, 45.47, 46.00; 684 tests). The difference is within the noise.
+- **Code review verdicts (the human, Dec 28 2026).** Fixed:
+  - What the pad opens with has one named type, `OpenedDrafts`.
+  - The draft store says `fileNames`, as the pad does, and the migration says `oldDraftFile`.
+  - Two tests now check that an old draft beside newer ones is left alone.
+
+  Skipped: the migration saves and removes through functions handed to it, so it isn't strictly pure; one test checks both the failed copy and the Reset after it; and if the copy saves but removing the old key fails, the pad says the draft isn't being saved until the next edit.
