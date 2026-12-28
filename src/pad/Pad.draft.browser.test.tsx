@@ -137,7 +137,8 @@ describe('Reset to starter', () => {
     expect(editorText()).toBe(jsu1.starter['solution.ts'])
 
     // With no click first: the Reset leaves the focus in the editor.
-    await userEvent.keyboard('{Meta>}z{/Meta}')
+    // Monaco's undo is Cmd+Z on a Mac and Ctrl+Z elsewhere, such as CI's Linux.
+    await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}')
 
     expect(editorText()).toBe('const mine = 12')
     expect(savedDraft()).toBe('const mine = 12')
