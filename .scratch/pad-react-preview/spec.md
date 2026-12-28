@@ -754,7 +754,7 @@ ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describe
 each is committed.
 
 **D14, D22 and D23** were settled by ticket 24 and are in `DECISIONS.md`. Their drafts are gone from here so there is
-one copy.
+one copy. D25 corrects D14. It is ticket 49's.
 
 **D15 — A Run starts two sandboxes from one compile: the tests, then the preview**
 - **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
@@ -807,6 +807,13 @@ one copy.
 - **Cost:** a dependency and its upgrades.
 - **Rejected alternative:** hand-built dividers.
 - **Revisit when:** the layout needs something the library can't do.
+
+**D25 — A sliver of the test sandbox is always drawn, so its frames never slow down**
+- **Decision:** the test sandbox stays where D14 put it, behind the app and scaled to fit the window, but at opacity 0.01, not 0. The app leaves a line 1 px high uncovered along the window's top edge, so the browser really draws part of the sandbox. The sandbox hides its own scrollbars. This corrects D14: "transparent" no longer holds, and nor does its claim that this placement passed everything. The rest of D14 stands, its fixed size, scale, immediate layout and focus rule included.
+- **Why:** Chromium slows an iframe to one frame a second once more than three of its frames in a row were never drawn. In the pad, under D14, none ever was. On Dec 27 2026, a hidden test that changed the page each frame got 4 or 5 frames in 2 s at every window size tried, in Chromium and in Chrome, and 121 with the strip. Ticket 24 asked for only two frames of a still page, with nothing covering the sandbox, so it missed this. One of its tests then failed now and then, when a sixth frame came after the 5 s cutoff.
+- **Cost:** every screen a Run starts from has to leave the strip uncovered; a test in the mounted pad catches one that doesn't. The test page is on screen at 1% in that line. It relies on how Chromium decides that a frame was drawn, which no standard describes. Hidden tests never see a scrollbar, though a user's own window may show one.
+- **Rejected alternative:** the sandbox above the app at opacity 0.01 (also 121 frames, but it then covers the editor, and all of it is on screen at 1%); a longer cutoff (the frames would still come once a second, so tests would pass slowly or not at all); leaving the scrollbar (positions differ by 15 px between machines, and with a mouse or a trackpad).
+- **Revisit when:** the 60-frame test fails after a Chromium upgrade, a screen can't leave the strip uncovered, or a problem needs to test a scrollbar.
 
 ## Testing Decisions
 
@@ -1267,13 +1274,15 @@ process have no test, and say so.
 - `docs/question-bank.md` §0.1 gains the new manifest fields in the ticket that adds them, and its
   "Reserved fields" line about starter files changes to match.
 
-**Order.** The tickets are 24 to 48 in `issues/`; numbers continue from feature 1's. Each names what blocks it.
-Nothing is marked to cut. They are built in number order, with two exceptions:
+**Order.** The tickets are 24 to 49 in `issues/`; numbers continue from feature 1's. Each names what blocks it.
+Nothing is marked to cut. They are built in number order, with three exceptions:
 
 - **Ticket 24, the sandbox check, comes first,** before ticket 23 (menu and routes). It is the one ticket that
   can change the plan. Ticket 23 comes second.
 - **Ticket 43 (the tests hand focus back) comes soon after ticket 34** (React in the test sandbox), and before ticket
   36 (the Preview). Until it lands, every React Run whose tests focus something leaves focus in the hidden sandbox.
   It also removes the test sandbox at "tests done", which ticket 36 builds on.
+- **Ticket 49 (draw the test sandbox for real) comes before ticket 28.** It corrects the placement ticket 24 chose, which
+  tickets 34 and 42 build on.
 
 If something can't fit, it is raised at the Dec 31 checkpoint, not cut in the spec.
