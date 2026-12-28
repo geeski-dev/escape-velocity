@@ -171,3 +171,11 @@ repo's `DECISIONS.md`.
 - **Cost:** one acorn parse per imported user file per Run. The rule relies on esbuild writing a file's exports as `export { … }` lists; if an upgrade changes that, every Run reports missing exports and JSU-1's tests fail. A user's file that reads a name through another file's empty re-export still compiles and throws when the name is called (the spec's "Known gaps").
 - **Rejected alternative:** `verbatimModuleSyntax` in the build's TypeScript options (tried: the metafile and the build were unchanged); following re-exports through the files with acorn (a second linker beside esbuild's); loading the user's files as JavaScript so that esbuild reports the re-export (a type re-exported without `type` is legal under the pad's type options, and would become an error).
 - **Revisit when:** esbuild's metafile leaves out a re-export that finds nothing, or a user file's empty re-export needs a compile error too.
+
+## D26 — This project runs the trial of Ship mode
+- **Date / status:** 2026-12-28 / accepted as a trial
+- **Decision:** Escape Velocity is the one project where the harness template's Ship mode is trialed. What the mode is, which rules it relaxes and when the trial ends are recorded in the template's own decision log (`ai-harness-template`, `DECISIONS.md`, "Trial: Ship mode in Escape Velocity"), not here. This repo changes one step at a time: CI and branch protection on `main` first, then each relaxed rule as its own change to `CLAUDE.md` or `.claude/settings.json`. Until such a change lands, every rule in `CLAUDE.md` applies as written.
+- **Why:** this app is a tool to finish and use. Under the strict process the human approved dozens of prompts per slice without reading them and carried review output between agents by hand.
+- **Cost:** for the length of the trial this repo's rules differ from the template's. An agent that reads "Ship mode" as permission before a rule's text changes would skip a stop that still applies; the Mode section in `CLAUDE.md` says so.
+- **Rejected alternative:** recording the harness decisions here (they belong to the template); building the faster process in the template first (it would be designed from guesses, before any run).
+- **Revisit when:** the trial ends: one unattended cloud run finishes cleanly, or one of the template entry's stop conditions is met.

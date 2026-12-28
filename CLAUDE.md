@@ -7,6 +7,11 @@ Roadmap and standing rules: `docs/product.md`. Problems: `docs/question-bank.md`
 
 Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint. pnpm.
 
+## Mode
+
+This project is the trial of the harness's Ship mode (`DECISIONS.md` D26). The mode changes nothing by itself:
+every rule in this file applies exactly as written. A rule changes only when its text in this file changes.
+
 ## Commands
 
 - `pnpm install --frozen-lockfile` — install. Never `pnpm add <pkg>`; see Dependencies.
