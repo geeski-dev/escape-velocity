@@ -22,10 +22,11 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 
 *First, before anything else is built: the strip in a real window*
 
-- [ ] In a real window on this Mac's built-in screen, in Chromium and in Chrome, a hidden test that changes the page in each of 60 frames gets every frame, with no wait near a second. So far the strip has only run headless, at device pixel ratio 1.
-- [ ] The window reports `devicePixelRatio` 2, and the Notes say so. An external screen can report 1: the real windows of Dec 27 did.
+- [ ] In a real window on every screen that is connected, in Chromium and in Chrome, a hidden test that changes the page in each of 60 frames gets every frame, with no wait near a second. So far the strip has only run headless, at device pixel ratio 1.
+- [ ] The Notes give each screen's `devicePixelRatio`, as the window on it reports it. The built-in screen should report 2. An external one can report 1: the real windows of Dec 27 did.
 - [ ] The same again at half scale (for example `--force-device-scale-factor=0.5`), where the 1 px strip is less than one device pixel.
-- [ ] **If either fails, stop and tell the human.**
+- [ ] If no ratio 2 screen is available, run it at ratio 1 and at half scale, say in the Notes that ratio 2 is untested, and add it to the hand checks in `docs/private/bug-bash.md`. That alone doesn't keep the ticket open.
+- [ ] **If any of these runs fails, stop and tell the human.**
 - [ ] The windows take the front for a moment, so tell the human first. If the screen is locked, do the rest and leave the ticket open on this item.
 
 *Placement*
