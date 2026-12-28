@@ -2,6 +2,7 @@ import { Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode }
 import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
+  UNCOVERED_STRIP_PX,
   type ConsoleLevel,
   type PrepareResult,
   type RunHandle,
@@ -142,7 +143,13 @@ export function Pad({ runner, problem, backLink }: PadProps) {
 
   return (
     // The container the layout's queries measure. It has no padding, so they see the pad's whole width.
-    <main className="@container h-screen bg-surface font-ui text-text">
+    // Its background stops short of its see-through top border, which leaves a line of the test
+    // sandbox uncovered. Without that, Chromium slows the sandbox's animation frames to one a
+    // second (DECISIONS.md D25). Nothing opaque may cover the line.
+    <main
+      className="@container h-screen bg-surface bg-clip-padding font-ui text-text"
+      style={{ borderTop: `${UNCOVERED_STRIP_PX}px solid transparent` }}
+    >
       <div className="flex h-full flex-col gap-3 p-3">
         <div className="flex items-center gap-3">
           {backLink}

@@ -347,6 +347,42 @@ describe('a Run', () => {
     expect(sandboxes()).toHaveLength(1)
   })
 
+  it('draws every animation frame of a hidden test that changes its page, with the pad over the sandbox', async () => {
+    // MADE UP FOR TESTS. Not a problem. Chromium slows a frame that is never drawn to one
+    // animation frame a second, and then the cutoff comes first (DECISIONS.md D25). What moves
+    // is in the sandbox's far corner from the strip of it that the pad leaves uncovered.
+    const moving: Problem = {
+      manifest: { ...MADE_UP_ORBIT, id: 'MADE-UP-MOVING' },
+      starter: { 'solution.ts': `export function madeUp(): void {}\n` },
+      hiddenTestSource: `
+        import { test } from 'pad:test'
+
+        test('moves a box in each of 60 frames', async () => {
+          const box = document.createElement('div')
+          Object.assign(box.style, {
+            position: 'fixed',
+            right: '0',
+            bottom: '0',
+            width: '100px',
+            height: '100px',
+            background: 'white',
+          })
+          document.body.append(box)
+          for (let frame = 1; frame <= 60; frame += 1) {
+            box.style.right = frame + 'px'
+            await new Promise(requestAnimationFrame)
+          }
+        })
+      `,
+    }
+    mountPad(runner, moving)
+    await expect.element(runButton()).toBeEnabled()
+
+    press('Run')
+
+    await pollRun(testRows).toEqual([['moves a box in each of 60 frames', 'passed']])
+  })
+
   it('removes its sandbox when the pad goes away', async () => {
     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
     press('Run')

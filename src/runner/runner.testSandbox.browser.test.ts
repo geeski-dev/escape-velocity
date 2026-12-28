@@ -4,7 +4,15 @@ import { page, userEvent } from 'vitest/browser'
 import announcerPath from './fixtures/announcesItself.svg?no-inline'
 import { drawnProblem } from './fixtures/drawnProblem/problem'
 import { createRunner, type RunEvent, type RunProblem } from './runner'
-import { LOADED, log, NO_TESTS, pollRun, sandboxes, trackRuns } from './testHelpers'
+import {
+  LOADED,
+  log,
+  NO_TESTS,
+  PLACEMENT_WINDOW_SIZES,
+  pollRun,
+  sandboxes,
+  trackRuns,
+} from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
@@ -40,12 +48,10 @@ afterEach(() => {
 
 describe('the test sandbox', () => {
   // The hidden tests hold the sizes and the entries they expect, so passing at every window
-  // size is what shows that the window's size changes none of them.
-  it.each([
-    [1280, 800],
-    [1182, 800],
-    [900, 600],
-  ])('has real focus, layout, frames and observers in a %i by %i window', async (width, height) => {
+  // size is what shows that the window's size changes none of them. One observer scrolls the
+  // sandbox's page and the other an element in it, so a scrollbar on either would move what
+  // they report: the test browser shows scrollbars (vitest.config.ts).
+  it.each(PLACEMENT_WINDOW_SIZES)('has real focus, layout, frames and observers in a %i by %i window', async (width, height) => {
     await page.viewport(width, height)
 
     const events = await runToTestsDone('', drawnProblem)
