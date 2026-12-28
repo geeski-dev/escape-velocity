@@ -29,3 +29,13 @@
    */
   --container-wide: 1200px;
 }
+
+/*
+ * The pad leaves the window's top 1 px uncovered (Pad.tsx), and this is what shows there.
+ * Without it that would be a line of the browser's own white.
+ */
+@layer base {
+  html {
+    background-color: var(--color-surface);
+  }
+}

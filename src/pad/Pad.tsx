@@ -141,7 +141,10 @@ export function Pad({ runner, problem, backLink }: PadProps) {
 
   return (
     // The container the layout's queries measure. It has no padding, so they see the pad's whole width.
-    <main className="@container h-screen bg-surface font-ui text-text">
+    // Its background stops short of its see-through top border, which leaves a line of the test
+    // sandbox uncovered. Without that, Chromium slows the sandbox's animation frames to one a
+    // second (DECISIONS.md D25). Nothing opaque may cover the line.
+    <main className="@container h-screen border-t border-transparent bg-surface bg-clip-padding font-ui text-text">
       <div className="flex h-full flex-col gap-3 p-3">
         <div className="flex items-center gap-3">
           {backLink}

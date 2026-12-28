@@ -130,3 +130,32 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
   - "Hand checks": add whether the sandbox can be seen.
 - **Anything opaque over the strip brings the slowdown back:** a dialog's backdrop is see-through, but a full-screen panel would not be. The kept test covers the pad as it is, not every later screen.
 - A hidden tab, or a window fully covered by another, still stops frames. That is ticket 45's.
+
+**Results so far: cloud VM, virtual display, 4 cores** (Dec 28 2026; Playwright's Chromium 161.0.8219.4 and Chrome for Testing 159.0.8154.112). Every number in this section is from that machine. The rest of the ticket moves to the human's Mac. `docs/private/` isn't in a cloud clone, so stand-in scripts were used, not the ones named above.
+
+- **How the strip is made:** the pad stays as high as the window and has a see-through top border 1 px high that its background doesn't paint under. A 1 px margin was tried first: in Vitest's test page it made the page 801 px high and brought a scrollbar.
+- **Headed windows on a virtual display, not physical screens.** Built pad, a box moved at the sandbox's bottom right in each of 60 frames, 5 Runs per row and browser. The criterion about real screens stays open.
+
+  | `devicePixelRatio` (set by `--force-device-scale-factor`) | Chromium: 60 frames, longest wait | Chrome: 60 frames, longest wait |
+  |---|---|---|
+  | 1 | 987 to 996 ms, 24 ms | 985 to 996 ms, 26 ms |
+  | 2 | 984 to 995 ms, 27 ms | 981 to 1,006 ms, 36 ms |
+  | 0.5 | 983 to 1,014 ms, 52 ms | 986 to 994 ms, 24 ms |
+
+  The old placement at ratio 1 was cut off in 2 of 2 Runs in each browser.
+- **Frames in 2 s, headless, built pad,** 3 Runs at each of the four sizes: 120 to 122 in Chromium, 119 to 122 in Chrome.
+- **Ticket 24's five hidden tests, headless, built pad,** 5 Runs at each of the four sizes: Chrome 20 of 20 Runs passed, Chromium 19 of 20. The other Run failed "animation frames fire"; its message wasn't recorded (see "Repeated timestamps").
+- **A rare stall remains, so "no slow Run" is not met here.** Runs of `drawnProblem` in eight pads at once at 900×600, Chromium, headless. This is the time inside the tests, without the sandbox's start, which is slow at times under this load:
+
+  | Placement | Runs | Over 0.5 s in the tests | Cut off |
+  |---|---|---|---|
+  | The strip, opacity 0.01 | 5,627 (365, 1,723, 1,785, 1,754) | 4: waits of 691, 773 and 1,370 ms, and one Run of 1,527 ms in all | 0 |
+  | Control: on top, opacity 1 | 4,373 (553, 1,898, 1,922) | 1: a wait of 445 ms, 514 ms in all | 0 |
+
+  Timers in the sandbox kept running during the three waits that were timed. Not explained. Counted with the sandbox's start, on an earlier batch, 6 of 380 Runs took over 1 s with the strip and 123 of 155 with the old placement.
+- **Repeated timestamps: an existing test can now fail.** "animation frames fire" needs the second frame's timestamp to be later than the first's, and Chromium sometimes gives both the same one. In the eight-pad Runs: 20 of 2,468 with the strip (5 of 380, 7 of 365, 8 of 1,723), 1 of 553 with the control. So the strip isn't the only cause. The last two batches' counts weren't kept. The test is unchanged; the human decides.
+- **The kept 60-frame test** fails on the old placement, with the strip covered, and at opacity 0. It passes with both.
+- **Scrollbars:** hidden by a style sheet made in script, with the policy unchanged. The placement tests fail if only the page's is hidden (285 px wide, not 300) and if only the elements' are (1065, not 1080). The sheet doesn't reach into a shadow root.
+- **Suite time:** before, 51.95, 40.31 and 39.71 s (median 40.31 s, 672 tests); the first of those runs failed on the 900×600 flake. After: two runs only, 47.20 and 51.95 s (679 tests). The first failed on `runner.browser.test.ts`, which still expected opacity 0; it now expects 0.01, and the second passed. That is more than the 5 s limit above the median before, but not a median of three: measure it properly.
+- **Not run here:** 20 Runs in 20 s, the 16 copies of the runner's test, focus in a front window, typing, the suite's time after as a median of three, code review.
+- **Still to write:** D25, from the Mac's numbers. Code comments already name it, and it isn't in `DECISIONS.md` yet. The hand check has to be added to `docs/private/bug-bash.md`; its text is in the spec's "Hand checks".

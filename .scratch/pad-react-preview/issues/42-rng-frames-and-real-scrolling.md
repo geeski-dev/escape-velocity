@@ -20,4 +20,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: The test API. User stories
 
 **Notes:**
 
-- Ticket 24 already proved that the observer fires in the chosen placement. If it doesn't here, stop and tell the human.
+- That the observer fires, and that every animation frame comes on a page that changes, rests on ticket 49, which corrected the placement ticket 24 chose. If either fails here, stop and tell the human.
+- Two animation frames in a row can carry the same timestamp (ticket 49, Results), so `frames(n)` counts callbacks, never timestamps.

@@ -17,6 +17,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Layout); D21. User st
 - [ ] Monaco re-measures when its box changes, and typed code survives every resize.
 - [ ] Mounted-pad tests use a real drag and a real double-click, and cover minimum sizes, a remount, and Monaco's measured width.
 - [ ] Ticket 25's collapse buttons, starting sizes and layout tests still hold.
+- [ ] The pad still leaves the window's top 1 px uncovered, and ticket 49's 60-frame test still passes. Nothing opaque covers that line, or the hidden tests' animation frames drop to one a second (D25).
 - [ ] A `ts` problem, with no Preview, resizes and remembers its sizes too.
 - [ ] D21 is committed once the human approves it.
 - [ ] **Hand check (the human):** 1,182 px wide, with the side panel open and collapsed.

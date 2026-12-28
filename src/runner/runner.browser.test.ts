@@ -345,13 +345,14 @@ describe('a file that throws while loading', () => {
 })
 
 describe('the sandbox', () => {
-  it('is one invisible iframe that allows scripts and forms and nothing else', async () => {
+  it('is one almost transparent iframe that allows scripts and forms and nothing else', async () => {
     const { events } = start(`console.log('running')`)
     await pollRun(() => events).toContainEqual(LOADED)
 
     expect(sandboxes()).toHaveLength(1)
     expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts allow-forms')
-    expect(sandboxes()[0].checkVisibility({ opacityProperty: true })).toBe(false)
+    // Not 0: Chromium would never draw it, and would slow its animation frames (DECISIONS.md D25).
+    expect(getComputedStyle(sandboxes()[0]).opacity).toBe('0.01')
   })
 
   it('is fresh for every Run', async () => {

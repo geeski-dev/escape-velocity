@@ -16,6 +16,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
 - [ ] The preview sandbox is made once the tests finish: at "tests done", or at the cutoff when a test hung after "loaded". Nothing of the app runs before that. It has no cutoff, no clock, no test API and no `allow` attribute.
 - [ ] It renders the **entry file**, a normal file that calls `createRoot` from `react-dom/client` itself. With no entry file it renders the first file's default export, in StrictMode, with no props.
 - [ ] `react-dom/client` can be imported by any file of a `react-ts` problem without being on its allowed imports. `react-dom` alone still has to be listed.
+- [ ] The Preview keeps the browser's normal scrollbars, on its page and in any element that scrolls. The runtime hides them in the test sandbox alone (D25). A test says so.
 - [ ] The runner emits "preview starting", "preview started", "preview not started" with its reason, and "preview console". The missing-export rule ignores the entry file.
 - [ ] **In an ordinary Run only one sandbox is ever on the page.** The test sandbox is removed before the preview sandbox is added, never after: added first, it would share the old one's process and wait for its loop to end.
 - [ ] **In a Debug Run** the Preview starts at "tests done" too, and a test that is paused or hangs holds it back. The test sandbox stays alive beside it until the Run is discarded, and the two share a thread (the spec's "Known gaps").

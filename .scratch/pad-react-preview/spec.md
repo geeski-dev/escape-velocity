@@ -345,6 +345,9 @@ New events. Every event says whether it comes from the tests or the preview.
   1. off-screen;
   2. in view but invisible (for example behind the pad, transparent), ignoring pointer input;
   3. in view, invisible, ignoring pointer input, and scaled to fit the window, so none of it is clipped.
+
+  Ticket 49 replaced the third with a fourth, **which is the one used:** the third, but almost transparent
+  (opacity 0.01) and with a line of it 1 px high left uncovered by the app along the window's top edge.
 - **What a placement must pass:** focus, layout, `requestAnimationFrame` and `IntersectionObserver` all work,
   and focus events from a script's `focus()` are trusted. Chromium may throttle off-screen cross-origin
   frames, and a sandboxed frame counts as cross-origin.
@@ -353,11 +356,19 @@ New events. Every event says whether it comes from the tests or the preview.
     that is off-screen or clipped can fail there alone.
   - It runs at a browser window of 1280×800 and at smaller ones, 1,182 px wide included. The layout box and
     the `IntersectionObserver` entries must be the same at every size.
+  - It covers many animation frames in a row (60) on a page that changes in each, with the app covering the
+    sandbox (ticket 49). Two frames of a still page, with nothing over it, prove nothing.
+  - It runs in a browser that shows scrollbars, as a real window does (ticket 49).
 - **If every placement fails,** the ticket stops and reports to the human before anything builds on it.
 - The same ticket runs 20 Runs in 20 s with the trace tools and records start times and renderer counts
   against D11's revisit line. The placement is D14.
 - **Result (ticket 24):** the third placement. Off-screen, no animation frame fired; in view but not scaled, an
   observer with no `root` saw the target clipped at 1,182 px. The numbers are in ticket 24's Results.
+- **Correction (ticket 49):** the third placement passed ticket 24's checks but not real use. Chromium slows an
+  iframe that is never drawn to one frame a second, and in the pad it never was. The fourth placement gets every
+  frame. It needs the uncovered line and the opacity together. The numbers are in ticket 49.
+- **Scrollbars are hidden in the test sandbox,** on its page and on every element that scrolls, because macOS shows
+  or hides them by setting and by mouse or trackpad. They still scroll. The Preview keeps its normal ones.
 - **The preview sandbox** fills the Preview pane. It has no `allow` attribute, so it can't take focus until
   the user clicks into it. It has no cutoff, no fake clock and no tests.
 - **The Preview starts after the tests finish** (decided by the human on Dec 26 2026, after ticket 24). Nothing of
@@ -840,6 +851,11 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   1,182×800 and at one smaller than both (set with Vitest's `page.viewport`, as the layout tests do; the
   suite's default is 414×896). The layout box and the `IntersectionObserver` entries are the same at
   every size.
+- **Every animation frame comes** (ticket 49): in the mounted pad, a made-up hidden test moves something in each of
+  60 frames, far from the uncovered line, and finishes inside the cutoff.
+- **No scrollbar in the test sandbox** (ticket 49): the test browser shows scrollbars, and the observer tests, one
+  scrolling the page and one an element, still see the same positions.
+- **No scrollbar on the pad's own page** (ticket 49), at the four window sizes. One would make the scale too large.
 
 *Forms, kept as runner tests:*
 - A plain DOM form's `submit` handler runs by click and by Enter in the test sandbox (ticket 24, the sandbox
@@ -1114,6 +1130,9 @@ point.
   driven.
 - **Clicks into the test sandbox itself** can't happen: it is in view but ignores the pointer, so a click goes
   through to the pad. Ticket 24 keeps a mounted-pad test of that. The pointer listeners stay as a defence.
+- **Whether the test sandbox can be seen** (ticket 49): during a Debug Run whose test shows a large, bright, moving
+  box, look along the window's top edge and everywhere else, over dark and light parts of the pad. Nothing should
+  show, flicker or change colour.
 - **Touch** can't happen on this machine. The touch listeners are a defence only, with no test and no
   hand check.
 - **The made-up route is absent from a production build:** build it and confirm `/made-up` is the

@@ -40,11 +40,14 @@ afterEach(() => {
 
 describe('the test sandbox', () => {
   // The hidden tests hold the sizes and the entries they expect, so passing at every window
-  // size is what shows that the window's size changes none of them.
+  // size is what shows that the window's size changes none of them. One observer scrolls the
+  // sandbox's page and the other an element in it, so a scrollbar on either would move what
+  // they report: the test browser shows scrollbars (vitest.config.ts).
   it.each([
     [1280, 800],
     [1182, 800],
     [900, 600],
+    [1700, 1000],
   ])('has real focus, layout, frames and observers in a %i by %i window', async (width, height) => {
     await page.viewport(width, height)
 

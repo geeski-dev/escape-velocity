@@ -241,6 +241,30 @@ describe('the width where one layout becomes the other', () => {
   })
 })
 
+describe('the page around the pad', () => {
+  // The four sizes the test sandbox's placement is checked at. It is scaled by the window's
+  // size, a scrollbar's included, so with one here it would be too large to fit.
+  it.each([
+    [1280, 800],
+    [1182, 800],
+    [900, 600],
+    [1700, 1000],
+  ])('has no scrollbar in a %i by %i window', async (width, height) => {
+    await page.viewport(width, height)
+    await padWithEditor()
+
+    const { clientWidth, clientHeight } = document.documentElement
+    expect([clientWidth, clientHeight]).toEqual([width, height])
+  })
+
+  it("is the pad's own colour where the pad leaves the window's top edge uncovered", async () => {
+    await padWithEditor()
+
+    const colourOf = (element: Element) => getComputedStyle(element).backgroundColor
+    expect(colourOf(document.documentElement)).toBe(colourOf(page.getByRole('main').element()))
+  })
+})
+
 describe('a change of layout', () => {
   it('keeps the typed code in the same editor, and Run uses it', async () => {
     // The code is nowhere but the editor. A second editor would open with the starter.

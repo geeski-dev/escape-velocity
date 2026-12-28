@@ -37,6 +37,22 @@ type ShownMethod = keyof typeof SHOWN_AS
 // The only window the request is taken from. Events go back on the port it carries.
 const page = window.parent
 
+/**
+ * Hides the scrollbar of the sandbox's page and of every element in it, whenever it is added;
+ * all of them still scroll. Whether a scrollbar takes up room depends on the machine's settings
+ * and on its mouse or trackpad, and a hidden test must find the same layout on each (DECISIONS.md
+ * D25). A sheet made by script, because the sandbox's policy blocks styles written in markup.
+ *
+ * It doesn't reach into a shadow root, which takes no styles from the page around it.
+ *
+ * For the test sandbox alone: the Preview keeps the browser's own scrollbars.
+ */
+function hideScrollbars() {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('* { scrollbar-width: none !important }')
+  document.adoptedStyleSheets.push(sheet)
+}
+
 function onRequest(request: MessageEvent<RunRequest>) {
   if (request.source !== page) return
   window.removeEventListener('message', onRequest)
@@ -55,6 +71,8 @@ function onRequest(request: MessageEvent<RunRequest>) {
 
   // The sandbox's sign of life, sent before any user code runs: the page counts the cutoff from it.
   send({ type: 'started' })
+
+  hideScrollbars()
 
   // Held before any user code runs, like the methods below, so the notice still reaches DevTools.
   const warnInDevTools = console.warn.bind(console)

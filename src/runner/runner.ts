@@ -279,11 +279,15 @@ const TEST_SANDBOX_WIDTH = 1280
 const TEST_SANDBOX_HEIGHT = 800
 
 /**
- * Hides the test sandbox from the user but draws it, so that layout, animation frames
- * and `IntersectionObserver` are real in it (DECISIONS.md D14), and focus too for a
+ * Keeps the test sandbox out of the user's sight but draws it, so that layout, animation
+ * frames and `IntersectionObserver` are real in it (DECISIONS.md D14), and focus too for a
  * `react-ts` problem. It is in view, because Chromium stops the frames of a sandbox that
  * is off-screen. It is scaled to fit the window, because an observer with no root sees
  * only what the window shows. The scale changes nothing inside it.
+ *
+ * It is behind the app, which leaves a line of it uncovered along the window's top edge, and
+ * it is almost transparent, not wholly. Chromium slows a frame that is never drawn to one
+ * animation frame a second, and it takes both to be drawn (DECISIONS.md D25).
  */
 function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
   // Without this a script's `focus()` does nothing in it. No other stack has a use for focus.
@@ -299,7 +303,7 @@ function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
     width: `${TEST_SANDBOX_WIDTH}px`,
     height: `${TEST_SANDBOX_HEIGHT}px`,
     border: '0',
-    opacity: '0',
+    opacity: '0.01',
     pointerEvents: 'none',
     transformOrigin: '0 0',
     transform: `scale(min(1, 100vw / ${TEST_SANDBOX_WIDTH}px, 100vh / ${TEST_SANDBOX_HEIGHT}px))`,
