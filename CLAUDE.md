@@ -41,6 +41,8 @@ needed, say why first; editing those files asks the human.
   nothing else running.
 - If the median passes 45 s, the next ticket is "make the suite faster". Propose it, with time and memory measured.
 - Stop and tell the human if a ticket adds more than 5 s or the suite passes 60 s.
+- The 45 s and 60 s limits are measured on the human's Mac. In a cloud session or in CI, measure before and after
+  on that same machine, apply only the 5 s rule, and report the numbers.
 - Never trim or skip a test to get under. Why there is a budget: `DECISIONS.md` D22.
 
 ## Workflow
@@ -89,6 +91,16 @@ never spoiled (`docs/product.md`, "How content is written").
 ## Dependencies
 
 Propose a new dependency with name, version, why, and the alternative considered. The human runs the install.
+
+## Branches
+
+A branch's name says what the branch does.
+
+- A ticket's branch is the ticket's number and a short slug of its title: `27-run-several-files`.
+- A docs-only branch starts with `docs-`: `docs-ticket-49`.
+- Anything else is two to five plain words: `cloud-setup`.
+- If a session starts on a generated name, such as a cloud session's `claude/...`, create a properly named
+  branch before the first commit and push that one.
 
 ## Commits
 
