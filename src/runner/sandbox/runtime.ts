@@ -43,9 +43,11 @@ const page = window.parent
  * and on its mouse or trackpad, and a hidden test must find the same layout on each (DECISIONS.md
  * D25). A sheet made by script, because the sandbox's policy blocks styles written in markup.
  *
- * It doesn't reach into a shadow root, which takes no styles from the page around it.
+ * It doesn't reach into a shadow root, which takes no styles from the page around it, or into
+ * an iframe inside the sandbox: their scrollbars still show (a known gap, D25).
  *
- * For the test sandbox alone: the Preview keeps the browser's own scrollbars.
+ * It runs for every sandbox today, because every sandbox is a test sandbox. Ticket 36 must keep
+ * it out of the Preview, which keeps the browser's own scrollbars.
  */
 function hideScrollbars() {
   const sheet = new CSSStyleSheet()

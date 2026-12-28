@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import pixelPath from './fixtures/pixel.svg?url'
-import { createRunner, type Frame, type RunEvent, type RunHandle } from './runner'
+import {
+  createRunner,
+  TEST_SANDBOX_OPACITY,
+  type Frame,
+  type RunEvent,
+  type RunHandle,
+} from './runner'
 import {
   DEFINE_GET_STUCK,
   frameAt,
@@ -352,7 +358,8 @@ describe('the sandbox', () => {
     expect(sandboxes()).toHaveLength(1)
     expect(sandboxes()[0].getAttribute('sandbox')).toBe('allow-scripts allow-forms')
     // Not 0: Chromium would never draw it, and would slow its animation frames (DECISIONS.md D25).
-    expect(getComputedStyle(sandboxes()[0]).opacity).toBe('0.01')
+    expect(getComputedStyle(sandboxes()[0]).opacity).toBe(TEST_SANDBOX_OPACITY)
+    expect(Number(TEST_SANDBOX_OPACITY)).toBeGreaterThan(0)
   })
 
   it('is fresh for every Run', async () => {
