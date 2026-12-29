@@ -189,6 +189,7 @@ export async function clickFirstLine() {
   await expect.element(editorInput()).toBeInTheDocument()
   const [firstLine] = editorText().split('\n')
   await editorPanel().getByText(firstLine).click()
+  await expect.element(editorInput()).toHaveFocus()
 }
 
 /**

@@ -404,7 +404,6 @@ describe('code typed into the editor', () => {
     await padReadyToRun()
     // Puts the cursor in the starter's first line. The keys then open an empty line above it.
     await clickFirstLine()
-    await expect.element(editorInput()).toHaveFocus()
     await userEvent.keyboard('{Home}{Enter}{ArrowUp}')
 
     await userEvent.keyboard(`console.log('typed by hand')`)
@@ -420,11 +419,10 @@ describe('code typed into the editor', () => {
     vi.stubGlobal('requestIdleCallback', () => 0)
     onTestFinished(() => void vi.unstubAllGlobals())
     await padWithEditor()
-    // Coloured, the line would have an element for each word.
-    expect(editorPanel().getByText('debounce').elements()).toEqual([])
 
     await clickFirstLine()
-    await expect.element(editorInput()).toHaveFocus()
+    // Still not coloured: a coloured line has an element for each word. Typing colours it.
+    expect(editorPanel().getByText('debounce').elements()).toEqual([])
     await userEvent.keyboard('{Home}a')
 
     expect(editorText()).toBe(`a${jsu1.starter['solution.ts']}`)
@@ -440,7 +438,6 @@ describe('the Run shortcut', () => {
   it.each(SHORTCUTS)('%s in the editor starts a Run and leaves the text alone', async (_, keys) => {
     await padReadyToRun()
     await clickFirstLine()
-    await expect.element(editorInput()).toHaveFocus()
 
     await userEvent.keyboard(keys)
 
@@ -483,7 +480,6 @@ describe('the Run shortcut', () => {
   it('does nothing until the compiler is ready, not even in the editor', async () => {
     mountPad({ ...runner, prepare: () => new Promise(() => {}) })
     await clickFirstLine()
-    await expect.element(editorInput()).toHaveFocus()
 
     await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
 

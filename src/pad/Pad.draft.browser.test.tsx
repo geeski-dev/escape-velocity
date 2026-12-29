@@ -74,7 +74,6 @@ describe('the draft', () => {
     await padWithEditor()
     expect(savedDraft()).toBeNull()
     await clickFirstLine()
-    await expect.element(editorInput()).toHaveFocus()
 
     await userEvent.keyboard('{Home}a')
     expect(savedDraft()).toBe(editorText())
