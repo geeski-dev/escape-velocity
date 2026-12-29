@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the panels show; Config changes; D18. User stories: 65 to 69, 77, 89. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

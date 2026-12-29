@@ -4,7 +4,7 @@
 
 **Blocked by:** 26 (Problem folders and the files list)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler; Stack frames. User stories: 20, 21, 32. Terms follow `GLOSSARY.md`.
 

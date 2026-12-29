@@ -4,7 +4,7 @@
 
 **Blocked by:** 23 (A main menu, a list per pool, and a route per problem (`.scratch/pad-run-ts/issues/`))
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Problem data; D16; Config changes. User stories: 76, 79 to 81. Terms follow `GLOSSARY.md`.
 
