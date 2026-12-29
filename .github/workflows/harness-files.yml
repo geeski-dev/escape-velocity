@@ -1,0 +1,66 @@
+# Fails a pull request that changes the harness or a check, unless a person has approved that change.
+#
+# It runs on pull_request_target, so GitHub takes this file from main, not from the pull request.
+# A pull request therefore cannot rewrite the check that judges it. Nothing here checks out or runs
+# the pull request's code: it only reads the list of changed files and the labels.
+#
+# A person approves a harness change by adding the label below after reading the diff. Agents never add it.
+# New commits remove the label, so an approval covers only what was looked at.
+# Limit: an agent acting with the owner's GitHub login could add the label. That would show on the pull
+# request's timeline. This check makes the change visible and deliberate, not impossible.
+
+name: Harness files
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write # to remove the approval label when new commits arrive
+  issues: write
+
+concurrency:
+  group: harness-files-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  harness-files:
+    name: Harness files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      ACTION: ${{ github.event.action }}
+      LABEL: harness-change-approved
+    steps:
+      - name: Look for changes to harness and check files
+        run: |
+          set -euo pipefail
+          # Rules files and Claude settings at any depth, CI, git hooks, the scripts that set up the checks,
+          # lint, type, test and package configs, the lockfile, and the ignore files.
+          protected='^((.*/)?(CLAUDE|AGENTS)(\.local)?\.md|DECISIONS\.md|(.*/)?\.claude/.*|\.github/.*|scripts/hooks/.*|scripts/(install-hooks|protect-main|cloud-setup|cloud-session-start)\.sh|eslint\.config\.[^/]*|\.eslintrc[^/]*|prettier\.config\.[^/]*|\.prettierrc[^/]*|tsconfig[^/]*\.json|vitest\.(config|workspace)\.[^/]*|vite\.config\.[^/]*|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.gitignore|\.gitleaksignore|\.gitleaks\.toml)$'
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
+          touched=$(printf '%s\n' "$files" | grep -E "$protected" | sort -u || true)
+          if [ -z "$touched" ]; then
+            echo "No harness or check files changed."
+            exit 0
+          fi
+          echo "This pull request changes harness or check files:"
+          printf '%s\n' "$touched" | sed 's/^/  /'
+          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name')
+          approved=no
+          if printf '%s\n' "$labels" | grep -Fxq "$LABEL"; then approved=yes; fi
+          if [ "$approved" = yes ] && [ "$ACTION" = synchronize ]; then
+            gh api --method DELETE "repos/$REPO/issues/$PR/labels/$LABEL" >/dev/null
+            echo "::error::New commits arrived after this change was approved, so the '$LABEL' label was removed. Read the diff again and add the label again."
+            exit 1
+          fi
+          if [ "$approved" = yes ]; then
+            echo "Approved: the '$LABEL' label is on this pull request."
+            exit 0
+          fi
+          echo "::error::Harness or check files changed. A person reads the diff and adds the '$LABEL' label to approve it. Agents never add this label."
+          exit 1
