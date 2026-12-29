@@ -34,4 +34,6 @@ case "$value" in
   '') echo "ticket-runs: this ticket has no **Runs:** line, so it counts as local and can't be built in a cloud session. Add \"**Runs:** cloud\" or \"**Runs:** local (reason)\" under its Status line first." >&2 ;;
   *) echo "ticket-runs: can't read this ticket's Runs line (\"$value\"). It must start with cloud or local." >&2 ;;
 esac
+# A refusal is logged for the human (log-lib.sh). The logger can't change it: the hook still exits 2.
+( lib="$(dirname "$0")/log-lib.sh"; [ -f "$lib" ] && . "$lib" && HARNESS_INPUT=$input harness_log runs-refused implement "$ticket" blocked "Runs: ${value:-no line}" ) >/dev/null 2>&1
 exit 2
