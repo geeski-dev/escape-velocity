@@ -101,4 +101,6 @@ and 11 failed on a test this ticket doesn't touch (below). Run again once: 11 pa
    in the tab, and it imports nothing changed here. Changing what it asserts is the human's decision.
 2. **The two Mac-only tests** need a run on the Mac.
 
-*Suite time:* before, 39.46, 39.05 and 39.94 s (median 39.46 s, 691 tests). After: not measured yet.
+*Suite time* (this cloud machine, nothing else running, old and new code in turn): before, 46.14, 47.20 and 44.35 s
+(median 46.14 s, 691 tests); after, 47.74, 45.91 and 44.62 s (median 45.91 s, 692 tests). No cost. Three runs of the old
+code hours earlier had a median of 39.46 s, so the machine itself had slowed.
