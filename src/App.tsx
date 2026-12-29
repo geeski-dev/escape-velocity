@@ -17,7 +17,7 @@ import type { Runner } from './runner/runner'
 
 interface AppProps {
   runner: Runner
-  /** Every problem, in the order the lists show them. */
+  /** Every real problem, in the order the pools' lists show them. */
   problems: readonly Problem[]
   /** The made-up problems, in the order their list shows them. Only a dev build has that list. */
   madeUpProblems: readonly Problem[]
@@ -25,7 +25,7 @@ interface AppProps {
 }
 
 /** What the screens need of an area. */
-interface AreaScreens {
+interface AreaDetails {
   name: string
   /** The path of its list. */
   path: string
@@ -41,10 +41,10 @@ const MAIN_MENU = { to: '/', label: 'Back to main menu' }
 
 /** Which screen each URL shows (DECISIONS.md D13). It needs a router around it. */
 export function App({ runner, problems, madeUpProblems, isDevBuild }: AppProps) {
-  const areas: Record<Area, AreaScreens> = {
-    orbit: poolScreens('orbit', problems),
-    ascension: poolScreens('ascension', problems),
-    'made-up': madeUpScreens(madeUpProblems),
+  const areas: Record<Area, AreaDetails> = {
+    orbit: poolDetails('orbit', problems),
+    ascension: poolDetails('ascension', problems),
+    'made-up': madeUpDetails(madeUpProblems),
   }
   return (
     <Routes>
@@ -68,7 +68,7 @@ export function App({ runner, problems, madeUpProblems, isDevBuild }: AppProps) 
   )
 }
 
-const poolScreens = (pool: Pool, problems: readonly Problem[]): AreaScreens => ({
+const poolDetails = (pool: Pool, problems: readonly Problem[]): AreaDetails => ({
   name: POOL_NAMES[pool],
   path: poolPath(pool),
   problems: problems.filter(({ manifest }) => manifest.pool === pool),
@@ -76,7 +76,7 @@ const poolScreens = (pool: Pool, problems: readonly Problem[]): AreaScreens => (
   problemAt: (segment) => problemAt(problems, pool, segment),
 })
 
-const madeUpScreens = (problems: readonly Problem[]): AreaScreens => ({
+const madeUpDetails = (problems: readonly Problem[]): AreaDetails => ({
   name: 'Made-up',
   path: MADE_UP_PATH,
   problems,
@@ -89,7 +89,7 @@ function MainMenu() {
   return <Menu title="Escape Velocity" options={options} />
 }
 
-function ProblemList({ area }: { area: AreaScreens }) {
+function ProblemList({ area }: { area: AreaDetails }) {
   const options = area.problems.map(({ manifest }) => ({
     to: area.pathOf(manifest),
     label: <RowLabel manifest={manifest} />,
@@ -116,7 +116,7 @@ function RowLabel({ manifest }: { manifest: Manifest }) {
 }
 
 /** The pad, on the problem the URL names. */
-function ProblemScreen({ area, runner }: { area: AreaScreens; runner: Runner }) {
+function ProblemScreen({ area, runner }: { area: AreaDetails; runner: Runner }) {
   const { segment } = useParams()
   const problem = area.problemAt(segment)
   if (!problem) return <NotFound back={MAIN_MENU} />

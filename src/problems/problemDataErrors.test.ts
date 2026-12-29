@@ -207,8 +207,9 @@ describe('every problem, real and made-up', () => {
 })
 
 describe('the mark of a made-up problem', () => {
+  const saysMadeUp = (text: string) => /^made-up\b/i.test(text)
   const isMarked = ({ manifest }: Problem) =>
-    manifest.id.startsWith('MADE-UP-') && /^made-up\b/i.test(manifest.title)
+    manifest.id.startsWith('MADE-UP-') && saysMadeUp(manifest.title)
 
   // The title is what the list and the pad show, so it is where a person sees the mark.
   it('is an ID that starts with MADE-UP- and a title that says so, on every one', () => {
@@ -218,7 +219,7 @@ describe('the mark of a made-up problem', () => {
 
   it('is on no real problem', () => {
     const marked = PROBLEMS.filter(
-      ({ manifest }) => /^made-up/i.test(manifest.id) || /^made-up/i.test(manifest.title),
+      ({ manifest }) => saysMadeUp(manifest.id) || saysMadeUp(manifest.title),
     )
 
     expect(marked).toEqual([])

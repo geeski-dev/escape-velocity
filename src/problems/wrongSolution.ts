@@ -1,7 +1,7 @@
 /** What a wrong solution is, and what it is as a whole set of files. Only tests import this. */
 import type { FileTexts } from '../runner/runner'
 
-export interface WrongSolution<TestName extends string = string> {
+export interface WrongSolution<TestName extends string> {
   name: string
   /** Only the files it changes. The others are the reference solution's. */
   changed: FileTexts
