@@ -46,7 +46,7 @@ This ticket is not in the spec. It comes from Grant's decisions of Dec 25 2026, 
   - the not-found screen.
 - [ ] `GLOSSARY.md` gains "Main menu" and "Codename", worded as below.
 - [ ] `DECISIONS.md` gains D13 as below, dated the day it is committed.
-- [ ] The scripts in `docs/private/trace-tools/leak/` open a problem at its new URL (see Notes). Run one before relying on it.
+- [ ] The scripts in `scripts/measure/trace-tools/leak/` open a problem at its new URL (see Notes). Run one before relying on it.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22 in `DECISIONS.md`, which ticket 24 commits first). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Decided (Grant, Dec 25 2026):**
@@ -105,5 +105,5 @@ This ticket is not in the spec. It comes from Grant's decisions of Dec 25 2026, 
   - `servePad.mjs` refuses to start when something already answers on its port.
 
   Skipped: the mount code the menu's test helpers share with the pad's, and a suite test of the real `BrowserRouter` in `src/main.tsx`. The built app was driven through its URLs by script instead.
-- **The leak scripts** serve the pad with `vite preview`, through a new `leak/servePad.mjs`, and open `/orbit/JSU-1`. Clicking through from `/` would not do: they reload the page after saving a draft, and a reload of a deep URL needs the fallback. `docs/private/trace-tools/twenty-runs.mjs` has the same change, at the human's request. `share.mjs` (one trial, before the port check was added) and `twenty-runs.mjs` were run; the other leak scripts share the server and URL but were not.
-- **The hand check is deferred, not skipped.** Its steps are in `docs/private/bug-bash.md`, "Other things to check", in the row from ticket 23.
+- **The leak scripts** serve the pad with `vite preview`, through a new `leak/servePad.mjs`, and open `/orbit/JSU-1`. Clicking through from `/` would not do: they reload the page after saving a draft, and a reload of a deep URL needs the fallback. `scripts/measure/trace-tools/twenty-runs.mjs` has the same change, at the human's request. `share.mjs` (one trial, before the port check was added) and `twenty-runs.mjs` were run; the other leak scripts share the server and URL but were not.
+- **The hand check is deferred, not skipped.** Its steps are in `docs/bug-bash.md`, "Other things to check", in the row from ticket 23.

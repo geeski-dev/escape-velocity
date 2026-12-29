@@ -1,0 +1,320 @@
+$ vitest run --passWithNoTests src/runner/real
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/696082789390/scratchpad/copy
+
+ ❯ |chromium (chromium)| src/runner/real4.browser.test.ts (9 tests | 3 failed) 2881ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 505ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 254ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 214ms
+ ❯ |chromium (chromium)| src/runner/real9.browser.test.ts (9 tests | 3 failed) 3318ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 1036ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 319ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 231ms
+ ❯ |chromium (chromium)| src/runner/real6.browser.test.ts (9 tests | 3 failed) 3319ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 1050ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 307ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 242ms
+ ❯ |chromium (chromium)| src/runner/real7.browser.test.ts (9 tests | 3 failed) 3034ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 572ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 262ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 254ms
+ ❯ |chromium (chromium)| src/runner/real10.browser.test.ts (9 tests | 3 failed) 3026ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 580ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 257ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 258ms
+ ❯ |chromium (chromium)| src/runner/real8.browser.test.ts (9 tests | 3 failed) 7508ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 558ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 5179ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 214ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/real10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real10.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real10.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real10.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real10.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real4.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real4.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real4.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real4.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real4.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real4.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real4.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real6.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real6.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real6.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real6.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real6.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real6.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real6.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real7.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real7.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real7.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real7.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real7.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real7.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real7.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real8.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real8.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real8.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real8.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real8.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real8.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+AssertionError: expected [ { type: 'started' }, …(7) ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/real8.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+  {
+    "type": "loaded",
+  },
+  {
+    "tests": [
+      "focus() focuses an element, and its focus event is trusted",
+      "an element that fills the window is 1280 by 800",
+      "animation frames fire",
+      "an observer with a root reports an element scrolled into it",
+      "an observer with no root reports an element scrolled into the window",
+    ],
+    "type": "plan",
+  },
+  {
+    "detail": "expected [] to deeply equal [ true ]",
+    "error": null,
+    "message": "its focus events were not one trusted event",
+    "name": "focus() focuses an element, and its focus event is trusted",
+    "result": "failed",
+    "type": "test",
+  },
+  {
+    "name": "an element that fills the window is 1280 by 800",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "name": "animation frames fire",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "name": "an observer with a root reports an element scrolled into it",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "type": "stopped",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:196:22
+    194|       const { events, ended } = start(files, problem)
+    195|       await Promise.race([ended, wait(RUN_WAIT_MS)])
+    196|       expect(events).toContainEqual(TESTS_DONE)
+       |                      ^
+    197|       return events
+    198|     },
+ ❯ src/runner/real8.browser.test.ts:51:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  |chromium (chromium)| src/runner/real9.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real9.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/real9.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/real9.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real9.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/real9.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/real9.browser.test.ts:53:29
+     51|     const events = await runToTestsDone('', drawnProblem)
+     52|
+     53|     expect(results(events)).toEqual([
+       |                             ^
+     54|       ['focus() focuses an element, and its focus event is trusted', '…
+     55|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  6 failed | 10 passed (16)
+      Tests  18 failed | 126 passed (144)
+   Start at  18:23:20
+   Duration  14.27s (tests 91%, worker 7%, import 3%)
+
+[ELIFECYCLE] Test failed. See above for more details.

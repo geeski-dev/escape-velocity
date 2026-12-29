@@ -1,0 +1,122 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts (13 tests | 1 failed) 7843ms
+   ❯ JSU-1's hidden tests, through the runner (13)
+     × all pass for the reference solution 1991ms
+ ❯ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts (38 tests | 1 failed) 13036ms
+   ❯ a Run of a problem (4)
+     × runs every test, in the order registered, even after one fails 2010ms
+ ❯ |chromium (chromium)| src/runner/runner.browser.test.ts (43 tests | 1 failed) 14132ms
+   ❯ a Run (5)
+     × reports each console level 1887ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > reports each console level
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--a-Run---reports-each-console-level.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/runner/runner.browser.test.ts:90:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/runner/runner.browser.test.ts:90:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > runs every test, in the order registered, even after one fails
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.hiddenTests.browser.test.ts/chromium--chromium--a-Run-of-a-problem---runs-every-test--in-the-order-registered--even-after-one-fails.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/runner/runner.hiddenTests.browser.test.ts:65:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/runner/runner.hiddenTests.browser.test.ts:65:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > all pass for the reference solution
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/JSU-1.browser.test.ts/chromium--chromium--JSU-1-s-hidden-tests--through-the-runner---all-pass-for-the-reference-solution.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/problems/JSU-1/JSU-1.browser.test.ts:21:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/problems/JSU-1/JSU-1.browser.test.ts:21:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 22 passed (25)
+      Tests  3 failed | 405 passed (408)
+   Start at  16:47:18
+   Duration  20.80s (tests 81%, worker 10%, import 8%)
+
+[ELIFECYCLE] Test failed. See above for more details.

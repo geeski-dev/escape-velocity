@@ -12,7 +12,8 @@ Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint. pnpm.
 This project is the trial of the harness's Ship mode (`DECISIONS.md` D26). The mode changes nothing by itself:
 every rule in this file applies exactly as written. A rule changes only when its text in this file changes.
 Changed so far for the trial: the agent decides review findings and opens the pull request without asking
-(Workflow), and stops only for the reasons under "When to stop and ask".
+(Workflow), and stops only for the reasons under "When to stop and ask". In a cloud session it also saves work
+early, and a hook answers permission prompts.
 
 ## Commands
 
@@ -61,6 +62,24 @@ needed, say why first; editing those files asks the human.
   "skipped" with a one-line reason in the ticket's Notes. Don't ask the human which to fix.
 - Then commit, push, open the pull request with the `pr` skill and watch its first CI run. Don't ask before
   any of these. Never merge a pull request; that is the human's.
+- In a cloud session, save work early. As soon as lint, typecheck and tests pass, commit to the ticket's branch
+  with a title ending "(WIP)" and push, before `code-review`. Commit and push again after acting on the
+  findings. Open the pull request only after the review. On the human's machine nothing changes.
+- Every ticket has a `**Runs:**` line under its Status: `cloud` or `local (reason)`. When cutting tickets, write
+  `local` if the work needs real windows or a physical screen, a window in front, an unlocked screen,
+  git-ignored files, numbers measured on one machine, or a check that comes before anything is built. A hook
+  refuses `/implement` in a cloud session for a ticket that says `local` or has no line. Never edit the line to
+  get past it; tell the human.
+- A hand check never holds a ticket open, and you never wait for one. Add it to `docs/bug-bash.md`, as a row
+  in that feature's table under "Hand checks by feature" (add the feature's heading and table if it has
+  none): the steps or one command the human starts, what they should see, and the ticket's number. Tick the
+  criterion and write "moved to the bug bash" beside it. The human runs a bug bash every one or two
+  features. The exception is a check the ticket puts before the build, or one another ticket rests on: that
+  ticket is `Runs: local`, and you do stop for it.
+- In a cloud session a hook answers permission prompts, because nobody is there to. It approves a short list
+  and refuses the rest. When it refuses, don't retry and don't do the same thing another way. Carry on with
+  work that doesn't need it, and give the human the exact command in your report. Every prompt is logged in
+  `.scratch/ask-log/<branch>.csv`; commit that file with your work.
 - Read `DECISIONS.md` before any architectural change (module boundary, data model, external dependency).
   The vendored skills look for `docs/adr/`; this repo keeps decisions in `DECISIONS.md` instead. Propose an
   entry for any contested decision; the human approves it before it is committed.
@@ -80,6 +99,7 @@ Stop and ask the human only for these:
   fails again, stop and report. Don't run comparisons or repeated suites to explain it.
 - A CI run fails on a test this change didn't touch. Re-run the failed job once, then stop and report.
 - A Suite time limit is passed.
+- A cloud session says it is out of disk, memory or time. Commit and push what passes the checks, then stop.
 
 Anything else, carry on. When you stop, bring a decision to make and your recommendation, not a status report.
 

@@ -1,0 +1,10 @@
+$ vitest run --passWithNoTests --project chromium --maxWorkers=1
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/862776131464/scratchpad/copy
+
+
+ Test Files  21 passed (21)
+      Tests  328 passed (328)
+   Start at  17:03:33
+   Duration  46.58s (tests 95%, import 3%, worker 2%)
+

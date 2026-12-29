@@ -1,0 +1,50 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts (38 tests | 1 failed) 13708ms
+   ❯ a Run of a problem (4)
+     × emits "plan", a "test" for each test and "tests done", after "loaded" 2572ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > emits "plan", a "test" for each test and "tests done", after "loaded"
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.hiddenTests.browser.test.ts/chromium--chromium--a-Run-of-a-problem---emits--plan---a--test--for-each-test-and--tests-done---after--loaded-.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/runner/runner.hiddenTests.browser.test.ts:37:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/runner/runner.hiddenTests.browser.test.ts:37:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 407 passed (408)
+   Start at  16:49:53
+   Duration  21.67s (tests 81%, worker 12%, import 8%)
+
+[ELIFECYCLE] Test failed. See above for more details.

@@ -1,0 +1,14 @@
+chromium 161.0.8219.4 window 1280x800 at -2400,-100 dpr 1 focus true
+chromium: {"win":"1280x800","dpr":1,"at":"-2400,-100","focus":true}
+  frames the test got in 4 s: new 577,577,577,577,577,577,576,577 | old 69,69,69,69,67,69,69,69
+  baseline, no sandbox: 300 keys in 5 chunks, chunk medians 5.2 6.4 5.9 6.0 5.9 (spread 1.2), pooled median 5.9, p95 7.9
+  run   new 240 keys median 5.0 p95 7.6 | old 240 keys median 5.7 p95 7.9 | new-old -0.7 (per round -0.0 -0.8 -0.5 -1.2) | new-baseline median -0.9 p95 -0.3 | inside the spread: passes, with a note
+  debug new 240 keys median 4.7 p95 7.6 | old 240 keys median 5.8 p95 7.9 | new-old -1.1 (per round -1.2 -0.4 -1.5 -0.8) | new-baseline median -1.2 p95 -0.3 | inside the spread: passes, with a note
+  quiet new 240 keys median 5.2 p95 7.4 | old 240 keys median 5.7 p95 8.2 | new-old -0.5 (per round -0.3 -0.5 -0.5 -0.6) | new-baseline median -0.7 p95 -0.5 | inside the spread: passes, with a note
+chrome 159.0.8154.113 window 1280x800 at -2400,-100 dpr 1 focus true
+chrome: {"win":"1280x800","dpr":1,"at":"-2400,-100","focus":true}
+  frames the test got in 4 s: new 577,577,577,577,576,577,577,577 | old 70,69,69,68,68,69,69,69
+  baseline, no sandbox: 300 keys in 5 chunks, chunk medians 5.7 5.9 5.2 5.7 5.3 (spread 0.6), pooled median 5.5, p95 7.6
+  run   new 240 keys median 4.6 p95 7.4 | old 240 keys median 5.3 p95 8.1 | new-old -0.7 (per round -0.9 -1.0 0.3 -0.7) | new-baseline median -1.0 p95 -0.2 | CONSISTENTLY OUTSIDE: report the cost
+  debug new 240 keys median 4.9 p95 7.6 | old 240 keys median 5.5 p95 7.8 | new-old -0.5 (per round -1.0 -0.0 -0.6 -0.4) | new-baseline median -0.6 p95 0.0 | inside the spread: passes, with a note
+  quiet new 240 keys median 4.8 p95 6.7 | old 240 keys median 5.1 p95 7.1 | new-old -0.3 (per round -0.2 -0.1 -0.2 -0.5) | new-baseline median -0.7 p95 -0.9 | inside the spread: passes, with a note

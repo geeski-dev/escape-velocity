@@ -1,0 +1,16 @@
+chromium 161.0.8219.4 headless win 1280x800 matrix(1, 0, 0, 1, 0, 0) opacity 0.01
+   still, frames in 1.5 s: 92,91,91,91,91
+   moving, frames in 2 s:  115,121,121,121,121   first moving Run's frame times 14,31,47,164,181,197,214,230,247
+   cut off: 0 of 5
+chromium 161.0.8219.4 headless win 900x600 matrix(0.703125, 0, 0, 0.703125, 0, 0) opacity 0.01
+   still, frames in 1.5 s: 91,91,91,91,91
+   moving, frames in 2 s:  113,121,121,121,121   first moving Run's frame times 10,27,44,194,210,227,244,261,277
+   cut off: 0 of 5
+chromium 161.0.8219.4 headless win 1700x1000 matrix(1, 0, 0, 1, 0, 0) opacity 0.01
+   still, frames in 1.5 s: 91,91,91,91,91
+   moving, frames in 2 s:  114,121,121,121,121   first moving Run's frame times 11,27,44,177,194,211,227,244,261
+   cut off: 0 of 5
+chromium 161.0.8219.4 headless win 1280x800 matrix(1, 0, 0, 1, 0, 0) opacity 0
+   still, frames in 1.5 s: 91,91,91,91,91
+   moving, frames in 2 s:  5,5,5,5,5   first moving Run's frame times 14,31,47,1064,2081
+   cut off: 0 of 5

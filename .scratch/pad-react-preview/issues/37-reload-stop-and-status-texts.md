@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-**Runs:** cloud (the docs/private script update is a local follow-up)
+**Runs:** cloud
 
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface (Reload); Run controls and status; Preview pane states. User stories: 40, 44. Terms follow `GLOSSARY.md`.
 
@@ -20,5 +20,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface (Reload);
 - [ ] The run view's Node tests cover every row of the spec's status table, and when Stop shows.
 - [ ] Runner tests: Reload after the editor's text changed logs the old value and runs no tests; events from a preview discarded by Stop or Reload are ignored.
 - [ ] Mounted-pad tests: Reload restarts the app, and isn't there while the tests run; Stop's message, in an ordinary Run with the app alive and during a Debug Run's tests; when Stop shows, on a `ts` and a `react-ts` problem.
-- [ ] The scripts in `docs/private/trace-tools/` that wait for the old status texts are updated. The folder is git-ignored, so say so in the PR body.
+- [ ] The scripts in `scripts/measure/trace-tools/` that wait for the old status texts are updated.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.

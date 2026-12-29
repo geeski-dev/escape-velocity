@@ -37,7 +37,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 
 **Part 1: catch one, then stop and tell.** Nothing is committed but this ticket's Notes.
 
-- [x] Run the suite under the tracer until one run fails, up to 40 runs. The tools are in `docs/private/trace-tools/` with a README: `node tracesuite.mjs <name>` makes one traced run, and `node failing.mjs <name>` reports what happened around each failed test. Delete the output of runs that pass.
+- [x] Run the suite under the tracer until one run fails, up to 40 runs. The tools are in `scripts/measure/trace-tools/` with a README: `node tracesuite.mjs <name>` makes one traced run, and `node failing.mjs <name>` reports what happened around each failed test. Delete the output of runs that pass.
 - [ ] Keep the failed run's whole output and its trace. No run failed.
 - [ ] For the failed test, report: when its Run was started, when its sandbox's document loaded, how long the compile took if the trace shows it, how many renderers were spinning at that moment, and which tests in other files were running then. No run failed.
 - [x] Record how many of the runs failed.
@@ -95,7 +95,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 - **This takes over the core of ticket 20's part 2.** What is left for ticket 20 is the process-limit case: saying "waiting" and trying again by itself. With this ticket in, that case ends as "the sandbox did not start" after the start limit, which is true, where today it blames the user's file.
 - **Why 10 s for the start limit:** a removed sandbox's process lasts about 10 s, so a sandbox that landed in a stuck one's process can't start before then. The slowest healthy start measured so far is under 1 s.
 - **Committing while the suite is flaky:** if the pre-commit hook's test run fails on a change that can't have caused it, save that output and run the commit again, up to five times. Don't bypass the hook.
-- The 20 failed runs' outputs are in `docs/private/trace-tools/failures/`.
+- The 20 failed runs' outputs are in `scripts/measure/trace-tools/failures/`.
 - The suite takes about 19 s, so 60 runs is about 20 minutes.
 - `runner.coldCompiler.browser.test.ts` already waits for the event that says a Run's results are in, with its own 10-second limit, and not for a 1-second poll. Ticket 18's Results say why.
 - Ticket 18's Notes list the files that must not be warmed up: `runner.prepareFailure.browser.test.ts`, `Pad.compilerFailure.browser.test.tsx` and `compiler.browser.test.ts`.
@@ -105,7 +105,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
   - All the failures seen so far were untraced: 3 of 32 runs on ticket 14's and ticket 15's branches. Untraced `main` passed 15 of 15 on Dec 24, but that was before ticket 15 merged.
   - Not shown, so the guess in "What ticket 15 found" is neither confirmed nor ruled out.
   - The pre-commit hook runs lint, typecheck and tests one after another, so the hook does not add load during the tests.
-- **Dec 24 2026, 60 plain `pnpm test` runs in a row: 20 failed.** Run on this branch after `ca9e049` (the CLAUDE.md line, no code change), one after another, with no other tests running. Each failed run's whole output is in `docs/private/trace-tools/failures/plain-<run>.txt`.
+- **Dec 24 2026, 60 plain `pnpm test` runs in a row: 20 failed.** Run on this branch after `ca9e049` (the CLAUDE.md line, no code change), one after another, with no other tests running. Each failed run's whole output is in `scripts/measure/trace-tools/failures/plain-<run>.txt`.
   - Time per run in seconds (F = failed): 1 19.9 · 2 19.9F · 3 19.6 · 4 19.7 · 5 19.7 · 6 20.1 · 7 19.8 · 8 20.1 · 9 19.9 · 10 20.2F · 11 19.8 · 12 19.7 · 13 19.6F · 14 21.4 · 15 21.9F · 16 22.0F · 17 22.3 · 18 22.1F · 19 22.1 · 20 21.9 · 21 22.5 · 22 22.7F · 23 22.4F · 24 23.1F · 25 23.2F · 26 23.1 · 27 23.0 · 28 22.3 · 29 22.1 · 30 21.9F · 31 22.0 · 32 21.9F · 33 22.0 · 34 22.2F · 35 22.3F · 36 22.4F · 37 22.7F · 38 20.0 · 39 22.4 · 40 22.0F · 41 22.1 · 42 22.1 · 43 22.1 · 44 21.9F · 45 21.8 · 46 21.9F · 47 22.1 · 48 22.0 · 49 22.0 · 50 21.9 · 51 22.2 · 52 21.9 · 53 21.6 · 54 21.9 · 55 21.8 · 56 21.8 · 57 21.8 · 58 22.1 · 59 21.9 · 60 21.8F
   - Runs 1 to 13 took 19.8 s on average and 3 failed. Runs 14 to 60 took 22.1 s and 17 failed. Those runs were slower; the cause was not measured. After the runs, a VS Code renderer was using about 1.1 cores.
   - 37 tests failed in all. Failed tests, with the runs they failed in:
@@ -127,7 +127,7 @@ This ticket is not in the spec. It comes from failures seen after ticket 18's fi
 - **Proof, Dec 24 2026, on `db27317`** (the fix, the tests' waits and the docs, all committed):
   - 60 plain `pnpm test` runs in a row: 60 passed, 417 of 417 tests each, 19.3 s to 19.9 s a run (mean 19.6 s).
   - 10 runs with eight spinning `node` processes (each at about 100% of a core): 10 passed, 24.3 s to 25.4 s a run.
-  - 1.5 s delay before each sandbox is made (temporary, through `scheduler.postTask` so the fake-timer tests don't freeze it; removed afterwards): one check run, which failed 28 of 417 tests in 86.6 s. Output in `docs/private/trace-tools/failures/delay-check-1.txt`. The other 9 runs were not made.
+  - 1.5 s delay before each sandbox is made (temporary, through `scheduler.postTask` so the fake-timer tests don't freeze it; removed afterwards): one check run, which failed 28 of 417 tests in 86.6 s. Output in `scripts/measure/trace-tools/failures/delay-check-1.txt`. The other 9 runs were not made.
     - 26 are pad tests, in `Pad.browser`, `Pad.collapse`, `Pad.draft` and `Pad.layout`. Each is a plain `expect.poll` on the pad's console or test rows, with its 1-second default, that ran out with nothing shown. This ticket moved only the runner's tests onto `pollRun`; the pad's tests have 38 such waits.
     - 2 are the new tests "is ended by discarding its Run while it waits" and "is ended by the next Run while it waits". Their start limit is 300 ms, so under a delay before the iframe is made the Run ends as "did not start" before any iframe exists, and their wait for one runs out. A real slow start makes the iframe at once, so they don't fail that way without the probe.
     - Every runner test of a Run passed under the delay.
