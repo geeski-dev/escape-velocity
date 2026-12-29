@@ -70,11 +70,12 @@ needed, say why first; editing those files asks the human.
   git-ignored files, numbers measured on one machine, or a check that comes before anything is built. A hook
   refuses `/implement` in a cloud session for a ticket that says `local` or has no line. Never edit the line to
   get past it; tell the human.
-- A hand check never holds a ticket open, and you never wait for one. Add it as a row in the "Other things to
-  check" table of `docs/bug-bash.md`: the ticket's number, the steps or one command the human starts, and what
-  they should see. Tick the criterion and write "moved to the bug bash" beside it. The human runs a bug bash
-  every one or two features. The exception is a check the ticket puts before the build, or one another ticket
-  rests on: that ticket is `Runs: local`, and you do stop for it.
+- A hand check never holds a ticket open, and you never wait for one. Add it to `docs/bug-bash.md`, as a row
+  in that feature's table under "Hand checks by feature" (add the feature's heading and table if it has
+  none): the steps or one command the human starts, what they should see, and the ticket's number. Tick the
+  criterion and write "moved to the bug bash" beside it. The human runs a bug bash every one or two
+  features. The exception is a check the ticket puts before the build, or one another ticket rests on: that
+  ticket is `Runs: local`, and you do stop for it.
 - In a cloud session a hook answers permission prompts, because nobody is there to. It approves a short list
   and refuses the rest. When it refuses, don't retry and don't do the same thing another way. Carry on with
   work that doesn't need it, and give the human the exact command in your report. Every prompt is logged in

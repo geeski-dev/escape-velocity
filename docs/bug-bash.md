@@ -228,10 +228,24 @@ Collected from this phase's reviews and hand checks.
 | Suite | `pnpm test` was flaky under load: on Dec 24, 20 of 60 plain runs failed, each a Run that heard nothing from its sandbox before a 1-second wait or a short cutoff ran out. Ticket 21 fixed it (merged Dec 25, PR #20). On the merged code (`18e41e3`): 20 of 20 plain runs, 19.4 to 20.0 s each, and 3 of 3 with a 1.5 s late start. Before the PR review's fixes: 60 of 60 plain runs, 10 of 10 with eight spinning processes, 3 of 3 with a 1.5 s late start, and 10 of 10 more plain runs that ran slow (22 to 24 s) for a reason nobody measured. What made the machine slow on Dec 24, when failures went from about 1 in 14 to 1 in 3, was never measured. Memory is a candidate: on Dec 25 the Mac had 13 GB compressed and swap in use. At the bash, run the suite 20 times with the machine really busy, and note CPU, GPU and memory pressure. Any failure: save the whole output. | Ticket 21 |
 | Crash | A badly formed event, forged by the file being run, makes the page's handler throw and can blank the whole pad. A reload brings the draft back. Decide whether the pad needs an error screen with a reload button. | Ticket 15, in the spec's Known gaps |
 | Debug Run | After Stop before the plan, Test output is blank, with no summary when collapsed, while an ordinary Run cut off at the same point shows a "Tests did not run" line. Decide whether the blank reads as broken. | Ticket 16 |
+| Menus and URLs | The main menu and both lists: the arrow keys, Enter, Escape, hover, and a click on blank space (the arrow stays, Enter opens its option, Up and Down carry on from there). The back links on the lists and in the pad. Open `/orbit/JSU-1` directly, then reload on it. An unknown URL shows the not-found screen. Your old JSU-1 draft still opens. The look of the menu at full width and at 1,182 px. | Ticket 23, hand check deferred on Dec 26 |
+
+## Hand checks by feature
+
+One table per feature. When a ticket with a hand check is built, the check is added here and the ticket closes without it. Grant runs a bug bash every one or two features. A check that fails becomes a ticket; the result goes in "Findings".
+
+### pad-run-ts (feature 1)
+
+Its checks are the table under "Other things to check" above.
+
+### pad-react-preview (feature 2)
+
+| Area | Check | From |
+|---|---|---|
 | Test sandbox | It is now drawn over the whole window, invisible, so nothing should look or feel different. At full width and at 1,182 px: press Run, then click and type in the editor straight away. Press Tab through the pad during a Run: focus never disappears. Clicks land where aimed in the problem text and in every panel. Text in the problem panel selects normally. | Ticket 24, hand check deferred on Dec 26 |
 | Test sandbox | A sliver of it is now drawn: a line 1 px high along the window's top edge, at 1% opacity. During a Debug Run whose test shows a large, bright, moving box, look along the top edge and everywhere else, over a dark part of the pad and a light part, such as a line of light text. Nothing should show, flicker or change colour. | Ticket 49 |
 | Focus | Does a real click on Run give the test sandbox a trusted focus event? Run `node scripts/measure/trace-tools/flake-900x600/scripts/focus-wait.mjs <built pad>` (the pad built with JSU-1 running `drawnProblem`, as `patchpad.py` does). A Chrome window opens; click Run three times with the mouse. It prints each click and the focus test's result. A script can't make this click: macOS blocks posted mouse events without Accessibility access, and with CDP's click the event didn't come (Dec 28; why is a guess). | Ticket 49. Passed Dec 28 2026 (the human): 3 of 3 Runs, trusted clicks, Chrome in front, all five hidden tests passed. Run it again after a Chrome upgrade, or before tickets 34 and 43 to 45. |
-| Menus and URLs | The main menu and both lists: the arrow keys, Enter, Escape, hover, and a click on blank space (the arrow stays, Enter opens its option, Up and Down carry on from there). The back links on the lists and in the pad. Open `/orbit/JSU-1` directly, then reload on it. An unknown URL shows the not-found screen. Your old JSU-1 draft still opens. The look of the menu at full width and at 1,182 px. | Ticket 23, hand check deferred on Dec 26 |
+| Draft | Copy your JSU-1 code somewhere first. Run `pnpm dev` and open JSU-1 in the browser that holds your real draft: your code is there, not the starter. Reload: it is still there. Opening it moves the draft to a new storage key, so an older build would show the starter afterwards. | Ticket 29 |
 
 ---
 
