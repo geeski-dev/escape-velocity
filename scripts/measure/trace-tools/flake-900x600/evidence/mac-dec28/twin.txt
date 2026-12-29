@@ -1,0 +1,57 @@
+$ vitest run --passWithNoTests --project chromium --maxWorkers=1 src/runner/runner.testSandbox src/runner/twin
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/862776131464/scratchpad/copy
+
+ ❯ |chromium (chromium)| src/runner/twin.browser.test.ts (10 tests | 4 failed) 1871ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 253ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 193ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 177ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 194ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/twin.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/twin.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/twin.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/twin.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/twin.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/twin.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/twin.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/twin.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/twin.browser.test.ts:56:29
+     54|     const events = await runToTestsDone('', drawnProblem)
+     55|
+     56|     expect(results(events)).toEqual([
+       |                             ^
+     57|       ['focus() focuses an element, and its focus event is trusted', '…
+     58|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  4 failed | 16 passed (20)
+   Start at  17:04:27
+   Duration  4.25s (tests 93%, worker 6%, import 1%)
+
+[ELIFECYCLE] Test failed. See above for more details.

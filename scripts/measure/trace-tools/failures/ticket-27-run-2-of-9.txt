@@ -1,0 +1,82 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts (9 tests | 1 failed) 11716ms
+   ❯ the test sandbox (6)
+     × has real focus, layout, frames and observers in a 900 by 600 window 6321ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+AssertionError: expected [ { type: 'started' }, …(7) ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.testSandbox.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+  {
+    "type": "loaded",
+  },
+  {
+    "tests": [
+      "focus() focuses an element, and its focus event is trusted",
+      "an element that fills the window is 1280 by 800",
+      "animation frames fire",
+      "an observer with a root reports an element scrolled into it",
+      "an observer with no root reports an element scrolled into the window",
+    ],
+    "type": "plan",
+  },
+  {
+    "name": "focus() focuses an element, and its focus event is trusted",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "name": "an element that fills the window is 1280 by 800",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "name": "animation frames fire",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "name": "an observer with a root reports an element scrolled into it",
+    "result": "passed",
+    "type": "test",
+  },
+  {
+    "type": "stopped",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:191:22
+    189|       const { events, ended } = start(code, problem)
+    190|       await Promise.race([ended, wait(RUN_WAIT_MS)])
+    191|       expect(events).toContainEqual(TESTS_DONE)
+       |                      ^
+    192|       return events
+    193|     },
+ ❯ src/runner/runner.testSandbox.browser.test.ts:51:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 36 passed (37)
+      Tests  1 failed | 652 passed (653)
+   Start at  13:05:47
+   Duration  23.21s (tests 85%, worker 9%, import 6%, transform 1%)
+
+[ELIFECYCLE] Test failed. See above for more details.

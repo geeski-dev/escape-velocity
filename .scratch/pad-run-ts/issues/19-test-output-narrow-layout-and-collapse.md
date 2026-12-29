@@ -79,7 +79,7 @@ This ticket is not in the spec. It comes from Grant's hand check of ticket 11 on
 
 **Notes:**
 
-- No draggable splitters. Drag to resize is a later ticket (`docs/private/build-notes.md`, "Pad layout").
+- No draggable splitters. Drag to resize is a later ticket (`docs/build-notes.md`, "Pad layout").
 - A container query measures the container's content box. The pad's root has padding, so check which width "1,200 px" is measured on, and don't write a test at the exact pixel.
 - `@monaco-editor/react` turns on Monaco's automatic layout by default, so the editor should re-measure when its box changes. Prove it with the width test in step 5; don't assume it.
 - The right column's 280 px minimum never applies once three columns start at 1,200 px, because 30% is already about 350 px there. Ticket 11's review found it can't be pinned by a test. Drop it, or keep it and say in the spec that it is a guard only.

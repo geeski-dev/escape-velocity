@@ -1,0 +1,8 @@
+PAD chromium 161.0.8219.4 headless pages 1 pad-dist: window [1280,800] dpr 1 focus 81} matrix(1, 0, 0, 1, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 127 max 141
+PAD chromium 161.0.8219.4 headless pages 1 pad-dist: window [1182,800] dpr 1 focus 79} matrix(0.923437, 0, 0, 0.923437, 0, 0) visible: Runs 79, SLOW 0 (0.0%), cut off 0, all 5 passed 79; ms median 126 max 242
+PAD chromium 161.0.8219.4 headless pages 1 pad-dist: window [900,600] dpr 1 focus 81} matrix(0.703125, 0, 0, 0.703125, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 127 max 128
+PAD chromium 161.0.8219.4 headless pages 1 pad-dist: window [1700,1000] dpr 1 focus 80} matrix(1, 0, 0, 1, 0, 0) visible: Runs 80, SLOW 0 (0.0%), cut off 0, all 5 passed 80; ms median 126 max 128
+PAD chrome 159.0.8154.113 headless pages 1 pad-dist: window [1280,800] dpr 1 focus 81} matrix(1, 0, 0, 1, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 126 max 129
+PAD chrome 159.0.8154.113 headless pages 1 pad-dist: window [1182,800] dpr 1 focus 81} matrix(0.923437, 0, 0, 0.923437, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 127 max 129
+PAD chrome 159.0.8154.113 headless pages 1 pad-dist: window [900,600] dpr 1 focus 81} matrix(0.703125, 0, 0, 0.703125, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 126 max 128
+PAD chrome 159.0.8154.113 headless pages 1 pad-dist: window [1700,1000] dpr 1 focus 81} matrix(1, 0, 0, 1, 0, 0) visible: Runs 81, SLOW 0 (0.0%), cut off 0, all 5 passed 81; ms median 126 max 128

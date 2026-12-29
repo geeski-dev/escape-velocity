@@ -1,0 +1,10 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  38 passed (38)
+      Tests  679 passed (679)
+   Start at  17:22:45
+   Duration  23.81s (tests 84%, worker 8%, import 7%, transform 1%)
+

@@ -1,0 +1,18 @@
+Run 1: Chrome IN FRONT, page has focus false, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
+   passed an element that fills the window is 1280 
+   passed animation frames fire 
+   passed an observer with a root reports an eleme 
+   passed an observer with no root reports an elem 
+Run 2: Chrome IN FRONT, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
+   passed an element that fills the window is 1280 
+   passed animation frames fire 
+   passed an observer with a root reports an eleme 
+   passed an observer with no root reports an elem 
+Run 3: Chrome IN FRONT, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
+   passed an element that fills the window is 1280 
+   passed animation frames fire 
+   passed an observer with a root reports an eleme 
+   passed an observer with no root reports an elem 

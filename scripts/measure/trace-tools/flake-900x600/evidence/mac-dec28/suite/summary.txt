@@ -1,0 +1,6 @@
+main 1 exit 0 wall 23.97 s |  Tests 672 passed (672) |  Duration 23.13s (tests 84%, worker 9%, import 5%, transform 2%)
+branch 1 exit 0 wall 24.42 s |  Tests 679 passed (679) |  Duration 23.55s (tests 84%, worker 8%, import 6%, transform 2%)
+main 2 exit 0 wall 24.03 s |  Tests 672 passed (672) |  Duration 23.13s (tests 84%, worker 9%, import 6%, transform 1%)
+branch 2 exit 0 wall 24.67 s |  Tests 679 passed (679) |  Duration 23.81s (tests 84%, worker 8%, import 7%, transform 1%)
+main 3 exit 0 wall 24.46 s |  Tests 672 passed (672) |  Duration 23.54s (tests 84%, import 8%, worker 7%, transform 1%)
+branch 3 exit 0 wall 24.52 s |  Tests 679 passed (679) |  Duration 23.66s (tests 85%, worker 9%, import 5%, transform 1%)

@@ -1,0 +1,8 @@
+chromium 161.0.8219.4: 20 Runs, last pressed at 19.0 s, all 8 tests passed in 20
+test sandbox: 20 of 20 started, median 24 ms, max 30 ms; in order 30 24 27 27 27 27 23 23 23 24 25 25 27 27 21 21 23 24 24 27
+preview stand-in: 20 of 20 started, median 6 ms, max 14 ms; in order 12 7 6 8 6 6 14 7 6 6 6 7 6 7 12 11 6 6 5 6
+renderers: 4 before, peak 14 at 9.4 s (1.9 GB resident at most, shared memory counted per process), 4 at the end
+chrome 159.0.8154.113: 20 Runs, last pressed at 19.0 s, all 8 tests passed in 20
+test sandbox: 20 of 20 started, median 25 ms, max 31 ms; in order 31 25 24 29 30 25 25 24 23 26 26 27 28 28 23 24 23 25 24 25
+preview stand-in: 20 of 20 started, median 7 ms, max 11 ms; in order 8 7 7 7 8 8 7 7 7 6 7 7 7 8 5 11 11 7 7 6
+renderers: 4 before, peak 14 at 9.4 s (1.9 GB resident at most, shared memory counted per process), 4 at the end

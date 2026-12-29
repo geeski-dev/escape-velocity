@@ -1,0 +1,86 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts (13 tests | 1 failed) 8969ms
+   ❯ JSU-1's hidden tests, through the runner (13)
+     × all pass for the reference solution 2697ms
+ ❯ |chromium (chromium)| src/runner/runner.browser.test.ts (43 tests | 1 failed) 15336ms
+   ❯ a Run (5)
+     × emits "started", each console call, "loaded", then an empty "plan" and "tests done" 2742ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > emits "started", each console call, "loaded", then an empty "plan" and "tests done"
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--a-Run---emits--started---each-console-call---loaded---then-an-empty--plan--and--tests-done-.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/runner/runner.browser.test.ts:79:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/runner/runner.browser.test.ts:79:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > all pass for the reference solution
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/JSU-1.browser.test.ts/chromium--chromium--JSU-1-s-hidden-tests--through-the-runner---all-pass-for-the-reference-solution.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/problems/JSU-1/JSU-1.browser.test.ts:21:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/problems/JSU-1/JSU-1.browser.test.ts:21:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 23 passed (25)
+      Tests  2 failed | 406 passed (408)
+   Start at  16:55:30
+   Duration  21.73s (tests 83%, worker 10%, import 7%)
+
+[ELIFECYCLE] Test failed. See above for more details.

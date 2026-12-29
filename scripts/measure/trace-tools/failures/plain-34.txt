@@ -1,0 +1,38 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts (7 tests | 1 failed) 7942ms
+   ❯ stack frames (7)
+     × of a load error are the lines in the user's file that threw 3106ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of a load error are the lines in the user's file that threw
+AssertionError: expected [ 'started' ] to include 'load error'
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.stackFrames.browser.test.ts/chromium--chromium--stack-frames---of-a-load-error-are-the-lines-in-the-user-s-file-that-threw.png
+
+ ❯ first src/runner/runner.stackFrames.browser.test.ts:12:62
+     10| /** Waits for the Run's first event of this type. */
+     11| async function first<T extends RunEvent['type']>(events: RunEvent[], t…
+     12|   await expect.poll(() => events.map((event) => event.type)).toContain…
+       |                                                              ^
+     13|   return events.find((event): event is Extract<RunEvent, { type: T }> …
+     14| }
+ ❯ src/runner/runner.stackFrames.browser.test.ts:44:18
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ first src/runner/runner.stackFrames.browser.test.ts:12:3
+ ❯ src/runner/runner.stackFrames.browser.test.ts:44:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 407 passed (408)
+   Start at  16:54:23
+   Duration  21.17s (tests 82%, worker 10%, import 7%)
+
+[ELIFECYCLE] Test failed. See above for more details.

@@ -25,7 +25,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 - [x] In a real window on every screen that is connected, in Chromium and in Chrome, a hidden test that changes the page in each of 60 frames gets every frame, with no wait near a second. So far the strip has only run headless, at device pixel ratio 1.
 - [x] The Notes give each screen's `devicePixelRatio`, as the window on it reports it. The built-in screen should report 2. An external one can report 1: the real windows of Dec 27 did.
 - [x] The same again at half scale (for example `--force-device-scale-factor=0.5`), where the 1 px strip is less than one device pixel.
-- [x] If no ratio 2 screen is available, run it at ratio 1 and at half scale, say in the Notes that ratio 2 is untested, and add it to the hand checks in `docs/private/bug-bash.md`. That alone doesn't keep the ticket open.
+- [x] If no ratio 2 screen is available, run it at ratio 1 and at half scale, say in the Notes that ratio 2 is untested, and add it to the hand checks in `docs/bug-bash.md`. That alone doesn't keep the ticket open.
 - [x] **If any of these runs fails, stop and tell the human.**
 - [x] The windows take the front for a moment, so tell the human first. If the screen is locked, do the rest and leave the ticket open on this item.
 
@@ -48,8 +48,8 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 - [x] At 1280×800, 1,182×800, 900×600 and 1700×1000, in the built pad and in the runner's tests: a focused element and one trusted focus event after `focus()`; a 1280×800 layout box; animation frames; an observer's entry with a `root` and with none. The results are the same at each size.
 - [x] The mounted-pad click-through test passes with real input: the editor and Clear are clicked while the sandbox is on the page.
 - [x] The sandbox is still not a Tab stop (kept test), and still has `aria-hidden` and `tabindex="-1"`.
-- [x] 20 Runs in 20 s, with `docs/private/trace-tools/twenty-runs.mjs`, in Chromium and in Chrome. Start times go in Notes, beside ticket 24's (42 ms and 83 ms at most) and D11's 1 s line. If they cross it, stop and tell the human.
-- [x] **The flake is gone:** at least 1,000 Runs of `drawnProblem` in eight pads at once at 900×600 have no slow Run. Before: 11 of 1,033. The script is `pad.mjs`, in `docs/private/trace-tools/flake-900x600/scripts/`.
+- [x] 20 Runs in 20 s, with `scripts/measure/trace-tools/twenty-runs.mjs`, in Chromium and in Chrome. Start times go in Notes, beside ticket 24's (42 ms and 83 ms at most) and D11's 1 s line. If they cross it, stop and tell the human.
+- [x] **The flake is gone:** at least 1,000 Runs of `drawnProblem` in eight pads at once at 900×600 have no slow Run. Before: 11 of 1,033. The script is `pad.mjs`, in `scripts/measure/trace-tools/flake-900x600/scripts/`.
 - [x] **The test that failed in the suite is proven directly too,** because nothing covers the sandbox there and why it was slow is still unexplained. Run 16 copies of `runner.testSandbox.browser.test.ts` at once, in a throwaway copy of the repo, until there are at least 300 Runs at 900×600 and 300 at 1,182×800. None is cut off. Before: 3 of 96 and 1 of 96.
   - Count Runs that end in "stopped". A copy that runs second in a page can fail its focus check instead. That is a separate failure, seen on Dec 27 and not explained: count those apart and put the number in Notes.
 
@@ -83,7 +83,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 - [x] D25 is filled in from what was run and added to `DECISIONS.md` once the human approves it. D14 is not edited. The draft leaves the spec.
 - [x] The spec is changed where it is now wrong (the list is in Notes).
 - [x] `GLOSSARY.md`'s "Test sandbox" says that a sliver of it is drawn, and why.
-- [x] **Hand check (the human), added to `docs/private/bug-bash.md`:** during a Debug Run whose test shows a large, bright, moving box, look for the sandbox along the top edge and everywhere else. Look over a dark part of the pad and a light part, such as a line of light text. Nothing should show, flicker or change colour.
+- [x] **Hand check (the human), added to `docs/bug-bash.md`:** during a Debug Run whose test shows a large, bright, moving box, look for the sandbox along the top edge and everywhere else. Look over a dark part of the pad and a light part, such as a line of light text. Nothing should show, flicker or change colour.
 - [x] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Measured before this ticket** (Dec 27 and 28 2026; Chromium 161.0.8219.4, Chrome 159.0.8154.113; built pad unless named; nothing here is a guess unless it says so)
@@ -108,7 +108,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
   - **The scale:** unchanged. `100vw` and the 1280×800 box are the same.
   - **Observer positions:** what is laid out from the right edge moves 15 px left (1065, not 1080), and a full-width element is 15 px narrower (285, not 300). Entries still arrive, fully in view.
 - **Focus:** not run in a real frontmost window, because the screen was locked. In headless Chrome driven without Playwright, `focus()` sent no focus event at all while the page was inactive, and one trusted event at once after the page was brought to the front. So a frontmost window probably works (a guess).
-- The scripts and data are in `docs/private/trace-tools/flake-900x600/` (git-ignored).
+- The scripts and data are in `scripts/measure/trace-tools/flake-900x600/` (git-ignored).
 
 **Notes:**
 
@@ -162,11 +162,11 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisio
 - **Scrollbars:** hidden by a style sheet made in script, with the policy unchanged. The placement tests fail if only the page's is hidden (285 px wide, not 300) and if only the elements' are (1065, not 1080). The sheet doesn't reach into a shadow root.
 - **Suite time:** before, 51.95, 40.31 and 39.71 s (median 40.31 s, 672 tests); the first of those runs failed on the 900×600 flake. After: two runs only, 47.20 and 51.95 s (679 tests). The first failed on `runner.browser.test.ts`, which still expected opacity 0; it now expects 0.01, and the second passed. That is more than the 5 s limit above the median before, but not a median of three: measure it properly.
 - **Not run here:** 20 Runs in 20 s, the 16 copies of the runner's test, focus in a front window, typing, the suite's time after as a median of three, code review.
-- **Still to write:** D25, from the Mac's numbers. Code comments already name it, and it isn't in `DECISIONS.md` yet. The hand check has to be added to `docs/private/bug-bash.md`; its text is in the spec's "Hand checks".
+- **Still to write:** D25, from the Mac's numbers. Code comments already name it, and it isn't in `DECISIONS.md` yet. The hand check has to be added to `docs/bug-bash.md`; its text is in the spec's "Hand checks".
 
 **Results on the human's Mac** (Dec 28 2026; MacBook with M3 Pro, 11 cores; Chromium 161.0.8219.4, Chrome 159.0.8154.113). The
 pads were built from this branch in a throwaway copy, with JSU-1's hidden test swapped for a probe. The raw data and
-probe scripts are in `docs/private/trace-tools/flake-900x600/evidence/mac-dec28/` (git-ignored).
+probe scripts are in `scripts/measure/trace-tools/flake-900x600/evidence/mac-dec28/` (git-ignored).
 
 - **The strip in real windows: passes.** Headed windows, the built pad, a box at the sandbox's bottom right moved in
   each of 60 frames, 5 Runs per row and browser. Every Run got 60 of 60 frames and passed.

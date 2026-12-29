@@ -57,7 +57,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Dependencies; D
 
 - **Built first, before ticket 23.** It is the one ticket that can change the plan.
 - React isn't in the sandbox runtime yet, and the preview sandbox doesn't exist. That is why the React form here is a throwaway: ticket 34 keeps the React form test for the test sandbox, and ticket 36 the one for the Preview.
-- The trace tools are in `docs/private/trace-tools/` (git-ignored, with a README). The bug bash's `docs/private/bug-bash-out/starts-pad.mjs` already times sandbox starts in the pad and is a starting point. Until ticket 23 lands, the pad still opens JSU-1 at the root URL, as those scripts expect.
+- The trace tools are in `scripts/measure/trace-tools/` (with a README). The bug bash's `docs/private/bug-bash-out/starts-pad.mjs` already times sandbox starts in the pad and is a starting point. Until ticket 23 lands, the pad still opens JSU-1 at the root URL, as those scripts expect.
 
 **Results** (Dec 26 2026; Playwright's Chromium 161.0.8219.4, and Chrome 159.0.8154.113 where named):
 
@@ -95,5 +95,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Dependencies; D
 - **Suite time:** 20.42 s before (20.36, 20.42, 20.51; 467 tests), 21.12 s after (20.90, 21.12, 21.40; 477 tests). It adds 0.70 s.
 - **For ticket 44:** the plain form's Enter test presses a real key, because a script's own keydown submits nothing. Once the test sandbox drops real keys, a real Enter there should do nothing. So ticket 44 changes that test to assert that a real Enter in the test sandbox is dropped and submits nothing (decided by the human, Dec 26 2026). "Enter submits" stays proven by user-event in the test sandbox (ticket 34) and by a real key in the Preview (ticket 36).
 - **For ticket 46:** until D17 allows inline styles, a `style` attribute in markup is ignored in the sandbox. This ticket's hidden tests set styles by script.
-- The measuring script is `docs/private/trace-tools/twenty-runs.mjs` (git-ignored). The other probes were thrown away.
-- **Hand check deferred, not skipped.** The pad with the sandbox drawn over it is still to be checked by hand. The steps are in `docs/private/bug-bash.md` (git-ignored), "Other things to check", the row from ticket 24.
+- The measuring script is `scripts/measure/trace-tools/twenty-runs.mjs` (git-ignored). The other probes were thrown away.
+- **Hand check deferred, not skipped.** The pad with the sandbox drawn over it is still to be checked by hand. The steps are in `docs/bug-bash.md` (git-ignored), "Other things to check", the row from ticket 24.
