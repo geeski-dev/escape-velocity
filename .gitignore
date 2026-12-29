@@ -34,3 +34,8 @@ traces/
 
 # Personal notes: stay on this machine, never in git
 docs/private/
+
+# Measurement output from scripts/measure: large and regenerable. The scripts and the small text logs are tracked.
+scripts/measure/trace-tools/out/
+scripts/measure/trace-tools/**/*.jsonl
+scripts/measure/trace-tools/flake-900x600/evidence/**/*.json

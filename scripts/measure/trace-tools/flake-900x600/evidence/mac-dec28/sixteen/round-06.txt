@@ -1,0 +1,523 @@
+$ vitest run --passWithNoTests src/runner/sixteen --reporter=default --reporter=json --outputFile.json=/private/tmp/claude-501/s/862776131464/scratchpad/sixteen/round-06.json
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/862776131464/scratchpad/copy
+
+stdout | src/runner/sixteen09.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen09","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen05.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen05","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen08.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen08","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen11.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen11","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen13.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen13","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen05.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen05","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen16.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen16","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen02.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen02","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen14.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen14","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen01.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen01","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen10","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen09.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen09","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen08.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen08","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen11.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen11","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen13.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen13","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen01.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen01","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen14.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen14","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen10","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen02.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen02","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen05.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen05","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen16.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen16","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen09.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen09","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen13.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen13","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen11.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen11","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen08.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen08","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen14.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen14","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen02.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen02","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen05.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen05","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen10","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen01.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen01","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen09.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen09","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen16.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen16","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen13.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen13","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen11.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen11","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen08.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen08","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen10.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen10","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen01.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen01","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen02.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen02","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen14.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen14","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen16.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen16","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","passed"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+ ✓ |chromium (chromium)| src/runner/sixteen11.browser.test.ts (10 tests) 5054ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 845ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 350ms
+     ✓ may take focus for a `react-ts` problem only 366ms
+     ✓ is not a stop for the user's Tab key 316ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 775ms
+ ✓ |chromium (chromium)| src/runner/sixteen13.browser.test.ts (10 tests) 5066ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 842ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 350ms
+     ✓ may take focus for a `react-ts` problem only 363ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 780ms
+ ✓ |chromium (chromium)| src/runner/sixteen09.browser.test.ts (10 tests) 5068ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 553ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 433ms
+     ✓ has real focus, layout, frames and observers in a 900 by 600 window 433ms
+     ✓ has real focus, layout, frames and observers in a 1700 by 1000 window 317ms
+     ✓ may take focus for a `react-ts` problem only 313ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 827ms
+ ✓ |chromium (chromium)| src/runner/sixteen05.browser.test.ts (10 tests) 5078ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 586ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 400ms
+     ✓ has real focus, layout, frames and observers in a 900 by 600 window 417ms
+     ✓ may take focus for a `react-ts` problem only 367ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 836ms
+ ✓ |chromium (chromium)| src/runner/sixteen08.browser.test.ts (10 tests) 5126ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 814ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 350ms
+     ✓ may take focus for a `react-ts` problem only 366ms
+     ✓ is not a stop for the user's Tab key 364ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 730ms
+ ✓ |chromium (chromium)| src/runner/sixteen01.browser.test.ts (10 tests) 5172ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 857ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 416ms
+     ✓ has real focus, layout, frames and observers in a 900 by 600 window 300ms
+     ✓ may take focus for a `react-ts` problem only 365ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 730ms
+ ✓ |chromium (chromium)| src/runner/sixteen14.browser.test.ts (10 tests) 5194ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 738ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 416ms
+     ✓ may take focus for a `react-ts` problem only 364ms
+     ✓ is not a stop for the user's Tab key 313ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 724ms
+ ✓ |chromium (chromium)| src/runner/sixteen16.browser.test.ts (10 tests) 5206ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 819ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 433ms
+     ✓ has real focus, layout, frames and observers in a 900 by 600 window 318ms
+     ✓ may take focus for a `react-ts` problem only 416ms
+     ✓ is not a stop for the user's Tab key 307ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 675ms
+ ✓ |chromium (chromium)| src/runner/sixteen10.browser.test.ts (10 tests) 5262ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 857ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 417ms
+     ✓ may take focus for a `react-ts` problem only 465ms
+     ✓ is not a stop for the user's Tab key 306ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 674ms
+ ✓ |chromium (chromium)| src/runner/sixteen02.browser.test.ts (10 tests) 5268ms
+   ✓ the test sandbox (7)
+     ✓ has real focus, layout, frames and observers in a 1280 by 800 window 786ms
+     ✓ has real focus, layout, frames and observers in a 1182 by 800 window 417ms
+     ✓ may take focus for a `react-ts` problem only 465ms
+   ✓ a form in the test sandbox (3)
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 728ms
+stdout | src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen07","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen12","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen06","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen04","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen03","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+@@R {"file":"sixteen15","size":[1280,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen07","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen12","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen06","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen04","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen15","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+@@R {"file":"sixteen03","size":[1182,800],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen07","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen06","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen12","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen04","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen03","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+@@R {"file":"sixteen15","size":[900,600],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen04","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen07","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen12","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen06","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen15","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+stdout | src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+@@R {"file":"sixteen03","size":[1700,1000],"last":"tests done","results":[["focus() focuses an element, and its focus event is trusted","its focus events were not one trusted event"],["an element that fills the window is 1280 by 800","passed"],["animation frames fire","passed"],["an observer with a root reports an element scrolled into it","passed"],["an observer with no root reports an element scrolled into the window","passed"]]}
+ ❯ |chromium (chromium)| src/runner/sixteen12.browser.test.ts (10 tests | 4 failed) 3802ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 631ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 350ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 290ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 279ms
+     ✓ may take focus for a `react-ts` problem only 209ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 116ms
+     ✓ is not a stop for the user's Tab key 185ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 104ms
+     ✓ runs the form's submit handler on Enter 181ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 676ms
+ ❯ |chromium (chromium)| src/runner/sixteen04.browser.test.ts (10 tests | 4 failed) 3851ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 623ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 352ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 305ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 278ms
+     ✓ may take focus for a `react-ts` problem only 263ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 127ms
+     ✓ is not a stop for the user's Tab key 119ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 97ms
+     ✓ runs the form's submit handler on Enter 181ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 726ms
+ ❯ |chromium (chromium)| src/runner/sixteen06.browser.test.ts (10 tests | 4 failed) 3918ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 600ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 380ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 294ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 275ms
+     ✓ may take focus for a `react-ts` problem only 263ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 136ms
+     ✓ is not a stop for the user's Tab key 166ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 133ms
+     ✓ runs the form's submit handler on Enter 190ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 673ms
+ ❯ |chromium (chromium)| src/runner/sixteen07.browser.test.ts (10 tests | 4 failed) 3865ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 630ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 350ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 294ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 282ms
+     ✓ may take focus for a `react-ts` problem only 261ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 131ms
+     ✓ is not a stop for the user's Tab key 179ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 120ms
+     ✓ runs the form's submit handler on Enter 189ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 677ms
+ ❯ |chromium (chromium)| src/runner/sixteen15.browser.test.ts (10 tests | 4 failed) 3843ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 782ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 277ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 277ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 259ms
+     ✓ may take focus for a `react-ts` problem only 261ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 113ms
+     ✓ is not a stop for the user's Tab key 176ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 119ms
+     ✓ runs the form's submit handler on Enter 163ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 676ms
+ ❯ |chromium (chromium)| src/runner/sixteen03.browser.test.ts (10 tests | 4 failed) 3959ms
+   ❯ the test sandbox (7)
+     × has real focus, layout, frames and observers in a 1280 by 800 window 791ms
+     × has real focus, layout, frames and observers in a 1182 by 800 window 289ms
+     × has real focus, layout, frames and observers in a 900 by 600 window 272ms
+     × has real focus, layout, frames and observers in a 1700 by 1000 window 265ms
+     ✓ may take focus for a `react-ts` problem only 264ms
+     ✓ leaves focus where it was when a `ts` problem's code asks for it 128ms
+     ✓ is not a stop for the user's Tab key 171ms
+   ✓ a form in the test sandbox (3)
+     ✓ runs the form's submit handler on a click 104ms
+     ✓ runs the form's submit handler on Enter 164ms
+     ✓ sends nothing when nobody cancels the submit, and stays the same document 675ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 24 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen03.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen03.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen03.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen03.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen03.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen03.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen04.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen04.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen04.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen04.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen04.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen04.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen06.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen06.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen06.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen06.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen06.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen06.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen07.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen07.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen07.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen07.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen07.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen07.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen12.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen12.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen12.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen12.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen12.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen12.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |chromium (chromium)| src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window
+ FAIL  |chromium (chromium)| src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window
+ FAIL  |chromium (chromium)| src/runner/sixteen15.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1700 by 1000 window
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(2) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/sixteen15.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1280-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen15.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1182-by-800-window.png
+  - .vitest/attachments/failure-screenshots/sixteen15.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-900-by-600-window.png
+  - .vitest/attachments/failure-screenshots/sixteen15.browser.test.ts/chromium--chromium--the-test-sandbox---has-real-focus--layout--frames-and-observers-in-a-1700-by-1000-window.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,9 +1,9 @@[39m
+[2m  [[22m
+[2m    [[22m
+[2m      "focus() focuses an element, and its focus event is trusted",[22m
+[32m-     "passed",[39m
+[31m+     "its focus events were not one trusted event",[39m
+[2m    ],[22m
+[2m    [[22m
+[2m      "an element that fills the window is 1280 by 800",[22m
+[2m      "passed",[22m
+[2m    ],[22m
+
+ ❯ src/runner/sixteen15.browser.test.ts:57:29
+     55|     console.log('@@R ' + JSON.stringify({ file: import.meta.url.match(…
+     56|
+     57|     expect(results(events)).toEqual([
+       |                             ^
+     58|       ['focus() focuses an element, and its focus event is trusted', '…
+     59|       ['an element that fills the window is 1280 by 800', 'passed'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  6 failed | 10 passed (16)
+      Tests  24 failed | 136 passed (160)
+   Start at  14:23:16
+   Duration  11.00s (tests 91%, worker 6%, import 3%)
+
+JSON report written to /private/tmp/claude-501/s/862776131464/scratchpad/sixteen/round-06.json
+[ELIFECYCLE] Test failed. See above for more details.

@@ -1,0 +1,8 @@
+Run 1: Chrome IN FRONT, page has focus true, window 1300x778
+   passed focus() focuses an element, and its focu 
+--
+Run 2: Chrome IN FRONT, page has focus true, window 1300x778
+   passed focus() focuses an element, and its focu 
+--
+Run 3: Chrome IN FRONT, page has focus true, window 1300x778
+   passed focus() focuses an element, and its focu 

@@ -1,0 +1,59 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.browser.test.ts (43 tests | 1 failed) 13468ms
+   ❯ a microtask that never ends (2)
+     × does not take a "load error" with it 924ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > a microtask that never ends > does not take a "load error" with it
+AssertionError: expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(2) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--a-microtask-that-never-ends---does-not-take-a--load-error--with-it.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    {[22m
+[2m      "type": "started",[22m
+[2m    },[22m
+[2m    {[22m
+[32m-     "error": {[39m
+[32m-       "frames": [[39m
+[32m-         {[39m
+[32m-           "column": 7,[39m
+[32m-           "file": "solution.ts",[39m
+[32m-           "line": 7,[39m
+[32m-         },[39m
+[32m-       ],[39m
+[32m-       "message": "x",[39m
+[32m-       "name": "Error",[39m
+[32m-     },[39m
+[32m-     "type": "load error",[39m
+[32m-   },[39m
+[32m-   {[39m
+[2m      "type": "stopped",[22m
+[2m    },[22m
+[2m  ][22m
+
+ ❯ src/runner/runner.browser.test.ts:581:20
+    579|     await expect.poll(() => events).toContainEqual(STOPPED)
+    580|
+    581|     expect(events).toEqual([
+       |                    ^
+    582|       { type: 'started' },
+    583|       loadError('Error', 'x', [frameAt(code, 'new Error')]),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 407 passed (408)
+   Start at  16:42:59
+   Duration  18.95s (tests 82%, worker 10%, import 8%)
+
+[ELIFECYCLE] Test failed. See above for more details.

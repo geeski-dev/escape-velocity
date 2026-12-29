@@ -1,0 +1,1370 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx (13 tests | 1 failed) 6959ms
+   ❯ a change of layout (1)
+     × keeps the typed code in the same editor, and Run uses it 1182ms
+ ❯ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx (16 tests | 2 failed) 8597ms
+   ❯ in the narrow layout (14)
+     ❯ a collapsed console (3)
+       × shows nothing in its header when it holds no errors 1188ms
+     × keeps the typed code through every collapse and expand, and Run uses it 1199ms
+ ❯ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx (13 tests | 2 failed) 10667ms
+   ❯ the smoke test (1)
+     × fails all eight tests on the starter, then passes all eight on a draft of the reference solution 6556ms
+   ❯ storage that fails (3)
+     × shows a notice when it throws on read and on write, and a Run still works 1126ms
+ ❯ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts (5 tests | 2 failed) 27088ms
+   ❯ a sandbox that never comes alive (4)
+     × is ended by discarding its Run while it waits: nothing is heard, and it is removed 11126ms
+     × is ended by the next Run while it waits: the first Run hears nothing 11092ms
+ ❯ |chromium (chromium)| src/pad/Pad.browser.test.tsx (44 tests | 21 failed) 52199ms
+   ❯ a failure message that holds text from the user's code (3)
+     × shows a thrown "2 ** 3 ** 4" exactly as written 1230ms
+     × shows a thrown "call `flush()` before `cancel()`" exactly as written 1134ms
+     × shows a failed assertion that has no message of its own exactly as written 1108ms
+   ❯ a Run (5)
+     × shows each console level in its own colour 1116ms
+     × clears the results and the console at once when Run is pressed, and discards the earlier Run 1151ms
+     × removes its sandbox when the pad goes away 1115ms
+   ❯ the Run shortcut (6)
+     × Cmd+Enter starts a Run when nothing has focus 1152ms
+     × Ctrl+Enter starts a Run when nothing has focus 1139ms
+     × starts one Run when the keys are held down on a focused Run button 1169ms
+   ❯ type errors in the editor (1)
+     × are underlined under strict checking as the user types, and do not block Run 1701ms
+   ❯ JSU-1 in the pad (3)
+     × shows eight passed rows and "8 of 8 passed" for the reference solution 1159ms
+   ❯ the test output panel (6)
+     × lists the tests by name alone until they report 1133ms
+     × labels the test the cutoff stopped "timed out" and the later ones "not run" 1129ms
+     × shows the message of a failed assertion, then its detail as a quieter line 1140ms
+     × shows no detail when a test failed because code threw, and then where in the file it threw 1132ms
+   ❯ logs made during a test (1)
+     × sit under that test's name, apart from the ones made during none 1149ms
+   ❯ an error that nothing catches (1)
+     × shows in the console as an ungrouped error entry with its place in the file, and every test still passes 1139ms
+   ❯ a file that throws while loading (3)
+     × shows the error in the console as an error entry, and the sandbox stays live 1166ms
+     × shows throw new Error() as "Error" 1155ms
+     × shows throw 'only a string' as "only a string" 1151ms
+   ❯ the Clear button (1)
+     × empties the console and leaves the test output panel alone 1148ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 28 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a thrown "2 ** 3 ** 4" exactly as written
+AssertionError: expected [] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-failure-message-that-holds-text-from-the-user-s-code---shows-a-thrown--2----3----4--exactly-as-written.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "failed",[39m
+[32m-     "Error: 2 ** 3 ** 4",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:162:10
+    160|       await expect
+    161|         .poll(testRows)
+    162|         .toEqual(
+       |          ^
+    163|           SHOWN_NAMES.map((name) => [
+    164|             name,
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:160:7
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })  +26ms      24ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +53ms       1ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a thrown "call `flush()` before `cancel()`" exactly as written
+AssertionError: expected [] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-failure-message-that-holds-text-from-the-user-s-code---shows-a-thrown--call--flush----before--cancel-----exactly-as-written.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "failed",[39m
+[32m-     "Error: call `flush()` before `cancel()`",[39m
+[32m-     "solution.ts:3:17",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:162:10
+    160|       await expect
+    161|         .poll(testRows)
+    162|         .toEqual(
+       |          ^
+    163|           SHOWN_NAMES.map((name) => [
+    164|             name,
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:160:7
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +28ms       1ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a failed assertion that has no message of its own exactly as written
+AssertionError: expected [] to deeply equal [ [ 'labels the power', …(2) ] ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-failure-message-that-holds-text-from-the-user-s-code---shows-a-failed-assertion-that-has-no-message-of-its-own-exactly-as-written.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "labels the power",[39m
+[32m-     "failed",[39m
+[32m-     StringContaining "2 ** 3 ** `4`",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:199:8
+    197|     await expect
+    198|       .poll(testRows)
+    199|       .toEqual([['labels the power', 'failed', expect.stringContaining…
+       |        ^
+    200|     // The whole line is the runner's own text for the failure, which …
+    201|     expect(testRows()[0][2]).toBe(reported[0])
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:197:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > shows each console level in its own colour
+AssertionError: expected [] to deeply equal [ 'a log', 'some info', …(3) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-Run---shows-each-console-level-in-its-own-colour.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "a log",[39m
+[32m-   "some info",[39m
+[32m-   "a warning",[39m
+[32m-   "an error",[39m
+[32m-   "a debug line",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:256:8
+    254|     await expect
+    255|       .poll(consoleLines)
+    256|       .toEqual(['a log', 'some info', 'a warning', 'an error', 'a debu…
+       |        ^
+    257|
+    258|     const colours = consoleEntries().map((entry) => getComputedStyle(e…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:254:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > clears the results and the console at once when Run is pressed, and discards the earlier Run
+AssertionError: expected [] to include 'tick'
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-Run---clears-the-results-and-the-console-at-once-when-Run-is-pressed--and-discards-the-earlier-Run.png
+
+ ❯ src/pad/Pad.browser.test.tsx:265:37
+    263|     await padWithCode(`${referenceSolution}\nsetInterval(() => console…
+    264|     press('Run')
+    265|     await expect.poll(consoleLines).toContain('tick')
+       |                                     ^
+    266|     await expect.poll(testRows).toEqual(ALL_PASSED)
+    267|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:265:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > removes its sandbox when the pad goes away
+AssertionError: expected [] to deeply equal [ 'here' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-Run---removes-its-sandbox-when-the-pad-goes-away.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "here",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:283:37
+    281|     await padWithCode(`${referenceSolution}\nconsole.log('here')`)
+    282|     press('Run')
+    283|     await expect.poll(consoleLines).toEqual(['here'])
+       |                                     ^
+    284|     expect(document.querySelectorAll('iframe')).toHaveLength(1)
+    285|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:283:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Cmd+Enter starts a Run when nothing has focus
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Ctrl+Enter starts a Run when nothing has focus
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-Run-shortcut---Cmd-Enter-starts-a-Run-when-nothing-has-focus.png
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-Run-shortcut---Ctrl-Enter-starts-a-Run-when-nothing-has-focus.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:338:33
+    336|     await userEvent.keyboard(keys)
+    337|
+    338|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+    339|   })
+    340|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:338:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      24ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +29ms       0ms  src/pad/testHelpers.tsx:194:16
+  keyboard           -                                       +29ms      17ms  src/pad/Pad.browser.test.tsx:336:21
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       0ms  src/pad/testHelpers.tsx:194:16
+  keyboard           -                                       +28ms      19ms  src/pad/Pad.browser.test.tsx:336:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > starts one Run when the keys are held down on a focused Run button
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-Run-shortcut---starts-one-Run-when-the-keys-are-held-down-on-a-focused-Run-button.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:355:33
+    353|     await userEvent.keyboard('{Control>}{Enter>3/}{/Control}')
+    354|
+    355|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+    356|     expect(runs).toBe(1)
+    357|   })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:355:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+  keyboard           -                                       +26ms      16ms  src/pad/Pad.browser.test.tsx:353:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > type errors in the editor > are underlined under strict checking as the user types, and do not block Run
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--type-errors-in-the-editor---are-underlined-under-strict-checking-as-the-user-types--and-do-not-block-Run.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:385:33
+    383|       .toBe(1)
+    384|     press('Run')
+    385|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+    386|   })
+    387| })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:385:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +28ms       1ms  src/pad/testHelpers.tsx:194:16
+  keyboard           -                                       +29ms      37ms  src/pad/Pad.browser.test.tsx:379:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > JSU-1 in the pad > shows eight passed rows and "8 of 8 passed" for the reference solution
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--JSU-1-in-the-pad---shows-eight-passed-rows-and--8-of-8-passed--for-the-reference-solution.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:417:33
+    415|     press('Run')
+    416|
+    417|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+    418|     expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
+    419|   })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:417:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > lists the tests by name alone until they report
+AssertionError: expected [] to deeply equal [ …(8) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-test-output-panel---lists-the-tests-by-name-alone-until-they-report.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:434:33
+    432|     press('Run')
+    433|
+    434|     await expect.poll(testRows).toEqual(SHOWN_NAMES.map((name) => [nam…
+       |                                 ^
+    435|   })
+    436|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:434:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +25ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > labels the test the cutoff stopped "timed out" and the later ones "not run"
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-test-output-panel---labels-the-test-the-cutoff-stopped--timed-out--and-the-later-ones--not-run-.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "timed out",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "not run",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:445:8
+    443|     await expect
+    444|       .poll(testRows)
+    445|       .toEqual([[first, 'timed out'], ...rest.map((name) => [name, 'no…
+       |        ^
+    446|   })
+    447|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:443:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > shows the message of a failed assertion, then its detail as a quieter line
+AssertionError: expected [] to deep equally contain [ …(4) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-test-output-panel---shows-the-message-of-a-failed-assertion--then-its-detail-as-a-quieter-line.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-   "failed",[39m
+[32m-   "fired before wait ms had passed since the last call",[39m
+[32m-   "expected 3 to equal +0",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:461:33
+    459|     const message = 'fired before wait ms had passed since the last ca…
+    460|     const detail = 'expected 3 to equal +0'
+    461|     await expect.poll(testRows).toContainEqual([SHOWN_NAMES[0], 'faile…
+       |                                 ^
+    462|     const colourOf = (text: string) =>
+    463|       getComputedStyle(testOutputLine(text).first().element()).color
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:461:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +28ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > shows no detail when a test failed because code threw, and then where in the file it threw
+AssertionError: expected [] to deeply equal [ [ …(4) ], [ …(4) ], [ …(4) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-test-output-panel---shows-no-detail-when-a-test-failed-because-code-threw--and-then-where-in-the-file-it-threw.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "failed",[39m
+[32m-     "TypeError: x is broken",[39m
+[32m-     "solution.ts:3:15",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:481:8
+    479|     await expect
+    480|       .poll(testRows)
+    481|       .toEqual(
+       |        ^
+    482|         SHOWN_NAMES.map((name) => [
+    483|           name,
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:479:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > logs made during a test > sit under that test's name, apart from the ones made during none
+AssertionError: expected [] to have a length of 8 but got +0
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--logs-made-during-a-test---sit-under-that-test-s-name--apart-from-the-ones-made-during-none.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 8[39m
+[31m+ 0[39m
+
+ ❯ src/pad/Pad.browser.test.tsx:519:33
+    517|     press('Run')
+    518|
+    519|     await expect.poll(testRows).toHaveLength(SHOWN_NAMES.length)
+       |                                 ^
+    520|     await expect.element(status()).toHaveTextContent('Sandbox live: li…
+    521|     const groups = consoleGroups().map(({ heading, entries }) => [
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:519:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })  +11ms      25ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +38ms       1ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > an error that nothing catches > shows in the console as an ungrouped error entry with its place in the file, and every test still passes
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--an-error-that-nothing-catches---shows-in-the-console-as-an-ungrouped-error-entry-with-its-place-in-the-file--and-every-test-still-passes.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "TypeError: from a timer[39m
+[32m- solution.ts:47:26",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:542:8
+    540|     await expect
+    541|       .poll(consoleLines)
+    542|       .toEqual([`TypeError: from a timer\nsolution.ts:${line}:${column…
+       |        ^
+    543|     expect(consoleGroups()[0].heading).toBeNull()
+    544|     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColo…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:540:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       1ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows the error in the console as an error entry, and the sandbox stays live
+AssertionError: expected [] to deeply equal [ 'before the throw', …(1) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-file-that-throws-while-loading---shows-the-error-in-the-console-as-an-error-entry--and-the-sandbox-stays-live.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "before the throw",[39m
+[32m-   "TypeError: x is broken[39m
+[32m- solution.ts:47:40",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:589:8
+    587|     await expect
+    588|       .poll(consoleLines)
+    589|       .toEqual(['before the throw', `TypeError: x is broken\nsolution.…
+       |        ^
+    590|     expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColo…
+    591|     await expect.element(status()).toHaveTextContent('Sandbox live: li…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:587:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +28ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows throw new Error() as "Error"
+AssertionError: expected [] to deeply equal [ 'Error\nsolution.ts:47:7' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-file-that-throws-while-loading---shows-throw-new-Error---as--Error-.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "Error[39m
+[32m- solution.ts:47:7",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:610:37
+    608|     const frame = marker && frameAt(code, marker)
+    609|     const frames = frame ? `\nsolution.ts:${frame.line}:${frame.column…
+    610|     await expect.poll(consoleLines).toEqual([text + frames])
+       |                                     ^
+    611|   })
+    612| })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:610:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows throw 'only a string' as "only a string"
+AssertionError: expected [] to deeply equal [ 'only a string' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-file-that-throws-while-loading---shows-throw--only-a-string--as--only-a-string-.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "only a string",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:610:37
+    608|     const frame = marker && frameAt(code, marker)
+    609|     const frames = frame ? `\nsolution.ts:${frame.line}:${frame.column…
+    610|     await expect.poll(consoleLines).toEqual([text + frames])
+       |                                     ^
+    611|   })
+    612| })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:610:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +2ms      22ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +26ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Clear button > empties the console and leaves the test output panel alone
+AssertionError: expected [] to deeply equal [ 'one', 'two' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--the-Clear-button---empties-the-console-and-leaves-the-test-output-panel-alone.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "one",[39m
+[32m-   "two",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.browser.test.tsx:678:37
+    676|     await padWithCode(`${referenceSolution}\nconsole.log('one'); conso…
+    677|     press('Run')
+    678|     await expect.poll(consoleLines).toEqual(['one', 'two'])
+       |                                     ^
+    679|     await expect.poll(testRows).toEqual(ALL_PASSED)
+    680|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.browser.test.tsx:678:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed console > shows nothing in its header when it holds no errors
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.collapse.browser.test.tsx/chromium--chromium--in-the-narrow-layout---a-collapsed-console---shows-nothing-in-its-header-when-it-holds-no-errors.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.collapse.browser.test.tsx:218:35
+    216|       press('Run')
+    217|
+    218|       await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                   ^
+    219|       // Its title, its Clear button and the entries it hides.
+    220|       expect(consolePanel().element().textContent).toBe('ConsoleCleara…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.collapse.browser.test.tsx:218:7
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })  +12ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +37ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > keeps the typed code through every collapse and expand, and Run uses it
+AssertionError: expected [] to deeply equal [ 'typed before any collapse' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.collapse.browser.test.tsx/chromium--chromium--in-the-narrow-layout---keeps-the-typed-code-through-every-collapse-and-expand--and-Run-uses-it.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "typed before any collapse",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.collapse.browser.test.tsx:251:37
+    249|     }
+    250|     press('Run')
+    251|     await expect.poll(consoleLines).toEqual(['typed before any collaps…
+       |                                     ^
+    252|     await expect.poll(testRows).toEqual(ALL_PASSED)
+    253|   })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.collapse.browser.test.tsx:251:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +7ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +32ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > the smoke test > fails all eight tests on the starter, then passes all eight on a draft of the reference solution
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.draft.browser.test.tsx/chromium--chromium--the-smoke-test---fails-all-eight-tests-on-the-starter--then-passes-all-eight-on-a-draft-of-the-reference-solution.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.draft.browser.test.tsx:57:33
+     55|     expect(consoleLines()).toEqual([])
+     56|     press('Run')
+     57|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+     58|     expect(testOutputLine('8 of 8 passed').element()).toBeVisible()
+     59|     expect(consoleLines()).toEqual(['from the draft'])
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.draft.browser.test.tsx:57:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeEnabled        getByRole('button', { name: 'Run' })    +86ms    3334ms  src/pad/testHelpers.tsx:187:16
+  toHaveTextContent  getByRole('status')                   +3423ms    1937ms  src/pad/Pad.draft.browser.test.tsx:42:18
+  toBeEnabled        getByRole('button', { name: 'Run' })  +5384ms       8ms  src/pad/testHelpers.tsx:187:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > storage that fails > shows a notice when it throws on read and on write, and a Run still works
+AssertionError: expected [] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ], …(5) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.draft.browser.test.tsx/chromium--chromium--storage-that-fails---shows-a-notice-when-it-throws-on-read-and-on-write--and-a-Run-still-works.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   [[39m
+[32m-     "Trailing: fires once, wait ms after the last call of a burst",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: uses the latest arguments",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Trailing: keeps this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading: fires only on the first call of each burst, with its arguments and this",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "Leading and trailing: a single call fires once",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "cancel() drops the pending call",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() runs the pending call now, and it doesn't fire again later",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m-   [[39m
+[32m-     "flush() does nothing when nothing is pending",[39m
+[32m-     "passed",[39m
+[32m-   ],[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.draft.browser.test.tsx:196:33
+    194|     expect(notice().element().textContent).toBe(NOTICE)
+    195|     press('Run')
+    196|     await expect.poll(testRows).toEqual(ALL_PASSED)
+       |                                 ^
+    197|     expect(consoleLines()).toEqual(['still runs'])
+    198|   })
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.draft.browser.test.tsx:196:5
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeEnabled        getByRole('button', { name: 'Run' })     +3ms       2ms  src/pad/testHelpers.tsx:187:16
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +5ms      23ms  src/pad/Pad.draft.browser.test.tsx:189:18
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })  +28ms       0ms  src/pad/testHelpers.tsx:171:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/27]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > a change of layout > keeps the typed code in the same editor, and Run uses it
+AssertionError: expected [] to deeply equal [ 'typed before the layout changed' ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.layout.browser.test.tsx/chromium--chromium--a-change-of-layout---keeps-the-typed-code-in-the-same-editor--and-Run-uses-it.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "typed before the layout changed",[39m
+[32m- ][39m
+[31m+ [][39m
+
+ ❯ src/pad/Pad.layout.browser.test.tsx:243:39
+    241|       expect(editorText()).toBe(typed)
+    242|       press('Run')
+    243|       await expect.poll(consoleLines).toEqual(['typed before the layou…
+       |                                       ^
+    244|       await expect.poll(testRows).toEqual(ALL_PASSED)
+    245|     }
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/pad/Pad.layout.browser.test.tsx:243:7
+
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +8ms      23ms  src/pad/testHelpers.tsx:171:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +33ms       0ms  src/pad/testHelpers.tsx:194:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/27]⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > is ended by discarding its Run while it waits: nothing is heard, and it is removed
+AssertionError: expected  to have a length of 1 but got +0
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.sandboxStart.browser.test.ts/chromium--chromium--a-sandbox-that-never-comes-alive---is-ended-by-discarding-its-Run-while-it-waits--nothing-is-heard--and-it-is-removed.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+ ❯ src/runner/runner.sandboxStart.browser.test.ts:83:38
+     81|     const handle = neverAlive.run(NEVER, (event) => events.push(event))
+     82|     handles.push(handle)
+     83|     await pollRun(() => sandboxes()).toHaveLength(1)
+       |                                      ^
+     84|
+     85|     handle.discard()
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/runner/runner.sandboxStart.browser.test.ts:83:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/27]⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > is ended by the next Run while it waits: the first Run hears nothing
+AssertionError: expected  to have a length of 1 but got +0
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.sandboxStart.browser.test.ts/chromium--chromium--a-sandbox-that-never-comes-alive---is-ended-by-the-next-Run-while-it-waits--the-first-Run-hears-nothing.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+ ❯ src/runner/runner.sandboxStart.browser.test.ts:95:38
+     93|     const first: RunEvent[] = []
+     94|     handles.push(neverAlive.run(NEVER, (event) => first.push(event)))
+     95|     await pollRun(() => sandboxes()).toHaveLength(1)
+       |                                      ^
+     96|
+     97|     const second: RunEvent[] = []
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/runner/runner.sandboxStart.browser.test.ts:95:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/27]⎯
+
+
+ Test Files  5 failed | 21 passed (26)
+      Tests  28 failed | 389 passed (417)
+   Start at  21:53:32
+   Duration  85.83s (tests 93%, worker 4%, import 3%)
+
+[ELIFECYCLE] Test failed. See above for more details.

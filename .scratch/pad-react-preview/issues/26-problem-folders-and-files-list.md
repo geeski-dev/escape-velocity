@@ -39,7 +39,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Problem data; D16; Config 
   - `GLOSSARY.md` gains "Files list" and "File rules". "Entry file" is ticket 36's.
 
   Skipped: two small helpers that both trim paths, and `fileRules.ts` holding two of the compiler's names.
-- **Four scripts in `docs/private/`** (git-ignored) read JSU-1's reference solution by path and now use the new one. They were not run.
+- **Four scripts in `scripts/measure/trace-tools/`** (git-ignored at the time, in `docs/private/`) read JSU-1's reference solution by path and now use the new one. They were not run.
 - **Review of PR 29: verdicts (the human, Dec 27 2026).** Fixed:
   - The spec's "Problem data" list and D16 record the one-line re-export, marked temporary. Ticket 30 has the decision as a checkbox.
   - A wrong solution's file with the same text as the reference solution's breaks a rule, so "only the files it changes" is checked.

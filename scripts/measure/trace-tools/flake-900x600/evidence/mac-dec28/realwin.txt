@@ -1,0 +1,28 @@
+chromium 161.0.8219.4 scale native style {} | window 1280x800 at 100,100,2560,1440 dpr 1 (sandbox 1) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 999,997,998,1000,999 | longest wait 18,18,18,18,18 | rate ~60,60,60,60,60/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chromium 161.0.8219.4 scale 0.5 style {} | window 1280x800 at 100,100,2560,1440 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 991,1000,992,997,999 | longest wait 18,17,18,17,18 | rate ~60,60,60,60,60/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chromium 161.0.8219.4 scale native style {} | window 1280x800 at -2400,-100,2560,1440 dpr 1 (sandbox 1) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 413,409,413,411,416 | longest wait 8,8,7,8,8 | rate ~145,145,145,145,145/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chromium 161.0.8219.4 scale 0.5 style {} | window 1280x800 at -2400,-100,2560,1440 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 415,410,413,415,415 | longest wait 7,8,8,8,8 | rate ~145,145,145,145,145/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale native style {} | window 1280x800 at 100,100,2560,1440 dpr 1 (sandbox 1) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 1146,1000,990,988,998 | longest wait 167,18,18,18,18 | rate ~60,60,60,60,60/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale 0.5 style {} | window 1280x800 at 100,100,2560,1440 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 994,999,989,997,995 | longest wait 17,18,18,18,17 | rate ~60,60,60,60,60/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale native style {} | window 1280x800 at -2400,-100,2560,1440 dpr 1 (sandbox 1) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 414,414,414,411,417 | longest wait 8,8,8,8,8 | rate ~145,145,145,145,145/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale 0.5 style {} | window 1280x800 at -2400,-100,2560,1440 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 416,415,415,412,413 | longest wait 8,8,8,8,7 | rate ~145,145,145,145,145/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chromium 161.0.8219.4 scale native style {"opacity":"0"} | window 1280x800 at 100,100,2560,1440 dpr 1 (sandbox ) focus true visible page scrollbar 0px
+   frames -,- | ms -,- | longest wait -,- | rate ~-,-/s | repeats -,- | cut off,cut off
+chrome 159.0.8154.113 scale native style {"opacity":"0"} | window 1280x800 at 100,100,2560,1440 dpr 1 (sandbox ) focus true visible page scrollbar 0px
+   frames -,- | ms -,- | longest wait -,- | rate ~-,-/s | repeats -,- | cut off,cut off
+chromium 161.0.8219.4 scale native style {} | window 1280x781 at 100,33,1512,982 dpr 2 (sandbox 2) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 539,491,493,491,493 | longest wait 50,9,9,9,9 | rate ~120,120,120,120,120/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chromium 161.0.8219.4 scale 0.5 style {} | window 1280x782 at 100,33,1512,982 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 494,493,499,495,498 | longest wait 9,9,9,9,9 | rate ~120,120,120,120,120/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale native style {} | window 1280x778 at 100,33,1512,982 dpr 2 (sandbox 2) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 665,494,493,497,493 | longest wait 175,9,9,9,9 | rate ~120,120,120,120,120/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed
+chrome 159.0.8154.113 scale 0.5 style {} | window 1280x778 at 100,33,1512,982 dpr 0.5 (sandbox 0.5) focus true visible page scrollbar 0px
+   frames 60,60,60,60,60 | ms 496,494,494,495,492 | longest wait 9,9,9,9,9 | rate ~120,120,120,120,120/s | repeats 0,0,0,0,0 | passed,passed,passed,passed,passed

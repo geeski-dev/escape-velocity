@@ -1,0 +1,548 @@
+$ vitest run --passWithNoTests --project chromium --maxWorkers=1 --sequence.shuffle.files --sequence.seed=11 --reporter=verbose
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/862776131464/scratchpad/copy-main
+      Running tests with seed "11"
+
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > all pass for the reference solution 72ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > all fail for the starter, which compiles and loads 44ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: no debouncing at all 45ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: an arrow-function wrapper that loses `t… 36ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: stores the timer id but not the argumen… 34ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: `flush()` fires with nothing pending 33ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: keeps the arguments of a burst's first … 36ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: with both edges on, a single call fires… 35ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > fail exactly where the wrong solution says: the leading call drops its arguments 37ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > show the argument values whole when the latest arguments are not used 32ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > do not run for a file that exports nothing: the compile error names `debounce` 53ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > do not run for a file that is empty: the compile error names `debounce` 52ms
+ ✓ |chromium (chromium)| src/problems/JSU-1/JSU-1.browser.test.ts > JSU-1's hidden tests, through the runner > do not run for a file that exports another name: the compile error names `debounce` 51ms
+ ✓ |chromium (chromium)| src/runner/sandbox/sandboxDocument.browser.test.ts > runs a runtime whose source holds text that would end or swallow an inline script 59ms
+ ✓ |chromium (chromium)| src/pad/ProblemPanel.browser.test.tsx > the problem panel at its narrowest > wraps a long unbroken string in the prompt, the contract, a contract note and a Core line 16ms
+ ✓ |chromium (chromium)| src/pad/ProblemPanel.browser.test.tsx > what the problem panel calls the problem > is its ID and title in Orbit 2ms
+ ✓ |chromium (chromium)| src/pad/ProblemPanel.browser.test.tsx > what the problem panel calls the problem > is its codename in Ascension, with no title and no ID 1ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > ends its Run as "did not start" at the start limit, with nothing after it, and is removed 665ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > ends a Run with no cutoff the same way 361ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > waits 10,000 ms for it unless another start limit is passed in 18ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > is ended by discarding its Run while it waits: nothing is heard, and it is removed 554ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that never comes alive > is ended by the next Run while it waits: the first Run hears nothing 412ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that comes alive late > still gets its whole cutoff, counted from "started" 979ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that comes alive late > is not heard once the start limit has ended its Run 961ms
+ ✓ |chromium (chromium)| src/runner/runner.sandboxStart.browser.test.ts > a sandbox that has said it is alive > is no longer under the start limit: its Run ends once, at the cutoff 40ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > prepare > reports ready once the compiler has loaded 1ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > emits "started", each console call, "loaded", then an empty "plan" and "tests done" 50ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > reports each console level 33ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > compiles TypeScript 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > prints the values of a console call as Node does 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > still reports a log from a real timer that fires after "loaded" 103ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the console cap > sends 1,000 console calls, then "output capped" once, then nothing 115ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the console cap > sends no "output capped" for a Run that makes exactly 1,000 calls 43ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the console cap > is counted afresh by every Run 82ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > console methods other than the five levels > shows dir, table and trace as log entries of their arguments 36ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > console methods other than the five levels > shows nothing for any other method, and the Run goes on 29ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > an Error in a console call > is carried by the console event when it is the only argument 53ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > an Error in a console call > is not carried when it is inside an object or after a string, and no stack is shown 51ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > an Error in a console call > still has its own stack after it is printed 51ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a syntax error > gives a "compile error" with file, line and column, and no sandbox 93ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a syntax error > counts the column in characters, as an editor does, not in bytes 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file that throws while loading > gives a "load error" with the error's name and message, and no "loaded" 94ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file that throws while loading > reports a thrown value that is not an error by its text, with no name 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file that throws while loading > still reports an error whose message is not a string 51ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the sandbox > is one invisible iframe that allows scripts and forms and nothing else 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the sandbox > is fresh for every Run 103ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the sandbox > fetches nothing 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the sandbox > keeps user code away from the page's document and storage 27ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the network policy > is a meta tag in the sandbox's document, ahead of the runtime's script 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the network policy > rejects a fetch from user code 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the network policy > never loads an image that user code asks for 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the cutoff > removes the sandbox and emits "stopped" 563ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the cutoff > is the last thing a Run emits 604ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the cutoff > counts from "started", on the page's real clock 205ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the cutoff > counts from the first "started" only: a file that posts another does not restart it 1626ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > the cutoff > comes 5,000 ms after "started" unless another is passed in 28ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run with no cutoff > never emits "stopped": its sandbox lives until the Run is discarded 56ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a Run with no cutoff > leaves the page responsive while its file is stuck, and discarding it removes its sandbox 554ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file stuck in an infinite loop > is stopped at the cutoff with no "loaded", and the page stays responsive 373ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file stuck in an infinite loop > does not hold up the next Run 102ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a file stuck in an infinite loop > still reports a log made just before the loop 358ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a microtask that never ends > does not take "loaded" with it 357ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > a microtask that never ends > does not take a "load error" with it 360ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > happens when the next Run starts: the earlier sandbox is removed and silenced 153ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > happens through its handle: the sandbox is removed and silenced 93ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > silences events its sandbox had already posted 94ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > from its own "started" event removes the sandbox it has just made 53ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > before it has compiled means it never starts 52ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > messages to the page > are ignored when posted to the page's window, even with the Run's identifier 26ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > messages to the page > can't come from another Run's sandbox, even with that Run's identifier 102ms
+ ✓ |chromium (chromium)| src/runner/runner.browser.test.ts > messages to the page > still arrive when user code replaces the port's postMessage 28ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of a load error are the lines in the user's file that threw 102ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of an error thrown in a test are every line in the user's file, in stack order, and none in the hidden test 103ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of an error thrown in a timer callback are its line 51ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of the error of a promise rejection that nothing handles are its line 51ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > of an Error logged as the only argument are its line 52ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > count the column in characters, as an editor does, not in bytes 51ms
+ ✓ |chromium (chromium)| src/runner/runner.stackFrames.browser.test.ts > stack frames > are none for a failed assertion 52ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the problem panel, the console and the test output panel can be collapsed, and the editor cannot 75ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the problem panel > collapses to a thin strip at the left, and the editor takes the width 157ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the problem panel > comes back at its width when expanded 467ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the Console panel > collapses to its header, and the editor takes the height 104ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the Console panel > comes back at its height when expanded 35ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the Test output panel > collapses to its header, and the editor takes the height 99ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > the Test output panel > comes back at its height when expanded 40ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed test output panel > still shows the summary in its header, and a Run leaves it collapsed 327ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed test output panel > says "Did not run" in its header when the tests did not run 104ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed test output panel > has an empty header before the first Run 42ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed console > shows how many errors it holds in its header, and a Run leaves it collapsed 65ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed console > shows nothing in its header when it holds no errors 169ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > a collapsed console > does not show the count once it is expanded 64ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the narrow layout > keeps the typed code through every collapse and expand, and Run uses it 113ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the wide layout > there are no collapse buttons 30ms
+ ✓ |chromium (chromium)| src/pad/Pad.collapse.browser.test.tsx > in the wide layout > shows in full a panel collapsed in the narrow layout, and it is collapsed again when the pad narrows back 95ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > emits "plan", a "test" for each test and "tests done", after "loaded" 63ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > runs every test, in the order registered, even after one fails 53ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > evaluates the user's file once, however many tests there are 31ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a Run of a problem > runs the tests in the plan and no others: one registered while they run is left out 39ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that returns a promise > passes once the promise has resolved 52ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that returns a promise > is waited for: an assertion that fails after the wait fails the test 52ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that returns a promise > fails with the error when the promise rejects 28ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a failed assertion > gives the assertion's own message, and the rest of chai's text as the detail 36ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a failed assertion > shows whole values in the detail, however long 33ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a failed assertion whose text does not start with the latest expect call's message > gives the whole of chai's text as the message, and no detail 30ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that fails because code threw > gives the error's name and message, no detail, and the error 34ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that fails because code threw > reports a thrown value that is not an error by its text 31ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that fails because code threw > is reported, and the Run goes on, when what it threw is an error whose message throws when read 32ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a test that fails because code threw > is reported, and the Run goes on, when what it threw is a revoked proxy 32ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > is not available unless the problem requires it 32ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > is fresh for each test: neither its time nor its timers carry over 30ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > starts at a present-day time, so code that counts from 0 sees that time has passed 31ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > stays installed while a test awaits 31ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > is installed for a test and removed after it, when the test passed 102ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > is installed for a test and removed after it, when the test failed 102ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > is installed for a test and removed after it, when the test threw 103ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > the clock > fails the test with the error when it cannot be installed, and the Run goes on 28ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a file that throws while loading > gives a "load error" and no "plan" 93ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries a test's name while that test is in progress, and none before the tests 28ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries a test's name until the promise the test returned settles 88ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries no name once the test's function has returned 29ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries no name once the test's function has returned a value that is not a promise 34ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries no name once the test's function has thrown 30ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries no name once the promise the test returned has settled 54ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > a console call > carries no name when a real timer makes it after the tests 102ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an error that nothing catches > gives "uncaught" and leaves every test's result as it was, when it is an error thrown in a real timer callback 181ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an error that nothing catches > gives "uncaught" and leaves every test's result as it was, when it is the error of a promise rejection that nothing handles 179ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an error that nothing catches > gives "uncaught" and leaves every test's result as it was, when it is a thrown value that is not an error object 181ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an error that nothing catches > gives "uncaught" after the tests too, while the sandbox is alive 102ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an error that nothing catches > is not one that a test threw: that fails the test 70ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an infinite loop inside a test > gives the "plan", then "stopped" at the cutoff, and the test never reports 359ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > an infinite loop inside a test > still reports the tests that finished before it 359ms
+ ✓ |chromium (chromium)| src/runner/runner.hiddenTests.browser.test.ts > after "tests done" > the sandbox stays alive: a log from a real timer still arrives 103ms
+ ✓ |chromium (chromium)| src/pad/Pad.requests.browser.test.tsx > makes every request to its own origin, from mounting the pad through both Runs of the smoke test 973ms
+ ✓ |chromium (chromium)| src/pad/Pad.compilerFailure.browser.test.tsx > says the compiler failed to load, with the error text and a prompt to reload 59ms
+ ✓ |chromium (chromium)| src/pad/Pad.compilerFailure.browser.test.tsx > shows a compiler that fails during a Run in the console, with no file name 279ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,000 px wide, with DevTools open beside the pad > has two columns with every panel in view, and an editor at least 700 px wide 43ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,000 px wide, with DevTools open beside the pad > keeps the problem panel at its 220 px minimum 277ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,000 px wide, with DevTools open beside the pad > gives the editor about 60% of the right column’s height, and the console and the test output panel about 20% each 47ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,000 px wide, with DevTools open beside the pad > wraps long text in the problem panel, the test output panel and the console 273ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,000 px wide, with DevTools open beside the pad > puts Debug, and Stop during a Debug Run, in the top row with Run, above the panels 125ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,182 px wide, a split screen with the browser’s tab sidebar open > has two columns with every panel in view 37ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the narrow layout > at 1,182 px wide, a split screen with the browser’s tab sidebar open > gives the problem panel about 22% of the width 37ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the wide layout > has three columns with every panel in view at 1,280 px wide 32ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the wide layout > keeps the editor the widest 28ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the wide layout > gives the problem panel about 22% of the width in a wide window and the right column about 30% 38ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > a pad narrower than its window > has the narrow layout in a box 1,000 px wide, though the window is 1,600 px wide 40ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the width where one layout becomes the other > has the narrow layout when the pad is 1,199 px wide 36ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > the width where one layout becomes the other > has the wide layout when the pad is 1,200 px wide 34ms
+ ✓ |chromium (chromium)| src/pad/Pad.layout.browser.test.tsx > a change of layout > keeps the typed code in the same editor, and Run uses it 210ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1280 by 800 window 160ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 1182 by 800 window 133ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > has real focus, layout, frames and observers in a 900 by 600 window 134ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > may take focus for a `react-ts` problem only 104ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > leaves focus where it was when a `ts` problem's code asks for it 37ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > the test sandbox > is not a stop for the user's Tab key 60ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > a form in the test sandbox > runs the form's submit handler on a click 37ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > a form in the test sandbox > runs the form's submit handler on Enter 54ms
+ ✓ |chromium (chromium)| src/runner/runner.testSandbox.browser.test.ts > a form in the test sandbox > sends nothing when nobody cancels the submit, and stays the same document 622ms
+ ✓ |chromium (chromium)| src/runner/compiler.browser.test.ts > a compile that fails because the user's file lacks an export > prints nothing to DevTools, when it exports another name, which esbuild calls an error 67ms
+ ✓ |chromium (chromium)| src/runner/compiler.browser.test.ts > a compile that fails because the user's file lacks an export > prints nothing to DevTools, when it exports nothing, which esbuild only warns about 24ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a Run of several files > passes when the files and the hidden test import them by `./Name` and by `./Name.ext` 50ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error against that file, when it is the second file 53ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error when the missing export is a re-export of one name 51ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error when the missing export is a re-export of every name 53ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error when the file re-exports a name the other file lacks, in one line 51ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error when the file re-exports a name the other file lacks, by an import and an export 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that lacks an export the hidden test imports from it > gives a compile error against each file that lacks one 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > a file that reads a name another file lacks > gives esbuild's compile error at the import, naming the other file as the user knows it 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an error thrown in the second file > has a frame for each line of the user's files, each naming its file, and none in the hidden test 47ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the file that holds it: a file that is not there 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the file that holds it: a file under another extension 51ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the file that holds it: a file in another case 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the file that holds it: a folder 51ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the file that holds it: a file up a folder 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the hidden test, when it holds it: a file that is not there 52ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the hidden test, when it holds it: a folder 51ms
+ ✓ |chromium (chromium)| src/runner/runner.severalFiles.browser.test.ts > an import that names none of the user's files > is a compile error in the hidden test, when it holds it: a file up a folder 51ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the main menu > is what the app opens on, with Orbit and Ascension 57ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the main menu > opens each pool 78ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the main menu > stays put on Escape 66ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Orbit list > shows the ID and title of each Orbit problem, in the order they are listed in code 55ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Orbit list > goes back to the main menu with Escape 63ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Ascension list > shows codenames, and no title or ID 54ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Ascension list > says that there are no problems yet, with no arrow, when the pool is empty 49ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Ascension list > goes back to the main menu with its link 97ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > the Ascension list > starts the arrow on the first option when it takes the Orbit list's place 69ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > opens an Orbit problem in the pad, by its ID 113ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > opens an Ascension problem by its codename, with no title or ID on the screen 323ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > is where choosing the problem in the Orbit list leads 96ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > is where choosing the problem in the Ascension list leads 101ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > has a link back to the Orbit list 114ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > has a link back to the Ascension list 101ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a problem's own URL > does not go back on Escape 68ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > moving from one problem to another > opens the second one's starter, then the first one's own draft 210ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a URL the app doesn't know > shows the not-found screen for a path with no screen 88ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a URL the app doesn't know > shows the not-found screen for a problem ID that doesn't exist 100ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a URL the app doesn't know > shows the not-found screen for a codename that no problem holds 100ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a URL the app doesn't know > shows the not-found screen for an Ascension problem's ID 100ms
+ ✓ |chromium (chromium)| src/App.browser.test.tsx > a URL the app doesn't know > shows the not-found screen for an Ascension problem's ID, in Orbit 101ms
+ ✓ |chromium (chromium)| src/runner/runner.prepareFailure.browser.test.ts > reports failed, with the error text, when the compiler cannot load 5ms
+ ✓ |chromium (chromium)| src/runner/runner.prepareFailure.browser.test.ts > ends a Run with a compile error that says the compiler failed 1ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem does not allow > gives a compile error that names the package, and no sandbox 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem does not allow > names the package when the import is of a path inside a package 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem does not allow > names the package when the import is of a scoped package 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem does not allow > names the package when the import is of a path inside a scoped package 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem allows > passes the import rule when it is of the package 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a package the problem allows > passes the import rule when it is of a path inside the package 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > the test API > cannot be imported by the user's file: it is the hidden test's alone 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > the hidden test > cannot be imported by the user's file: ./hidden-test 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > the hidden test > cannot be imported by the user's file: ./hidden-test.ts 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > the user's file > is reached by the hidden test with its extension, as it is without 26ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it exports another name 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it exports nothing 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it is empty 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it assigns to `module.exports` 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it assigns to `exports` 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it only reads `typeof module` 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it has a top-level `this` 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it calls `eval` directly 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it ends in `export = remind` 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives a compile error that names the export, when it ends in `export = { remind }` 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > gives only its own compile error, and not the missing export, when it also fails to build 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a user's file that lacks the export the hidden test imports > names every export that is missing, whatever its name 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that imports the default export > gives a compile error when the user's file is empty 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that imports the default export > gives a compile error when the user's file exports nothing 53ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that imports the default export > gives a compile error when the user's file exports only other names 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that reads an export from a namespace import > gives a compile error that names the export, when the user's file lacks it 53ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that uses a decorator > gives a compile error that names the export, when the user's file lacks it 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > a hidden test that uses a decorator > compiles and makes a sandbox, when the user's file has the export 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a URL > gives a compile error at the import, and no sandbox, with no scheme 51ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a URL > gives a compile error at the import, and no sandbox, with https: 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a URL > gives a compile error at the import, and no sandbox, with a scheme and no slashes 52ms
+ ✓ |chromium (chromium)| src/runner/runner.importsAndExports.browser.test.ts > an import of a URL > gives a compile error at the import, and no sandbox, that is a data: URL 52ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > starts on the first option 72ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > moves down and up with the arrow keys 80ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > wraps from the last option to the first, and from the first to the last 83ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > follows Tab and Shift+Tab 83ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > moves to an option the mouse is moved over 102ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > stays on the first option when a menu opens under a mouse at rest 155ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow > is hidden from screen readers 48ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow after a click on blank space > stays on the option it was on 128ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow after a click on blank space > is at the option that Enter opens 133ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow after a click on blank space > carries on from there with Down 134ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > the arrow after a click on blank space > carries on from there with Up 134ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > an option > opens with Enter when the arrow is at it 67ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > an option > opens with a click 100ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > an option > is a real link 53ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > a menu with a screen before it > goes back with Escape 64ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > a menu with a screen before it > goes back with its link, which is not one of the options 100ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > a menu with a screen before it > keeps the arrow on the last option while its link has the focus, and Enter goes back 70ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > a menu with no screen before it > does nothing on Escape 64ms
+ ✓ |chromium (chromium)| src/menu/Menu.browser.test.tsx > a menu with no options > says so, and shows no arrow 67ms
+ ✓ |chromium (chromium)| src/runner/runner.coldCompiler.browser.test.ts > a Run started before the compiler has loaded emits what any other Run does 193ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > the smoke test > fails all eight tests on the starter, then passes all eight on a draft of the reference solution 1166ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > the draft > is saved with every key typed into the editor 109ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > the draft > is restored when the pad is opened again: the code as it was left 55ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > the draft > is restored when the pad is opened again: an empty editor when it was left empty 56ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > asks inside the page first, and changes nothing until it is answered 54ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > puts the starter in the editor and removes the draft once confirmed 101ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > makes the next Run run the starter 177ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > is undone by Cmd+Z, which brings the code back and saves it as the draft again 257ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > keeps the Run shortcut from doing anything while it asks 52ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > Reset to starter > changes nothing when cancelled 97ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > storage that fails > shows a notice when it throws on read and on write, and a Run still works 113ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > storage that fails > does not stop a Reset 139ms
+ ✓ |chromium (chromium)| src/pad/Pad.draft.browser.test.tsx > storage that fails > shows the notice once it is full, and takes it away when a save works again 109ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the pad shell > shows an editor labelled solution.ts, a Run control, a test output panel and a console area 820ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the problem panel > shows JSU-1's ID, title, difficulty, Target and Window 11ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the problem panel > shows the prompt, the contract with its notes under it, then Core, and nothing else 7ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the problem panel > shows code spans as inline code and bold as bold 5ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > text from the hidden tests > has its code spans shown as inline code in test names, failure messages and console headings 191ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a thrown "2 ** 3 ** 4" exactly as written 149ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a thrown "call `flush()` before `cancel()`" exactly as written 92ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a failure message that holds text from the user's code > shows a failed assertion that has no message of its own exactly as written 85ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a problem with several files > runs every file, in the files list's order: the editor's, and the others as their starters have them 84ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run control > reads "Preparing…" and is disabled until the compiler is ready 6ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run control > has a Debug button beside it, disabled until the compiler is ready, and no Stop button 56ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > prints what the code logs and says when the tests are done 135ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > reads "Running…" while a test runs, after the file has loaded 590ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > shows each console level in its own colour 84ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > clears the results and the console at once when Run is pressed, and discards the earlier Run 219ms
+ × |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > lets clicks through to the pad while its test sandbox is drawn over the window 15068ms
+   → [2mexpect([22m[31melement[39m[2m).toHaveFocus()[22m
+
+Expected element with focus:
+  [32m<div
+  aria-autocomplete="both"
+  aria-label="Code"
+  aria-multiline="true"
+  aria-required="false"
+  aria-roledescription="editor"
+  autocapitalize="off"
+  autocomplete="off"
+  autocorrect="off"
+  class="native-edit-context"
+  role="textbox"
+  spellcheck="false"
+  style="tab-size: 14.4531px; text-wrap: nowrap; font-family: var(--font-code), Menlo, Monaco, 'Courier New', monospace; font-weight: normal; font-size: 12px; font-feature-settings: "liga" 0, "calt" 0; font-variation-settings: normal; line-height: 18px; letter-spacing: 0px; top: 324px; left: 62px; height: 18px;"
+  tabindex="0"
+/>[39m
+Received element with focus:
+  [31m<body
+  class="underline-links"
+>········
+  <div
+    aria-hidden="true"
+    class="context-view"
+    style="display: none;"
+  />
+  <div
+    class="monaco-aria-container"
+  >
+    <div
+      aria-atomic="true"
+      class="monaco-alert"
+      role="alert"
+    />
+    <div
+      aria-atomic="true"
+      class="monaco-alert"
+      role="alert"
+    />
+    <div
+      aria-atomic="true"
+      aria-live="polite"
+      class="monaco-status"
+    />
+    <div
+      aria-atomic="true"
+      aria-live="polite"
+      class="monaco-status"
+    />
+  </div>
+  <div>
+    <main
+      class="@container h-screen bg-surface font-ui text-text"
+    >
+      <div
+        class="flex h-full flex-col gap-3 p-3"
+      >
+        <div
+          class="flex items-center gap-3"
+        >
+          <button … />
+          <button … />
+          <p … />
+        </div>
+        <div
+          class="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]"
+        >
+          <section … />
+          <div … />
+        </div>
+      </div>
+    </main>
+  </div>
+</body>[39m
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > removes its sandbox when the pad goes away 82ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > code typed into the editor > is what the next Run runs 227ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Cmd+Enter in the editor starts a Run and leaves the text alone 162ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Ctrl+Enter in the editor starts a Run and leaves the text alone 199ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Cmd+Enter starts a Run when nothing has focus 117ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > Ctrl+Enter starts a Run when nothing has focus 118ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > starts one Run when the keys are held down on a focused Run button 129ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Run shortcut > does nothing until the compiler is ready, not even in the editor 92ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > type errors in the editor > are underlined under strict checking as the user types, and do not block Run 723ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > JSU-1 in the pad > opens with the starter in the editor 28ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > JSU-1 in the pad > shows eight failed rows and "0 of 8 passed" when the starter is run 104ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > JSU-1 in the pad > shows eight passed rows and "8 of 8 passed" for the reference solution 107ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > says "Run to see results" before the first Run 4ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > labels the test in progress "running", and the ones waiting their turn not at all 94ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > labels the test the cutoff stopped "cut off" and the later ones "not run" 618ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > shows the message of a failed assertion, then its detail as a quieter line 96ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > shows no detail when a test failed because code threw, and then where in the file it threw 94ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the test output panel > never shows a line of the hidden test 83ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > logs made during a test > sit under that test's name, apart from the ones made during none 95ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > an error that nothing catches > shows in the console as an ungrouped error entry with its place in the file, and every test still passes 110ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a syntax error > shows in the console as an error entry with file, line and column, and the Run ends 83ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file without the export the hidden test imports > shows in the console as an error entry against the file, with no line or column 81ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows the error in the console as an error entry, and the sandbox stays live 82ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows throw new Error() as "Error" 82ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a file that throws while loading > shows throw 'only a string' as "only a string" 82ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the cutoff > ends a normal Run with "Sandbox stopped after 5 s" 653ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the cutoff > ends a Run whose file threw while loading the same way 612ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the cutoff > says the file was still running or paused when it had not finished loading 608ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the cutoff > still shows a log made just before the file got stuck 598ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > runs as a Run does but has no cutoff, and says so 910ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > shows Stop while its sandbox is alive, and Stop removes it at once 153ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > shows no Stop when its code did not compile 83ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > shows no Stop during an ordinary Run 86ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > is discarded by an ordinary Run 137ms
+ × |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > is discarded by the Run shortcut 15028ms
+   → [2mexpect([22m[31melement[39m[2m).toHaveTextContent()[22m
+
+Expected element to have text content:
+[32m  Sandbox live: listening for late output[39m
+Received:
+[31m  Debug Run: no cutoff. Press Stop to end it.[39m
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > is discarded by another Debug Run 137ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > labels the test it was stopped in "stopped" and the later ones "not run", and adds no line 111ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > a sandbox that does not start > says the sandbox did not start, not that the file did not finish loading 392ms
+ ✓ |chromium (chromium)| src/pad/Pad.browser.test.tsx > the Clear button > empties the console and leaves the test output panel alone 133ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Run > lets clicks through to the pad while its test sandbox is drawn over the window
+Error: [2mexpect([22m[31melement[39m[2m).toHaveFocus()[22m
+
+Expected element with focus:
+  [32m<div
+  aria-autocomplete="both"
+  aria-label="Code"
+  aria-multiline="true"
+  aria-required="false"
+  aria-roledescription="editor"
+  autocapitalize="off"
+  autocomplete="off"
+  autocorrect="off"
+  class="native-edit-context"
+  role="textbox"
+  spellcheck="false"
+  style="tab-size: 14.4531px; text-wrap: nowrap; font-family: var(--font-code), Menlo, Monaco, 'Courier New', monospace; font-weight: normal; font-size: 12px; font-feature-settings: "liga" 0, "calt" 0; font-variation-settings: normal; line-height: 18px; letter-spacing: 0px; top: 324px; left: 62px; height: 18px;"
+  tabindex="0"
+/>[39m
+Received element with focus:
+  [31m<body
+  class="underline-links"
+>········
+  <div
+    aria-hidden="true"
+    class="context-view"
+    style="display: none;"
+  />
+  <div
+    class="monaco-aria-container"
+  >
+    <div
+      aria-atomic="true"
+      class="monaco-alert"
+      role="alert"
+    />
+    <div
+      aria-atomic="true"
+      class="monaco-alert"
+      role="alert"
+    />
+    <div
+      aria-atomic="true"
+      aria-live="polite"
+      class="monaco-status"
+    />
+    <div
+      aria-atomic="true"
+      aria-live="polite"
+      class="monaco-status"
+    />
+  </div>
+  <div>
+    <main
+      class="@container h-screen bg-surface font-ui text-text"
+    >
+      <div
+        class="flex h-full flex-col gap-3 p-3"
+      >
+        <div
+          class="flex items-center gap-3"
+        >
+          <button … />
+          <button … />
+          <p … />
+        </div>
+        <div
+          class="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]"
+        >
+          <section … />
+          <div … />
+        </div>
+      </div>
+    </main>
+  </div>
+</body>[39m
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-Run---lets-clicks-through-to-the-pad-while-its-test-sandbox-is-drawn-over-the-window.png
+
+ ❯ src/pad/Pad.browser.test.tsx:341:41
+    339|     // Real clicks: the browser gives each to whatever is on top at th…
+    340|     await userEvent.click(editorPanel())
+    341|     await expect.element(editorInput()).toHaveFocus()
+       |                                         ^
+    342|     await userEvent.click(page.getByRole('button', { name: 'Clear' }))
+    343|     expect(consoleLines()).toEqual([])
+
+Caused by: Error: Matcher did not succeed in time.
+
+Trace:
+  step               locator                                        start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })          +3ms      23ms  src/pad/testHelpers.tsx:188:16
+  toBeEnabled        getByRole('button', { name: 'Run' })           +28ms       0ms  src/pad/testHelpers.tsx:216:16
+  click              getByRole('button', { name: 'Run' })           +28ms      63ms  src/pad/Pad.browser.test.tsx:334:21
+  toHaveTextContent  getByRole('status')                            +92ms      52ms  src/pad/Pad.browser.test.tsx:335:18
+  click              getByRole('region', { name: 'solution.ts' })  +143ms      48ms  src/pad/Pad.browser.test.tsx:340:21
+  toHaveFocus        getByRole('textbox', { name: 'Code' })        +191ms   14712ms  src/pad/Pad.browser.test.tsx:341:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |chromium (chromium)| src/pad/Pad.browser.test.tsx > a Debug Run > is discarded by the Run shortcut
+Error: [2mexpect([22m[31melement[39m[2m).toHaveTextContent()[22m
+
+Expected element to have text content:
+[32m  Sandbox live: listening for late output[39m
+Received:
+[31m  Debug Run: no cutoff. Press Stop to end it.[39m
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/Pad.browser.test.tsx/chromium--chromium--a-Debug-Run---is-discarded-by-the-Run-shortcut.png
+
+ ❯ src/pad/Pad.browser.test.tsx:788:36
+    786|
+    787|     await pollRun(consoleLines).toEqual(['loaded'])
+    788|     await expect.element(status()).toHaveTextContent(nextStatus)
+       |                                    ^
+    789|     expect(sandboxes()).toHaveLength(1)
+    790|     expect(stopButton().query() !== null).toBe(nextStatus === DEBUG_RU…
+
+Caused by: Error: Matcher did not succeed in time.
+
+Trace:
+  step               locator                                 start  duration  location
+  toBeInTheDocument  getByRole('textbox', { name: 'Code' })   +3ms      23ms  src/pad/testHelpers.tsx:188:16
+  toBeEnabled        getByRole('button', { name: 'Run' })    +27ms       1ms  src/pad/testHelpers.tsx:216:16
+  keyboard           -                                       +80ms      13ms  src/pad/Pad.browser.test.tsx:778:42
+  toHaveTextContent  getByRole('status')                     +94ms   14810ms  src/pad/Pad.browser.test.tsx:788:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 20 passed (21)
+      Tests  2 failed | 319 passed (321)
+   Start at  17:19:22
+   Duration  75.74s (tests 97%, import 2%, worker 1%)
+
+[ELIFECYCLE] Test failed. See above for more details.

@@ -1,0 +1,60 @@
+pre-commit: secret scan
+[90m8:39PM[0m [32mINF[0m [1m0 commits scanned.[0m
+[90m8:39PM[0m [32mINF[0m [1mscanned ~4114 bytes (4.11 KB) in 24.8ms[0m
+[90m8:39PM[0m [32mINF[0m [1mno leaks found[0m
+pre-commit: lint
+$ eslint .
+pre-commit: typecheck
+$ tsc -b
+pre-commit: test
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.browser.test.ts (43 tests | 1 failed) 13138ms
+   ❯ a Run (5)
+     × emits "started", each console call, "loaded", then an empty "plan" and "tests done" 2299ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > a Run > emits "started", each console call, "loaded", then an empty "plan" and "tests done"
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'tests done' }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--a-Run---emits--started---each-console-call---loaded---then-an-empty--plan--and--tests-done-.png
+
+[32m- Expected:[39m
+{
+  "type": "tests done",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:39
+    111|     async runToTestsDone(code: string, problem?: RunProblem) {
+    112|       const { events } = start(code, problem)
+    113|       await expect.poll(() => events).toContainEqual(TESTS_DONE)
+       |                                       ^
+    114|       return events
+    115|     },
+ ❯ src/runner/runner.browser.test.ts:79:26
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ runToTestsDone src/runner/testHelpers.ts:113:7
+ ❯ src/runner/runner.browser.test.ts:79:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 407 passed (408)
+   Start at  20:39:33
+   Duration  19.05s (tests 77%, worker 16%, import 7%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+pre-commit: test failed; commit refused. Fix it, then commit again.

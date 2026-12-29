@@ -1,0 +1,89 @@
+$ vitest run --passWithNoTests
+
+ RUN  v5.1.2 <repo>
+
+ ❯ |chromium (chromium)| src/runner/runner.browser.test.ts (43 tests | 2 failed) 14087ms
+   ❯ a microtask that never ends (2)
+     × does not take "loaded" with it 1000ms
+   ❯ discarding a Run (5)
+     × happens when the next Run starts: the earlier sandbox is removed and silenced 1078ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > a microtask that never ends > does not take "loaded" with it
+AssertionError: expected [ { type: 'started' }, …(1) ] to deeply equal [ { type: 'started' }, …(3) ]
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--a-microtask-that-never-ends---does-not-take--loaded--with-it.png
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    {[22m
+[2m      "type": "started",[22m
+[2m    },[22m
+[2m    {[22m
+[32m-     "type": "loaded",[39m
+[32m-   },[39m
+[32m-   {[39m
+[32m-     "tests": [],[39m
+[32m-     "type": "plan",[39m
+[32m-   },[39m
+[32m-   {[39m
+[2m      "type": "stopped",[22m
+[2m    },[22m
+[2m  ][22m
+
+ ❯ src/runner/runner.browser.test.ts:572:20
+    570|     await expect.poll(() => events).toContainEqual(STOPPED)
+    571|
+    572|     expect(events).toEqual([{ type: 'started' }, LOADED, { type: 'plan…
+       |                    ^
+    573|   })
+    574|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |chromium (chromium)| src/runner/runner.browser.test.ts > discarding a Run > happens when the next Run starts: the earlier sandbox is removed and silenced
+AssertionError: expected [ { type: 'started' } ] to deep equally contain { type: 'console', level: 'log', …(3) }
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/runner.browser.test.ts/chromium--chromium--discarding-a-Run---happens-when-the-next-Run-starts--the-earlier-sandbox-is-removed-and-silenced.png
+
+[32m- Expected:[39m
+{
+  "error": null,
+  "level": "log",
+  "testName": null,
+  "text": "tick",
+  "type": "console",
+}
+
+[31m+ Received:[39m
+[
+  {
+    "type": "started",
+  },
+]
+
+ ❯ src/runner/runner.browser.test.ts:594:43
+    592|   it('happens when the next Run starts: the earlier sandbox is removed…
+    593|     const first = start(ticking)
+    594|     await expect.poll(() => first.events).toContainEqual(log('tick'))
+       |                                           ^
+    595|
+    596|     const second = start(`setTimeout(() => console.log('much later'), …
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ src/runner/runner.browser.test.ts:594:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  2 failed | 406 passed (408)
+   Start at  16:46:37
+   Duration  18.59s (tests 81%, import 10%, worker 9%)
+
+[ELIFECYCLE] Test failed. See above for more details.

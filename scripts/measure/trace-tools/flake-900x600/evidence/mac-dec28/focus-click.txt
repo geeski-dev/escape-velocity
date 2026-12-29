@@ -1,0 +1,9 @@
+   clicked 185.1015625,169
+Run 1: Chrome IN FRONT, page has focus false, window 1300x813
+   the click: null
+   clicked 185.1015625,169
+Run 2: Chrome NOT in front: this Run answers nothing, page has focus false, window 1300x813
+   the click: null
+   clicked 185.1015625,169
+Run 3: Chrome NOT in front: this Run answers nothing, page has focus false, window 1300x813
+   the click: null

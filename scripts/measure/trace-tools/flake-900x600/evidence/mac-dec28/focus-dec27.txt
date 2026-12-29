@@ -1,0 +1,66 @@
+== fte pad-focus
+Run 1: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +6.5ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+        B.focus() called +408.2ms returned +408.4ms active=true
+Run 2: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +5.5ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+        B.focus() called +407.1ms returned +407.6ms active=true
+Run 3: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +5.8ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+== fte pad-dist
+Run 1: Chrome headless, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu its focus events were not one trusted eventexpected [] to deeply equal [ true ]
+Run 2: Chrome headless, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu its focus events were not one trusted eventexpected [] to deeply equal [ true ]
+Run 3: Chrome headless, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu its focus events were not one trusted eventexpected [] to deeply equal [ true ]
+== ftf pad-focus
+Run 1: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        focus A +14.1ms trusted=true
+        A.focus() returned +14.4ms active=true hasFocus=true
+        400 ms later: hasFocus=true
+        blur A +416.3ms trusted=true
+        focus B +416.5ms trusted=true
+        B.focus() called +416.3ms returned +416.5ms active=true
+Run 2: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        focus A +6.0ms trusted=true
+        A.focus() returned +6.2ms active=true hasFocus=true
+        400 ms later: hasFocus=true
+        blur A +407.6ms trusted=true
+== ftf pad-dist
+Run 1: Chrome headless, page has focus true, window 1300x813
+   passed focus() focuses an element, and its focu 
+Run 2: Chrome headless, page has focus true, window 1300x813
+   passed focus() focuses an element, and its focu 
+Run 3: Chrome headless, page has focus true, window 1300x813
+   passed focus() focuses an element, and its focu 
+== focus-front pad-focus
+Run 1: Chrome headless, page has focus false, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +7.6ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+        B.focus() called +409.4ms returned +409.6ms active=true
+Run 2: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +5.5ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+        B.focus() called +407.5ms returned +408.0ms active=true
+Run 3: Chrome headless, page has focus true, window 1300x813
+   failed timing before: hasFocus=false
+        A.focus() returned +5.6ms active=true hasFocus=false
+        400 ms later: hasFocus=false
+== focus-front pad-dist
+Run 1: Chrome headless, page has focus false, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
+Run 2: Chrome headless, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
+Run 3: Chrome headless, page has focus true, window 1300x813
+   failed focus() focuses an element, and its focu expected [] to deeply equal [ true ]
