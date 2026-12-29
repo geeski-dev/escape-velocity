@@ -5,11 +5,11 @@ each waits 15 s on real input and times out. The user sees no change in the pad.
 
 **Blocked by:** none.
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Runs:** cloud (no screen or private files needed, and Linux is where it failed)
 
-**The tests:**
+**The tests** (the first two moved to ticket 51, decided by the human on Dec 29 2026):
 
 - `Pad.browser.test.tsx` › "a Run" › "lets clicks through to the pad while its test sandbox is drawn over the window"
 - `Pad.browser.test.tsx` › "a Debug Run" › "is discarded by" the Run shortcut (one case of an `it.each`)
@@ -30,30 +30,30 @@ there, and the suite can't be trusted to say whether a change broke something.
   - Seed 11 on `main` (`8484ed7`): the same two tests timed out the same way. So this is older than ticket 49.
 - On `main`'s CI, Dec 28 2026 at 16:49 UTC, "is undone by Cmd+Z" timed out the same way (reported by the human).
   It hasn't been run on the Mac in a failing order yet.
-- Logs: `docs/private/trace-tools/flake-900x600/evidence/mac-dec28/` (`one-worker-11.txt`, `one-worker-29.txt`,
-  `main-seed11.txt`; git-ignored, so not in a cloud clone and not needed for this ticket).
+- Logs: `scripts/measure/trace-tools/flake-900x600/evidence/mac-dec28/` (`one-worker-11.txt`, `one-worker-29.txt`,
+  `main-seed11.txt`; not needed for this ticket).
 
 **Not known:** which earlier file leaves the state behind, and what that state is. A guess: real input lands on
 something an earlier file left on the page, or focus is somewhere the test doesn't expect. Unchecked.
 
 **Acceptance criteria:**
 
-- [ ] Find the file, or the pair of files, that makes each of the three tests fail, from the shuffled orders. The Notes
-      say what state it leaves behind and how that was shown.
-- [ ] Fix the cause: the earlier file cleans up, or the test sets the state it needs. Never raise a timeout, retry,
+- [x] Find the file, or the pair of files, that makes each of the three tests fail, from the shuffled orders. The Notes
+      say what state it leaves behind and how that was shown. **Met for "is undone by Cmd+Z"; the other two are ticket 51.**
+- [x] Fix the cause: the earlier file cleans up, or the test sets the state it needs. Never raise a timeout, retry,
       skip or weaken a test to get green.
 - [x] A kept guard, if one can be found cheaply: a test that fails when the state is left behind. If none can, the
       Notes say why.
-- [ ] The browser project with one worker passes in the default order and in at least 10 shuffled orders, seeds 11
+- [x] The browser project with one worker passes in the default order and in at least 10 shuffled orders, seeds 11
       and 29 included. Note the seeds.
 - [x] "is undone by Cmd+Z" is seen failing in some order before the fix, on Linux (a cloud session) or on the Mac, or
       the Notes say it couldn't be.
-- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after, as the median of three
+- [x] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after, as the median of three
       quiet runs (D22).
 
 **Notes:**
 
-**State: stopped, waiting for the human.** The fix is committed on this branch, with no pull request yet. Two decisions are open, under "Open".
+**Closed on the Cmd+Z fix** (decided by the human, Dec 29 2026). The two `Pad.browser` tests are ticket 51.
 
 *"is undone by Cmd+Z": found and fixed* (Dec 29 2026, cloud session, Linux, 4 cores, Playwright's Chromium)
 
@@ -77,30 +77,36 @@ something an earlier file left on the page, or focus is somewhere the test doesn
   - A tab broken on purpose with 3 to 5 resizes stayed broken, and another resize didn't mend it. The test timed out
     there when repeated, and passed 41 of 41 in a tab left alone.
 - **The fix:** the tests click the editor's whole first line (`clickFirstLine`), which is there coloured or not. The
-  earlier file can't clean up, because another resize, the one thing tried, does not mend the tab. With idle callbacks blocked for the whole of a file,
-  six tests failed before, all on such a click, and none after.
+  earlier file can't clean up: another resize, the one thing tried, doesn't mend the tab. With idle callbacks blocked
+  for the whole of a file, six tests failed before, all on such a click, and none after.
 - **The guard:** "goes where the tests click, on a page the browser never finds idle", in `Pad.browser.test.tsx`. It
   blocks idle callbacks itself, so it fails every time and not by chance. It guards the helper. A new test that clicks a
   word directly is not caught.
 - **In the app** (a guess, not tried): after a resize, code could stay uncoloured until something next draws a frame.
 
-*The other two tests: not reproduced, so not explained*
+*The other two tests: moved to ticket 51.* They never failed here, in 44 one-worker runs before and after the fix. What
+was ruled out is in that ticket.
 
-- "lets clicks through" and "is discarded by the Run shortcut" passed in all 36 one-worker runs made here, before and
-  after the fix, six of them at seeds 11 and 29. They also passed 25 of 25 repeats each in a tab broken as above, and with
-  idle callbacks blocked. So the cause above does not explain them. They have failed only on the Mac.
-
-*Orders run after the fix, one worker:* default and seeds 1 to 9, 11, 12 and 29. Every pad test passed in all 13. Seeds 2
-and 11 failed on a test this ticket doesn't touch (below). Run again once: 11 passed, 2 failed on the same test.
-
-*Open*
-
-1. **`runner.testSandbox.browser.test.ts` › "has real focus, layout, frames and observers"** fails now and then on
-   "the second frame was not later than the first": the repeated timestamps of ticket 49. It failed in 3 of 15 runs after
-   the fix and 0 of 21 before, with two or three runs at once. This change isn't the cause: in seed 2 that file runs first
-   in the tab, and it imports nothing changed here. Changing what it asserts is the human's decision.
-2. **The two Mac-only tests** need a run on the Mac.
+*Orders run after the fix, one worker:* the default and seeds 1 to 9, 11, 12 and 29. Every pad test passed in all 13. Seeds
+2 and 11 failed on a test in `runner.testSandbox.browser.test.ts` that this fix doesn't touch: the repeated timestamps of
+ticket 49. It comes and goes: 3 failures in 15 runs after the fix, 0 in 21 before. The human decided to let two frames
+share a timestamp (ticket 49, Notes). In the 8 runs since, none failed: seeds 2 and 11 twice, and the default, 4, 12 and
+29 once. The last six of those, one for each order, are on the final code, after the review's fixes.
 
 *Suite time* (this cloud machine, nothing else running, old and new code in turn): before, 46.14, 47.20 and 44.35 s
 (median 46.14 s, 691 tests); after, 47.74, 45.91 and 44.62 s (median 45.91 s, 692 tests). No cost. Three runs of the old
 code hours earlier had a median of 39.46 s, so the machine itself had slowed.
+
+*Code review* (standards and spec, Dec 29 2026)
+
+- Fixed: the focus check after each `clickFirstLine` is now inside it, so the Cmd+Z test, which had none, checks it too.
+- Fixed: the guard checked too early that the line had no colour. It now checks after the click. Without its stub it fails
+  5 times out of 5 on that check, and with the old word click it times out.
+- Fixed: ticket 51 said the input never arrives. The logs show only that the pad doesn't react. It also gave no way to
+  force the order of the pair to try first, named one file unclearly, and had old run counts.
+- Fixed: these Notes dropped how often the repeated timestamps failed. Restored above.
+- Skipped: checking for colour after the typing as well. Monaco colours an edited line at once, idle or not (tried).
+- Skipped: the reason is in both the helper's comment and the guard's. Each is read alone.
+- Skipped: the guard tests a helper and Monaco's elements. That is what the ticket asked a guard for.
+- Skipped: the timestamp commit's body is over three sentences. The human asked for that evidence in it.
+- Skipped: the new log path isn't on `main` yet. It arrives with the branch `docs-move-tools-out-of-private`.
