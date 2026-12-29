@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Problem data (Made-up problems); Routes. User stories: 74, 75. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

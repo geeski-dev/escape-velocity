@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: The test API. User stories: 55, 56. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files, Drafts, Reset). User stories: 23, 24, 26, 29, 31. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

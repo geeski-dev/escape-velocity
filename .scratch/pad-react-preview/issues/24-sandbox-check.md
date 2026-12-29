@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Dependencies; D14, D22 and D23; Testing Decisions (Placement, Forms). User stories: 56, 82 to 85. Terms follow `GLOSSARY.md`.
 

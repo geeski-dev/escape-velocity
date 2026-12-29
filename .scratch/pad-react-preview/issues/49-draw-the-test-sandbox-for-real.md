@@ -6,7 +6,7 @@
 
 **Build order:** next, before ticket 28.
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Sandboxes; Testing Decisions (Placement); the drafts of D25. It corrects D14. User stories: 56, 84. Terms follow `GLOSSARY.md`.
 

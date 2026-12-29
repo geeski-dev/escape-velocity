@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler (CSS); Sandboxes (The policy); Type checker (CSS imports); D17. User stories: 22, 71. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

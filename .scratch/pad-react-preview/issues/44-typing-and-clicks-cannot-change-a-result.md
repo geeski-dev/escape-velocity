@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run (Dropped input, The shield); Styling the app. User stories: 58 to 61, 64. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**
