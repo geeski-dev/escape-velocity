@@ -34,7 +34,8 @@ Never use `--no-verify` or edit git hooks; a hook blocks both. Fix the code inst
 If a test cannot pass after two honest attempts, stop and report the failing assertion, what you tried,
 and your best hypothesis. Never weaken, skip or delete a test, or widen a type to `any`, to get green.
 If a permission rule denies a command, don't do the same thing with another tool (e.g. `node -e "fetch(...)"`
-instead of `curl`). Stop and give the human the exact command to run.
+instead of `curl`). On the human's machine, stop and give the human the exact command to run. In a cloud
+session, carry on as the Workflow section says.
 Never change a lint, test, type-check or package config to get green. If a config change is genuinely
 needed, say why first; editing those files asks the human.
 
@@ -94,7 +95,9 @@ Stop and ask the human only for these:
 
 - A product or feature question: what the user sees or can do, where the ticket and the spec don't say.
 - A new `DECISIONS.md` entry, or a change to one. Draft it and wait for approval.
-- A change to what an existing test asserts, or to a lint, test, type-check or package config.
+- A change to what an existing test asserts, or to a lint, test, type-check or package config. One exception,
+  for tests only: the ticket, as it reads on `main`, names the test and says how it changes. Then make that
+  change and no other, and list each changed or removed test in the pull request body with what replaces it.
 - The ticket says to stop, or a check it puts first fails.
 - A test this change didn't touch fails. Save the output, name the test and run the suite once more. If it
   fails again, stop and report. Don't run comparisons or repeated suites to explain it.
