@@ -5,7 +5,8 @@
 # the pull request's code: it only reads the list of changed files and the labels.
 #
 # A person approves a harness change by adding the label below after reading the diff. Agents never add it.
-# New commits remove the label, so an approval covers only what was looked at.
+# An approval covers only what was looked at: when new commits arrive, the check fails again until the label
+# is taken off and put back. The job's token is read-only, so it cannot change labels or anything else.
 # Limit: an agent acting with the owner's GitHub login could add the label. That would show on the pull
 # request's timeline. This check makes the change visible and deliberate, not impossible.
 
@@ -17,8 +18,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write # to remove the approval label when new commits arrive
-  issues: write
+  pull-requests: read
 
 concurrency:
   group: harness-files-${{ github.event.pull_request.number }}
@@ -54,8 +54,7 @@ jobs:
           approved=no
           if printf '%s\n' "$labels" | grep -Fxq "$LABEL"; then approved=yes; fi
           if [ "$approved" = yes ] && [ "$ACTION" = synchronize ]; then
-            gh api --method DELETE "repos/$REPO/issues/$PR/labels/$LABEL" >/dev/null
-            echo "::error::New commits arrived after this change was approved, so the '$LABEL' label was removed. Read the diff again and add the label again."
+            echo "::error::New commits arrived after this change was approved. Read the diff again, then take the '$LABEL' label off and put it back."
             exit 1
           fi
           if [ "$approved" = yes ]; then
