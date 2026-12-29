@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker (Limit, Rows, Missing type exports). User stories: 69, 88. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler (Tailwind); Config changes; D19. User stories: 72, 73. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

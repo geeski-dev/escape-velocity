@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Layout); D21. User stories: 11 to 15. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

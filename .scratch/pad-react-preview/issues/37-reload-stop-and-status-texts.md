@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Runs:** cloud (the docs/private script update is a local follow-up)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface (Reload); Run controls and status; Preview pane states. User stories: 40, 44. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**
