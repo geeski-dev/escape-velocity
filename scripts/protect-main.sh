@@ -6,10 +6,13 @@
 # What it sets on the branch (default: main):
 #   - changes arrive by pull request (no approval count: a solo owner can't approve their own)
 #   - the CI jobs "Secret scan" and "Checks" must pass, on a branch that is up to date with the target
+#   - "Harness files" must pass: it fails a pull request that changes the harness or a check, until a person
+#     adds the approval label (.github/workflows/harness-files.yml)
 #   - the rules bind admins too, so they also bind an agent working with the owner's credentials
 #   - no force pushes, no deleting the branch
 #
-# The job names must match the `name:` of each job in .github/workflows/ci.yml. Change both together.
+# The job names must match the `name:` of each job in .github/workflows/ci.yml and harness-files.yml. Change
+# them together.
 set -euo pipefail
 
 branch="${1:-main}"
@@ -21,7 +24,7 @@ gh api --method PUT "repos/${repo}/branches/${branch}/protection" --input - >/de
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["Secret scan", "Checks"]
+    "contexts": ["Secret scan", "Checks", "Harness files"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
