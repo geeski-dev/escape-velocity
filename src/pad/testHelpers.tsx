@@ -180,6 +180,19 @@ export const mountedEditor = () => monaco.editor.getEditors()[0]
 export const editorText = () => mountedEditor().getValue()
 
 /**
+ * Puts the cursor in the first line of the editor's code, with a real click. It clicks the whole
+ * line, never a word in it: a word has an element of its own only once Monaco has coloured the
+ * line, which it does when the page is idle. After a window resize Chromium can stop telling the
+ * tab that it is idle, for every later test file in that tab too, and the word may never come.
+ */
+export async function clickFirstLine() {
+  await expect.element(editorInput()).toBeInTheDocument()
+  const [firstLine] = editorText().split('\n')
+  await editorPanel().getByText(firstLine).click()
+  await expect.element(editorInput()).toHaveFocus()
+}
+
+/**
  * Replaces what is in a mounted pad's editor, in one edit. It goes through Monaco's API
  * because typed code would set off the editor's own help, such as closing brackets.
  */

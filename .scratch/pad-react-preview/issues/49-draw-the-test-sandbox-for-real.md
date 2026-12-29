@@ -265,3 +265,7 @@ probe scripts are in `scripts/measure/trace-tools/flake-900x600/evidence/mac-dec
   - D25 approved by the human with that gap added, and is in `DECISIONS.md`; its draft left the spec. D14 is not edited.
 - **Found on the way:** pad tests that time out by file order are drafted as ticket 50, not fixed here.
 - **The suite's time after** was measured before the review fixes, which add no test.
+- **"animation frames fire" now lets the second timestamp equal the first,** but never come before it (decided by the
+  human, Dec 29 2026, built with ticket 50). Chromium on Linux repeats frame timestamps under load: on the cloud machine
+  on Dec 28 (above), in CI on Dec 28 (run 52406682476, first attempt), and in 3 of 15 one-worker runs of the browser
+  tests in ticket 50's cloud session. The Mac never has. The test still proves that two frames in a row fire.

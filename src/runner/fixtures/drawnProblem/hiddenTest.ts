@@ -61,7 +61,8 @@ test('animation frames fire', async () => {
   const first = await new Promise<number>(requestAnimationFrame)
   const second = await new Promise<number>(requestAnimationFrame)
 
-  expect(second, 'the second frame was not later than the first').to.be.greaterThan(first)
+  // Chromium on Linux can give two frames in a row the same timestamp when the machine is busy.
+  expect(second, 'the second frame came before the first').to.be.at.least(first)
 })
 
 test('an observer with a root reports an element scrolled into it', async () => {

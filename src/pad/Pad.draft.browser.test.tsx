@@ -7,6 +7,7 @@ import { MADE_UP_ORBIT } from '../problems/madeUpManifests'
 import type { Problem } from '../problems/problem'
 import {
   ALL_PASSED,
+  clickFirstLine,
   consoleLines,
   editorInput,
   editorPanel,
@@ -72,8 +73,7 @@ describe('the draft', () => {
   it('is saved with every key typed into the editor', async () => {
     await padWithEditor()
     expect(savedDraft()).toBeNull()
-    await editorPanel().getByText('debounce').click()
-    await expect.element(editorInput()).toHaveFocus()
+    await clickFirstLine()
 
     await userEvent.keyboard('{Home}a')
     expect(savedDraft()).toBe(editorText())
@@ -181,7 +181,7 @@ describe('Reset to starter', () => {
     localStorage.setItem(DRAFT_KEY, 'const mine = 1')
     await padReadyToRun()
     // An edit just before the Reset, which the undo must not take back as well.
-    await editorPanel().getByText('mine').click()
+    await clickFirstLine()
     await userEvent.keyboard('{End}2')
     await resetButton().click()
     await answer('Reset').click()

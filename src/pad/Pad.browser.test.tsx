@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
@@ -8,6 +8,7 @@ import { DEFINE_GET_STUCK, frameAt, pollRun, sandboxes, wait } from '../runner/t
 import {
   ALL_PASSED,
   asShown,
+  clickFirstLine,
   codeIn,
   consoleEntries,
   consoleGroups,
@@ -25,6 +26,7 @@ import {
   padOnProblem,
   padReadyToRun,
   padWithCode,
+  padWithEditor,
   press,
   problemPanel,
   quickRunner,
@@ -401,8 +403,7 @@ describe('code typed into the editor', () => {
     // edit the way it hears the user's.
     await padReadyToRun()
     // Puts the cursor in the starter's first line. The keys then open an empty line above it.
-    await editorPanel().getByText('debounce').click()
-    await expect.element(editorInput()).toHaveFocus()
+    await clickFirstLine()
     await userEvent.keyboard('{Home}{Enter}{ArrowUp}')
 
     await userEvent.keyboard(`console.log('typed by hand')`)
@@ -410,6 +411,21 @@ describe('code typed into the editor', () => {
 
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
     expect(consoleLines()).toEqual(['typed by hand'])
+  })
+
+  it('goes where the tests click, on a page the browser never finds idle', async () => {
+    // Resizing the window can leave Chromium's tab like this for good, so for every later test
+    // file in it too. Monaco colours code when the page is idle, so here it may never do so.
+    vi.stubGlobal('requestIdleCallback', () => 0)
+    onTestFinished(() => void vi.unstubAllGlobals())
+    await padWithEditor()
+
+    await clickFirstLine()
+    // Still not coloured: a coloured line has an element for each word. Typing colours it.
+    expect(editorPanel().getByText('debounce').elements()).toEqual([])
+    await userEvent.keyboard('{Home}a')
+
+    expect(editorText()).toBe(`a${jsu1.starter['solution.ts']}`)
   })
 })
 
@@ -421,8 +437,7 @@ describe('the Run shortcut', () => {
 
   it.each(SHORTCUTS)('%s in the editor starts a Run and leaves the text alone', async (_, keys) => {
     await padReadyToRun()
-    await editorPanel().getByText('debounce').click()
-    await expect.element(editorInput()).toHaveFocus()
+    await clickFirstLine()
 
     await userEvent.keyboard(keys)
 
@@ -464,8 +479,7 @@ describe('the Run shortcut', () => {
 
   it('does nothing until the compiler is ready, not even in the editor', async () => {
     mountPad({ ...runner, prepare: () => new Promise(() => {}) })
-    await editorPanel().getByText('debounce').click()
-    await expect.element(editorInput()).toHaveFocus()
+    await clickFirstLine()
 
     await userEvent.keyboard('{Meta>}{Enter}{/Meta}')
 
