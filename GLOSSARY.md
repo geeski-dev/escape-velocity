@@ -38,6 +38,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Starter** | The code a problem opens with: its starter files, one for each name on the files list. It pins the contract and nothing more. | template, boilerplate |
 | **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
 | **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
+| **Made-up problem** | A whole problem, with its starter, hidden tests, reference solution and wrong solutions, made to try the pad with and never for practice. It neither solves nor resembles a real one. Its ID starts with `MADE-UP-` and its title with "Made-up". Only a dev build shows it, at `/made-up`. | fake, sample, dummy or example problem |
 | **Core** | The requirements that each have a hidden test. Core decides pass. | requirements, acceptance criteria |
 | **Design bar** | Qualities judged by model review from final code and snapshots. Never gates pass before model review exists. | code quality score |
 | **Target** | Interview pace for an experienced candidate, in minutes. Informational. | |

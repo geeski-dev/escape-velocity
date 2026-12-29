@@ -1,4 +1,4 @@
-/** Every problem the app has, in the order they are listed. */
+/** Every real problem, in the order they are listed. The made-up ones are in `madeUpProblems.ts`. */
 import { jsu1 } from './JSU-1/problem'
 import type { Problem } from './problem'
 

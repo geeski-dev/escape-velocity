@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MADE_UP_ORBIT } from './madeUpManifests'
-import type { Manifest } from './problem'
+import { MADE_UP_PROBLEMS } from './madeUpProblems'
+import type { Manifest, Problem } from './problem'
 import { problemDataErrors, type ProblemFolder } from './problemDataErrors'
 import { PROBLEM_FOLDERS } from './problemFolders'
 import { PROBLEMS } from './problems'
@@ -187,10 +188,10 @@ describe('problemDataErrors, on made-up problems', () => {
   })
 })
 
-describe('the real problems', () => {
+describe('every problem, real and made-up', () => {
   // Without this, a folder could go unlisted, or a listed problem unchecked.
-  it('are the folders on disk, each named for its ID', () => {
-    const ids = PROBLEMS.map(({ manifest }) => manifest.id)
+  it('is a folder on disk, named for its ID, and there are no others', () => {
+    const ids = [...PROBLEMS, ...MADE_UP_PROBLEMS].map(({ manifest }) => manifest.id)
 
     expect(PROBLEM_FOLDERS.map(([name]) => name).toSorted()).toEqual(ids.toSorted())
   })
@@ -202,5 +203,25 @@ describe('the real problems', () => {
   it.each(PROBLEM_FOLDERS)('%s has a wrong solution and named hidden tests', (_, folder) => {
     expect(Object.keys(folder.wrongSolutions)).not.toEqual([])
     expect(folder.testNames).not.toEqual([])
+  })
+})
+
+describe('the mark of a made-up problem', () => {
+  const saysMadeUp = (text: string) => /^made-up\b/i.test(text)
+  const isMarked = ({ manifest }: Problem) =>
+    manifest.id.startsWith('MADE-UP-') && saysMadeUp(manifest.title)
+
+  // The title is what the list and the pad show, so it is where a person sees the mark.
+  it('is an ID that starts with MADE-UP- and a title that says so, on every one', () => {
+    expect(MADE_UP_PROBLEMS).not.toEqual([])
+    expect(MADE_UP_PROBLEMS.filter((problem) => !isMarked(problem))).toEqual([])
+  })
+
+  it('is on no real problem', () => {
+    const marked = PROBLEMS.filter(
+      ({ manifest }) => saysMadeUp(manifest.id) || saysMadeUp(manifest.title),
+    )
+
+    expect(marked).toEqual([])
   })
 })

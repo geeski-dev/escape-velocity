@@ -18,6 +18,14 @@ export function poolPath(pool: Pool): string {
   return `/${pool}`
 }
 
+/** The path of the made-up problems' list, which only a dev build has. */
+export const MADE_UP_PATH = '/made-up'
+
+/** The path of a made-up problem: always its ID, whichever pool it is written as. */
+export function madeUpProblemPath({ id }: Manifest): string {
+  return `${MADE_UP_PATH}/${id}`
+}
+
 export function problemPath(manifest: Manifest): string {
   return `${poolPath(manifest.pool)}/${segmentOf(manifest)}`
 }

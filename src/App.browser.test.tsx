@@ -14,6 +14,7 @@ import {
 } from './menu/testHelpers'
 import { monaco } from './pad/monaco'
 import { jsu1 } from './problems/JSU-1/problem'
+import { madeUpTypes1 } from './problems/MADE-UP-TYPES-1/problem'
 import { MADE_UP_ORBIT, madeUpAscension } from './problems/madeUpManifests'
 import type { Problem } from './problems/problem'
 import type { Runner } from './runner/runner'
@@ -46,8 +47,21 @@ const titan: Problem = {
 }
 const WITH_MADE_UP = [jsu1, vega, madeUpOrbit, titan]
 
-const mountApp = (path: string, problems: readonly Problem[] = WITH_MADE_UP) =>
-  mountAt(path, <App runner={idleRunner} problems={problems} />)
+/** Mounts a dev build's app, the one that has the made-up route, unless told otherwise. */
+const mountApp = (
+  path: string,
+  problems: readonly Problem[] = WITH_MADE_UP,
+  isDevBuild = true,
+) =>
+  mountAt(
+    path,
+    <App
+      runner={idleRunner}
+      problems={problems}
+      madeUpProblems={[madeUpTypes1]}
+      isDevBuild={isDevBuild}
+    />,
+  )
 
 const heading = (name: string) => page.getByRole('heading', { name, exact: true })
 const link = (name: string) => page.getByRole('link', { name, exact: true })
@@ -191,6 +205,54 @@ describe('a problem\'s own URL', () => {
   })
 })
 
+describe('the made-up route', () => {
+  it('lists the made-up problems, and none from the pools', () => {
+    mountApp('/made-up')
+
+    expect(heading('Made-up').element()).toBeVisible()
+    expect(optionLabels()).toEqual(['MADE-UP-TYPES-1 Made-up: say it loudly'])
+  })
+
+  it('opens the problem chosen in its list, in the pad', async () => {
+    mountApp('/made-up')
+
+    await userEvent.keyboard('{Enter}')
+
+    expect(currentPath()).toBe('/made-up/MADE-UP-TYPES-1')
+    expect(heading('Made-up: say it loudly').element()).toBeVisible()
+    await editorText().toBe(madeUpTypes1.starter['solution.ts'])
+  })
+
+  it('has a way back from the pad to its list, and from its list to the main menu', async () => {
+    mountApp('/made-up/MADE-UP-TYPES-1')
+
+    await link('Back to Made-up').click()
+    expect(currentPath()).toBe('/made-up')
+    await userEvent.keyboard('{Escape}')
+
+    expect(currentPath()).toBe('/')
+  })
+
+  it.each(['/orbit', '/orbit/MADE-UP-TYPES-1', '/ascension'])(
+    'is the only place for them: %s shows none',
+    (path) => {
+      mountApp(path, [jsu1])
+
+      expect(screenText()).not.toMatch(/made-up/i)
+    },
+  )
+
+  it.each(['/made-up', '/made-up/MADE-UP-TYPES-1'])(
+    'is not in a production build: %s is not found',
+    (path) => {
+      mountApp(path, [jsu1], false)
+
+      expect(heading('Not found').element()).toBeVisible()
+      expect(screenText()).not.toMatch(/made-up/i)
+    },
+  )
+})
+
 describe('moving from one problem to another', () => {
   it('opens the second one\'s starter, then the first one\'s own draft', async () => {
     localStorage.setItem('escape-velocity:draft:JSU-1/solution.ts', '// my JSU-1 draft')
@@ -215,6 +277,8 @@ describe('a URL the app doesn\'t know', () => {
     ['a codename that no problem holds', '/ascension/rigel'],
     ['an Ascension problem\'s ID', '/ascension/MADE-UP-A'],
     ['an Ascension problem\'s ID, in Orbit', '/orbit/MADE-UP-A'],
+    ['a made-up problem that doesn\'t exist', '/made-up/NO-SUCH-ID'],
+    ['a real problem\'s ID, on the made-up route', '/made-up/JSU-1'],
   ])('shows the not-found screen for %s', async (_, path) => {
     mountApp(path)
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createRunner, type RunEvent } from '../../runner/runner'
 import { pollRun, trackRuns } from '../../runner/testHelpers'
 import { toRunProblem } from '../problem'
+import { wrongSolutionFiles } from '../wrongSolution'
 import { jsu1 } from './problem'
 import referenceSolution from './reference/solution.ts?raw'
 import { TEST_NAMES } from './testNames'
@@ -12,13 +13,15 @@ const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
 const problem = toRunProblem(jsu1)
 
+const reference = { 'solution.ts': referenceSolution }
+
 const plan: RunEvent = { type: 'plan', tests: [...TEST_NAMES] }
 
 afterEach(discardRuns)
 
 describe("JSU-1's hidden tests, through the runner", () => {
   it('all pass for the reference solution', async () => {
-    const events = await runToTestsDone(referenceSolution, problem)
+    const events = await runToTestsDone(reference, problem)
 
     expect(events).toEqual([
       { type: 'started' },
@@ -44,7 +47,7 @@ describe("JSU-1's hidden tests, through the runner", () => {
   it.each(wrongSolutions)(
     'fail exactly where the wrong solution says: $name',
     async ({ changed, fails }) => {
-      const events = await runToTestsDone(changed['solution.ts'], problem)
+      const events = await runToTestsDone(wrongSolutionFiles(reference, changed), problem)
 
       const namesWith = (result: 'passed' | 'failed') =>
         events.flatMap((event) =>
@@ -56,7 +59,10 @@ describe("JSU-1's hidden tests, through the runner", () => {
   )
 
   it('show the argument values whole when the latest arguments are not used', async () => {
-    const events = await runToTestsDone(keepsFirstArguments, problem)
+    const events = await runToTestsDone(
+      wrongSolutionFiles(reference, { 'solution.ts': keepsFirstArguments }),
+      problem,
+    )
 
     // chai shortens values over 40 characters by default, as both of these are.
     expect(events).toContainEqual({
