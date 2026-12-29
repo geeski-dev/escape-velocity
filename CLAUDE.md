@@ -11,6 +11,8 @@ Stack: Vite + React + TypeScript (strict) frontend. Vitest, ESLint. pnpm.
 
 This project is the trial of the harness's Ship mode (`DECISIONS.md` D26). The mode changes nothing by itself:
 every rule in this file applies exactly as written. A rule changes only when its text in this file changes.
+Changed so far for the trial: the agent decides review findings and opens the pull request without asking
+(Workflow), and stops only for the reasons under "When to stop and ask".
 
 ## Commands
 
@@ -50,15 +52,36 @@ needed, say why first; editing those files asks the human.
 - Plan: `/grill-me` → `/to-spec` → `/red-team <spec path>` → `/to-tickets`. Specs, red-team findings and
   tickets live in `.scratch/<feature>/`. When `/red-team` reports, stop and wait for the human to mark the
   verdicts and edit the spec.
-- Build: `/implement <ticket path>`. One ticket per session. After its commit, stop so the human can `/clear`;
-  do not start the next ticket.
+- Build: `/implement <ticket path>`. One ticket per session, and one session per ticket: each ticket starts in
+  a new session. The ticket is finished when its pull request is open and its first CI run has ended. Then
+  stop; do not start the next ticket.
 - Before running `code-review`, stage new files with `git add -N <files>` so they appear in the reviewers' diff.
-- When `code-review` reports, stop and wait for the human to say which findings to fix before committing.
+- When `code-review` reports, decide the findings yourself. Check each one against the files first; reviewers
+  are sometimes wrong. Fix what is real and cheap, skip the rest, and record every finding as "fixed" or
+  "skipped" with a one-line reason in the ticket's Notes. Don't ask the human which to fix.
+- Then commit, push, open the pull request with the `pr` skill and watch its first CI run. Don't ask before
+  any of these. Never merge a pull request; that is the human's.
 - Read `DECISIONS.md` before any architectural change (module boundary, data model, external dependency).
   The vendored skills look for `docs/adr/`; this repo keeps decisions in `DECISIONS.md` instead. Propose an
   entry for any contested decision; the human approves it before it is committed.
 - Don't save instructions or preferences to memory. Propose a `CLAUDE.md` or `DECISIONS.md` change instead;
   the human approves it.
+
+## When to stop and ask
+
+Decide technical questions yourself, and say what you decided with a one-line reason in the ticket's Notes.
+Stop and ask the human only for these:
+
+- A product or feature question: what the user sees or can do, where the ticket and the spec don't say.
+- A new `DECISIONS.md` entry, or a change to one. Draft it and wait for approval.
+- A change to what an existing test asserts, or to a lint, test, type-check or package config.
+- The ticket says to stop, or a check it puts first fails.
+- A test this change didn't touch fails. Save the output, name the test and run the suite once more. If it
+  fails again, stop and report. Don't run comparisons or repeated suites to explain it.
+- A CI run fails on a test this change didn't touch. Re-run the failed job once, then stop and report.
+- A Suite time limit is passed.
+
+Anything else, carry on. When you stop, bring a decision to make and your recommendation, not a status report.
 
 ## Communication
 
