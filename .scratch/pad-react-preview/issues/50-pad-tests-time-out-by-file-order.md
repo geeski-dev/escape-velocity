@@ -109,4 +109,4 @@ code hours earlier had a median of 39.46 s, so the machine itself had slowed.
 - Skipped: the reason is in both the helper's comment and the guard's. Each is read alone.
 - Skipped: the guard tests a helper and Monaco's elements. That is what the ticket asked a guard for.
 - Skipped: the timestamp commit's body is over three sentences. The human asked for that evidence in it.
-- Skipped: the new log path isn't on `main` yet. It arrives with the branch `docs-move-tools-out-of-private`.
+- No change needed: the new log path wasn't on `main` at the review. It is now, with pull request 40.
