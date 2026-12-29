@@ -2,12 +2,15 @@
 # Tests guard-bash.sh both ways. Each case: expected_exit|command  ('|' delimiter; no command may contain '|').
 # Run: bash .claude/hooks/guard-bash.test.sh   (exit 0 = all pass)
 set -u
-h="$(cd "$(dirname "$0")" && pwd)/guard-bash.sh"; fail=0; n=0
+h="$(cd "$(dirname "$0")" && pwd)/guard-bash.sh"; fail=0; n=0; blocks=0
+logdir=$(mktemp -d); proj=$(mktemp -d)/some-repo; mkdir -p "$proj"
+export HARNESS_LOG_DIR="$logdir" HARNESS_LOG_URL= CLAUDE_PROJECT_DIR="$proj"
 while IFS='|' read -r want cmd; do
   [ -z "$want" ] && continue
   n=$((n+1)); got=0
   printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(printf '%s' "$cmd" | jq -Rs .)" | bash "$h" 2>/dev/null || got=$?
   [ "$got" = "$want" ] || { echo "FAIL want=$want got=$got :: $cmd"; fail=1; }
+  [ "$want" = 2 ] && blocks=$((blocks+1))
 done <<'CASES'
 2|git commit -m x --no-verify
 2|git commit --no-verify -m x
@@ -58,5 +61,16 @@ done <<'CASES'
 0|pnpm why vite
 0|pnpm add -D vite
 CASES
-[ "$fail" = 0 ] && echo "guard-bash: all $n cases pass"
+# the log: one row per block and none for a command that was let through
+rows=$(wc -l < "$logdir/some-repo/queue.jsonl" 2>/dev/null | tr -d ' '); [ -n "$rows" ] || rows=0
+[ "$rows" = "$blocks" ] || { echo "FAIL log has $rows rows, wanted $blocks (one per block)"; fail=1; }
+jq -es 'all(.[]; .event=="guard-block" and .decision=="blocked" and (.reason|length)>0 and (.detail|length)>0)' "$logdir/some-repo/queue.jsonl" >/dev/null 2>&1 || { echo "FAIL a block row is missing a field"; fail=1; }
+# the guard still blocks when the logger is missing or broken
+t=$(mktemp -d); cp "$h" "$t/guard-bash.sh"; got=0
+printf '{"tool_input":{"command":"git commit --no-verify -m x"}}' | bash "$t/guard-bash.sh" 2>/dev/null || got=$?
+[ "$got" = 2 ] || { echo "FAIL without log-lib.sh the guard gave $got, wanted 2"; fail=1; }
+printf 'exit 0\nharness_log() { exit 0; }\n' > "$t/log-lib.sh"; got=0
+printf '{"tool_input":{"command":"git commit --no-verify -m x"}}' | bash "$t/guard-bash.sh" 2>/dev/null || got=$?
+[ "$got" = 2 ] || { echo "FAIL with a broken log-lib.sh the guard gave $got, wanted 2"; fail=1; }
+[ "$fail" = 0 ] && echo "guard-bash: all $n cases pass, each block is logged, and a broken logger can't unblock"
 exit $fail

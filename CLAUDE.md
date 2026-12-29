@@ -78,8 +78,9 @@ needed, say why first; editing those files asks the human.
   ticket is `Runs: local`, and you do stop for it.
 - In a cloud session a hook answers permission prompts, because nobody is there to. It approves a short list
   and refuses the rest. When it refuses, don't retry and don't do the same thing another way. Carry on with
-  work that doesn't need it, and give the human the exact command in your report. Every prompt is logged in
-  `.scratch/ask-log/<branch>.csv`; commit that file with your work.
+  work that doesn't need it, and give the human the exact command in your report.
+- The hooks log for the human every prompt, block and refusal, and in a cloud session every time you stop.
+  The log is kept outside the repo and you do nothing for it. Never write to it, read it or try to reach it.
 - Read `DECISIONS.md` before any architectural change (module boundary, data model, external dependency).
   The vendored skills look for `docs/adr/`; this repo keeps decisions in `DECISIONS.md` instead. Propose an
   entry for any contested decision; the human approves it before it is committed.

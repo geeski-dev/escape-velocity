@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PermissionRequest hook: answers and logs permission prompts (harness template DECISIONS.md D16, item 3).
 #
-# Every prompt gets one line in .scratch/ask-log/<branch>.csv, wherever it happens.
+# Every prompt gets one row in the shared log (log-lib.sh), wherever it happens.
 # On the human's machine that is all: the prompt still goes to the human.
 # In a cloud session nobody is there to answer, so the hook answers:
 #   - a short allow list (below) is approved;
@@ -63,25 +63,11 @@ if [ "$remote" = "true" ]; then
   fi
 fi
 
-# --- log: one CSV line per prompt, in the repo, so it travels with the branch ---
-branch=$(git -C "$root" symbolic-ref --short -q HEAD 2>/dev/null || git -C "$root" rev-parse --short HEAD 2>/dev/null || echo unknown)
-repo=$(basename "$root")
-where=local; [ "$remote" = "true" ] && where=cloud
-now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-csv() { printf '"%s"' "$(printf '%s' "$1" | tr '\n\r' '  ' | sed 's/"/""/g')"; }
-dir="$root/.scratch/ask-log"
-log="$dir/$(printf '%s' "$branch" | tr '/ ' '--').csv"
-if mkdir -p "$dir" 2>/dev/null; then
-  [ -f "$log" ] || printf 'time,repo,branch,where,tool,detail,decision,reason\n' > "$log"
-  printf '%s,%s,%s,%s,%s,%s,%s,%s\n' "$now" "$(csv "$repo")" "$(csv "$branch")" "$where" "$(csv "$tool")" "$(csv "$detail")" "$decision" "$(csv "$reason")" >> "$log" 2>/dev/null
-fi
-
-# --- optional: the same row to one shared workbook, never waited for ---
-if [ -n "${ASK_LOG_URL:-}" ] && command -v curl >/dev/null 2>&1; then
-  jq -cn --arg time "$now" --arg repo "$repo" --arg branch "$branch" --arg where "$where" --arg tool "$tool" \
-        --arg detail "$detail" --arg decision "$decision" --arg reason "$reason" \
-        '{time:$time,repo:$repo,branch:$branch,where:$where,tool:$tool,detail:$detail,decision:$decision,reason:$reason}' \
-    | curl -sS -L --max-time 5 -H 'Content-Type: application/json' --data-binary @- "$ASK_LOG_URL" >/dev/null 2>&1 &
+# --- log: one row per prompt. The logger never changes the answer below. ---
+lib="$(dirname "$0")/log-lib.sh"
+if [ -f "$lib" ]; then
+  # shellcheck source=/dev/null
+  . "$lib" 2>/dev/null && HARNESS_INPUT=$input harness_log prompt "$tool" "$detail" "$decision" "$reason"
 fi
 
 # --- answer ---

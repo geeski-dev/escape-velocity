@@ -11,7 +11,12 @@ input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 [ -z "$cmd" ] && exit 0
 
-deny() { printf 'guard-bash: blocked: %s\n  command: %s\n' "$1" "$cmd" >&2; exit 2; }
+# A block is logged for the human (log-lib.sh). The logger can't change the block: it runs first, in a
+# subshell, and whatever it does the guard still exits 2.
+deny() {
+  ( lib="$(dirname "$0")/log-lib.sh"; [ -f "$lib" ] && . "$lib" && HARNESS_INPUT=$input harness_log guard-block Bash "$cmd" blocked "$1" ) >/dev/null 2>&1
+  printf 'guard-bash: blocked: %s\n  command: %s\n' "$1" "$cmd" >&2; exit 2
+}
 
 # Regexes avoid \b (not portable to macOS grep) and never cross a pipe/semicolon/& ([^|;&]*).
 # Deliberately over-broad: a false block costs one rephrased command; a false allow costs a bad commit.
