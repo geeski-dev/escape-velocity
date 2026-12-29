@@ -9,18 +9,10 @@ import losesThis from './losesThis/solution.ts?raw'
 import noDebouncing from './noDebouncing/solution.ts?raw'
 import singleCallFiresTwice from './singleCallFiresTwice/solution.ts?raw'
 import storesTimerNotArgs from './storesTimerNotArgs/solution.ts?raw'
-import type { FileTexts } from '../../../runner/runner'
+import type { WrongSolution } from '../../wrongSolution'
 import type { TestName } from '../testNames'
 
-export interface WrongSolution {
-  name: string
-  /** Only the files it changes. The others are the reference solution's. */
-  changed: FileTexts
-  /** The names of the hidden tests it fails, in order. It passes all the others. */
-  fails: TestName[]
-}
-
-export const wrongSolutions: WrongSolution[] = [
+export const wrongSolutions: WrongSolution<TestName>[] = [
   {
     name: 'no debouncing at all',
     changed: { 'solution.ts': noDebouncing },
