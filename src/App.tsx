@@ -3,8 +3,15 @@ import { BackLink } from './menu/BackLink'
 import { Menu } from './menu/Menu'
 import { NotFound } from './menu/NotFound'
 import { Pad } from './pad/Pad'
+import { POOLS, problemRoutes, type Area } from './problemRoutes'
 import type { Manifest, Pool, Problem } from './problems/problem'
-import { poolPath, problemAt, problemPath } from './problems/problemPaths'
+import {
+  MADE_UP_PATH,
+  madeUpProblemPath,
+  poolPath,
+  problemAt,
+  problemPath,
+} from './problems/problemPaths'
 import { shownAs } from './problems/shownAs'
 import type { Runner } from './runner/runner'
 
@@ -12,49 +19,86 @@ interface AppProps {
   runner: Runner
   /** Every problem, in the order the lists show them. */
   problems: readonly Problem[]
+  /** The made-up problems, in the order their list shows them. Only a dev build has that list. */
+  madeUpProblems: readonly Problem[]
+  isDevBuild: boolean
+}
+
+/** What the screens need of an area. */
+interface AreaScreens {
+  name: string
+  /** The path of its list. */
+  path: string
+  problems: readonly Problem[]
+  pathOf: (manifest: Manifest) => string
+  /** The problem that the last part of a URL names, if there is one. */
+  problemAt: (segment: string | undefined) => Problem | undefined
 }
 
 const POOL_NAMES: Record<Pool, string> = { orbit: 'Orbit', ascension: 'Ascension' }
 
-/** The pools, in the order the main menu offers them. */
-const POOLS: readonly Pool[] = ['orbit', 'ascension']
-
 const MAIN_MENU = { to: '/', label: 'Back to main menu' }
 
 /** Which screen each URL shows (DECISIONS.md D13). It needs a router around it. */
-export function App({ runner, problems }: AppProps) {
+export function App({ runner, problems, madeUpProblems, isDevBuild }: AppProps) {
+  const areas: Record<Area, AreaScreens> = {
+    orbit: poolScreens('orbit', problems),
+    ascension: poolScreens('ascension', problems),
+    'made-up': madeUpScreens(madeUpProblems),
+  }
   return (
     <Routes>
       <Route index element={<MainMenu />} />
-      {POOLS.map((pool) => (
-        <Route key={pool} path={poolPath(pool)}>
-          {/* Keyed, or going from one list to the other would keep the arrow where it was. */}
-          <Route index element={<PoolList key={pool} pool={pool} problems={problems} />} />
-          <Route
-            path=":segment"
-            element={<ProblemScreen pool={pool} problems={problems} runner={runner} />}
-          />
-        </Route>
+      {problemRoutes(isDevBuild).map(({ path, area, shows }) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            shows === 'list' ? (
+              // Keyed, or going from one list to the other would keep the arrow where it was.
+              <ProblemList key={area} area={areas[area]} />
+            ) : (
+              <ProblemScreen area={areas[area]} runner={runner} />
+            )
+          }
+        />
       ))}
       <Route path="*" element={<NotFound back={MAIN_MENU} />} />
     </Routes>
   )
 }
 
+const poolScreens = (pool: Pool, problems: readonly Problem[]): AreaScreens => ({
+  name: POOL_NAMES[pool],
+  path: poolPath(pool),
+  problems: problems.filter(({ manifest }) => manifest.pool === pool),
+  pathOf: problemPath,
+  problemAt: (segment) => problemAt(problems, pool, segment),
+})
+
+const madeUpScreens = (problems: readonly Problem[]): AreaScreens => ({
+  name: 'Made-up',
+  path: MADE_UP_PATH,
+  problems,
+  pathOf: madeUpProblemPath,
+  problemAt: (segment) => problems.find(({ manifest }) => manifest.id === segment),
+})
+
 function MainMenu() {
   const options = POOLS.map((pool) => ({ to: poolPath(pool), label: POOL_NAMES[pool] }))
   return <Menu title="Escape Velocity" options={options} />
 }
 
-function PoolList({ pool, problems }: { pool: Pool; problems: readonly Problem[] }) {
-  const options = problems
-    .filter(({ manifest }) => manifest.pool === pool)
-    .map(({ manifest }) => ({ to: problemPath(manifest), label: <RowLabel manifest={manifest} /> }))
+function ProblemList({ area }: { area: AreaScreens }) {
+  const options = area.problems.map(({ manifest }) => ({
+    to: area.pathOf(manifest),
+    label: <RowLabel manifest={manifest} />,
+  }))
   return (
     <Menu
-      title={POOL_NAMES[pool]}
+      title={area.name}
       options={options}
-      emptyText={`No ${POOL_NAMES[pool]} problems yet.`}
+      emptyText={`No ${area.name} problems yet.`}
       back={MAIN_MENU}
     />
   )
@@ -72,9 +116,9 @@ function RowLabel({ manifest }: { manifest: Manifest }) {
 }
 
 /** The pad, on the problem the URL names. */
-function ProblemScreen({ pool, problems, runner }: AppProps & { pool: Pool }) {
+function ProblemScreen({ area, runner }: { area: AreaScreens; runner: Runner }) {
   const { segment } = useParams()
-  const problem = problemAt(problems, pool, segment)
+  const problem = area.problemAt(segment)
   if (!problem) return <NotFound back={MAIN_MENU} />
   return (
     <Pad
@@ -82,7 +126,7 @@ function ProblemScreen({ pool, problems, runner }: AppProps & { pool: Pool }) {
       key={problem.manifest.id}
       runner={runner}
       problem={problem}
-      backLink={<BackLink to={poolPath(pool)} label={`Back to ${POOL_NAMES[pool]}`} />}
+      backLink={<BackLink to={area.path} label={`Back to ${area.name}`} />}
     />
   )
 }

@@ -1,7 +1,8 @@
 /**
- * MADE UP FOR TESTS. These are not problems and never appear in the app: they
- * exist so tests can check the rules for Ascension problems while the
- * Ascension pool is empty. Never copy a real problem into this file.
+ * MADE UP FOR TESTS. These are not practice problems: what is made up appears only on the
+ * dev-only made-up route (`madeUpProblems.ts`), never in a pool's list. These exist so tests can
+ * check the rules for Ascension problems while the Ascension pool is empty. Never copy a real
+ * problem into this file.
  */
 import type { Codename } from './codenames'
 import type { AscensionManifest, OrbitManifest } from './problem'

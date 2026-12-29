@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CODENAMES } from './codenames'
 import { MADE_UP_ORBIT, madeUpAscension } from './madeUpManifests'
 import type { Manifest, Problem } from './problem'
-import { codenameSlug, poolPath, problemAt, problemPath } from './problemPaths'
+import { codenameSlug, madeUpProblemPath, poolPath, problemAt, problemPath } from './problemPaths'
 
 // The Ascension pool is empty, so these use made-up problems (madeUpManifests.ts), never real ones.
 const MADE_UP_ASCENSION = madeUpAscension('MADE-UP-ASCENSION', 'Vega')
@@ -35,6 +35,11 @@ describe('the path of a pool or a problem', () => {
 
   it('holds the codename in Ascension, and no ID', () => {
     expect(problemPath(MADE_UP_ASCENSION)).toBe('/ascension/vega')
+  })
+
+  it('holds the ID on the made-up route, whichever pool the problem is written as', () => {
+    expect(madeUpProblemPath(MADE_UP_ORBIT)).toBe('/made-up/MADE-UP-ORBIT')
+    expect(madeUpProblemPath(MADE_UP_ASCENSION)).toBe('/made-up/MADE-UP-ASCENSION')
   })
 })
 
