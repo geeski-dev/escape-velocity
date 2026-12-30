@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import './monaco'
-import { Panel } from './Panel'
 import { ResetButton } from './ResetButton'
 
 /** Suggestions and hover information are on by default. */
@@ -34,7 +33,7 @@ export function CodeEditor({
   onChange,
   starter,
   onReset,
-  className,
+  className = '',
 }: CodeEditorProps) {
   /** Null until Monaco has loaded. */
   const [editor, setEditor] = useState<MonacoEditor | null>(null)
@@ -53,21 +52,25 @@ export function CodeEditor({
   }
 
   return (
-    <Panel
-      title="solution.ts"
-      isFileName
-      aside={<ResetButton disabled={editor === null} onConfirm={reset} />}
-      className={className}
+    <section
+      aria-label="solution.ts"
+      className={`flex min-h-0 flex-col rounded border border-border bg-panel ${className}`}
     >
-      <Editor
-        defaultPath="file:///solution.ts"
-        defaultLanguage="typescript"
-        defaultValue={initialCode}
-        theme="vs-dark"
-        options={OPTIONS}
-        onMount={(mounted) => setEditor(mounted)}
-        onChange={(code) => onChange(code ?? '')}
-      />
-    </Panel>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+        <h2 className="font-code text-xs text-muted">solution.ts</h2>
+        <ResetButton disabled={editor === null} onConfirm={reset} />
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Editor
+          defaultPath="file:///solution.ts"
+          defaultLanguage="typescript"
+          defaultValue={initialCode}
+          theme="vs-dark"
+          options={OPTIONS}
+          onMount={(mounted) => setEditor(mounted)}
+          onChange={(code) => onChange(code ?? '')}
+        />
+      </div>
+    </section>
   )
 }

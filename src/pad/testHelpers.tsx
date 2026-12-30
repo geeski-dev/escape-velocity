@@ -60,10 +60,10 @@ let mountedRunner = runner
 let mountedProblem = jsu1
 
 /**
- * Call at the top of a file of mounted-pad tests. Each test then starts in a window wide
- * enough for the pad's wide layout, and its pad is taken away afterwards. Vitest's own
- * default is a phone's 414 px, where the layout isn't designed and the editor has no width
- * at all. The draft a test leaves goes too, so that the next pad opens with the starter.
+ * Call at the top of a file of mounted-pad tests. Each test then starts in a window as wide
+ * as a small laptop's, and its pad is taken away afterwards. Vitest's own default is a
+ * phone's 414 px, where the layout isn't designed and the editor has little width. The draft
+ * a test leaves goes too, so that the next pad opens with the starter.
  */
 export function setUpPadTests() {
   beforeEach(() => page.viewport(1280, 800))
@@ -108,23 +108,38 @@ export const debugButton = () => page.getByRole('button', { name: 'Debug' })
 export const stopButton = () => page.getByRole('button', { name: 'Stop' })
 export const status = () => page.getByRole('status')
 
-// The four panels, each a titled box.
-export const problemPanel = () => page.getByRole('region', { name: 'Problem' })
+// The three boxes the pad is made of, under its top row.
+export const sidePanel = () => page.getByRole('region', { name: 'Side panel' })
 export const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
-export const consolePanel = () => page.getByRole('region', { name: 'Console' })
-export const testOutputPanel = () => page.getByRole('region', { name: 'Test output' })
+export const bottomPanel = () => page.getByRole('region', { name: 'Bottom panel' })
+
+// What each tab of the side panel and the bottom panel opens. These are found while their tab is
+// closed too, so that a test can read what one holds. Only `toBeVisible` says that it shows.
+const tabContent = (title: string) => page.getByRole('tabpanel', { name: title, includeHidden: true })
+export const problemPanel = () => tabContent('Problem')
+export const consolePanel = () => tabContent('Console')
+export const testOutputPanel = () => tabContent('Test output')
+
+/** A tab of the side panel or the bottom panel. A label adds to its name, after the title. */
+export const tab = (title: string) => page.getByRole('tab', { name: new RegExp(`^${title}`) })
+
+/** What a tab says: its title, then its label if it has one. */
+export const tabText = (title: string) => tab(title).element().textContent
+
+/** What the bottom panel's open tab says: its title, then its label if it has one. */
+export const bottomTabText = () =>
+  bottomPanel().getByRole('tab', { selected: true }).element().textContent
+
+/** Opens a tab and returns once React has rendered it, before any Run event can arrive. */
+export function openTab(title: string) {
+  flushSync(() => (tab(title).element() as HTMLButtonElement).click())
+}
 
 /** Where a part of the pad is on the page, and its size. */
 export const box = (part: Locator) => part.element().getBoundingClientRect()
 
-/**
- * How many columns the pad has now: three in the wide layout, where the console is beside
- * the editor, and two in the narrow layout, where it is under it.
- */
-export const columns = () => (box(consolePanel()).left > box(editorPanel()).right ? 3 : 2)
-
-/** The list of entries inside the console panel, without the panel's title and Clear button. */
-export const consoleLog = () => page.getByRole('log', { name: 'Console' })
+/** The list of entries inside the console, without its title. Found while its tab is closed too. */
+export const consoleLog = () => page.getByRole('log', { name: 'Console', includeHidden: true })
 
 /** The line of the test output panel that says exactly this. */
 export const testOutputLine = (text: string) => testOutputPanel().getByText(text, { exact: true })
@@ -135,12 +150,12 @@ export const testOutputLine = (text: string) => testOutputPanel().getByText(text
  */
 export const testRows = () =>
   testOutputPanel()
-    .getByRole('listitem')
+    .getByRole('listitem', { includeHidden: true })
     .elements()
     .map((row) =>
       page
         .elementLocator(row)
-        .getByRole('paragraph')
+        .getByRole('paragraph', { includeHidden: true })
         .elements()
         .map((piece) => piece.textContent),
     )
@@ -157,7 +172,7 @@ export const consoleEntries = () => consoleGroups().flatMap(({ entries }) => ent
 /** The text of each console entry, in the order shown. An error's frames follow it, a line each. */
 export const consoleLines = () => consoleEntries().map((entry) => entry.textContent)
 
-/** What a part of the pad shows as inline code, in the order shown. */
+/** What an open part of the pad shows as inline code, in the order shown. */
 export const codeIn = (part: Locator) =>
   part
     .getByRole('code')

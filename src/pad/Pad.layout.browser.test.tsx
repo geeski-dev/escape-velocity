@@ -1,17 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { page, type Locator } from 'vitest/browser'
 import { PLACEMENT_WINDOW_SIZES, pollRun } from '../runner/testHelpers'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
 import {
   ALL_PASSED,
+  bottomPanel,
   box,
-  columns,
   consoleLines,
   consolePanel,
   debugButton,
   editorPanel,
   editorText,
   mountedEditor,
+  openTab,
   padContainer,
   padWithCode,
   padWithEditor,
@@ -19,6 +20,7 @@ import {
   problemPanel,
   runButton,
   setUpPadTests,
+  sidePanel,
   status,
   stopButton,
   testOutputPanel,
@@ -30,20 +32,24 @@ import {
 
 setUpPadTests()
 
-/** Everything in a part of the pad that is wider than the room it has. */
+/**
+ * Everything in a part of the pad that is wider than the room it has. A panel's title is left out:
+ * only a screen reader gets it, so it has no room of its own.
+ */
 const tooWide = (part: Locator) =>
-  Array.from(part.element().querySelectorAll('*')).filter(
+  Array.from(part.element().querySelectorAll('*:not(.sr-only)')).filter(
     (element) => element.scrollWidth > element.clientWidth,
   )
 
-/** The pad's own width, which is what its layout follows. */
-const padWidth = () => box(page.getByRole('main')).width
-
-/** The page has no horizontal scroll, and all four panels are visible and inside the window. */
-async function expectEveryPanelInView() {
+function expectNoHorizontalScroll() {
   const { scrollWidth, clientWidth } = document.documentElement
   expect(scrollWidth).toBe(clientWidth)
-  for (const part of [problemPanel(), editorPanel(), consolePanel(), testOutputPanel()]) {
+}
+
+/** The page has no horizontal scroll, and all three panels are visible and inside the window. */
+async function expectEveryPanelInView() {
+  expectNoHorizontalScroll()
+  for (const part of [sidePanel(), editorPanel(), bottomPanel()]) {
     await expect.element(part).toBeVisible()
     const { left, right, top, bottom } = box(part)
     expect(left).toBeGreaterThanOrEqual(0)
@@ -53,191 +59,136 @@ async function expectEveryPanelInView() {
   }
 }
 
-/** The narrow layout: the problem panel, then the editor, the console and the test output panel in one stack. */
-function expectTwoColumns() {
-  const [editor, console, testOutput] = [editorPanel(), consolePanel(), testOutputPanel()].map(box)
-  expect(box(problemPanel()).right).toBeLessThan(editor.left)
-  expect(editor.bottom).toBeLessThan(console.top)
-  expect(console.bottom).toBeLessThan(testOutput.top)
-  for (const stacked of [console, testOutput]) {
-    expect(stacked.left).toBe(editor.left)
-    expect(stacked.width).toBe(editor.width)
-  }
+/** The one layout: the side panel, then the editor, and the bottom panel under both, as wide as the two. */
+function expectTheLayout() {
+  const [side, editor, bottom] = [sidePanel(), editorPanel(), bottomPanel()].map(box)
+  expect(side.right).toBeLessThan(editor.left)
+  expect(side.top).toBe(editor.top)
+  expect(side.bottom).toBe(editor.bottom)
+  expect(editor.bottom).toBeLessThan(bottom.top)
+  expect(bottom.left).toBe(side.left)
+  expect(bottom.right).toBeCloseTo(editor.right, 1)
 }
 
-/** The wide layout: the problem panel, then the editor, then the console above the test output panel. */
-function expectThreeColumns() {
-  expect(box(problemPanel()).right).toBeLessThan(box(editorPanel()).left)
-  expect(box(editorPanel()).right).toBeLessThan(box(consolePanel()).left)
-  expect(box(consolePanel()).bottom).toBeLessThan(box(testOutputPanel()).top)
-  expect(box(consolePanel()).left).toBe(box(testOutputPanel()).left)
-  expect(box(consolePanel()).width).toBe(box(testOutputPanel()).width)
-}
+describe.each([
+  [1182, 'a split screen with the browser’s tab sidebar open'],
+  [1280, 'a small laptop'],
+])('at %i px wide, %s', (width) => {
+  it('has every panel in view, with the side panel open and collapsed', async () => {
+    await page.viewport(width, 800)
+    await padWithEditor()
 
-describe('the narrow layout', () => {
-  describe('at 1,000 px wide, with DevTools open beside the pad', () => {
-    beforeEach(() => page.viewport(1000, 800))
+    expect(window.innerWidth).toBe(width)
+    await expectEveryPanelInView()
+    expectTheLayout()
 
-    it('has two columns with every panel in view, and an editor at least 700 px wide', async () => {
-      await padWithEditor()
+    press('Collapse side panel')
 
-      expect(window.innerWidth).toBe(1000)
-      await expectEveryPanelInView()
-      expectTwoColumns()
-      expect(box(editorPanel()).width).toBeGreaterThanOrEqual(700)
-    })
+    await expectEveryPanelInView()
+    expectTheLayout()
+  })
 
-    it('keeps the problem panel at its 220 px minimum', async () => {
-      await padWithEditor()
+  it('gives the editor most of the width and most of the height', async () => {
+    await page.viewport(width, 800)
+    await padWithEditor()
 
-      // 22% of the room would be about 215 px.
-      expect(box(problemPanel()).width).toBe(220)
-    })
+    const { width: editorWidth, height: editorHeight } = box(editorPanel())
+    expect(editorWidth).toBeGreaterThan(width * 0.65)
+    expect(editorHeight).toBeGreaterThan(800 * 0.55)
+  })
+})
 
-    it('gives the editor about 60% of the right column’s height, and the console and the test output panel about 20% each', async () => {
-      await padWithEditor()
+describe('at 1,000 px wide, with DevTools open beside the pad', () => {
+  it('has every panel in view, and an editor at least 700 px wide', async () => {
+    await page.viewport(1000, 800)
+    await padWithEditor()
 
-      const columnHeight = box(testOutputPanel()).bottom - box(editorPanel()).top
-      const share = (part: Locator) => box(part).height / columnHeight
-      for (const part of [consolePanel(), testOutputPanel()]) {
-        expect(share(part)).toBeGreaterThan(0.19)
-        expect(share(part)).toBeLessThan(0.21)
-      }
-      // What the other two leave, less the gaps between the three.
-      expect(share(editorPanel())).toBeGreaterThan(0.55)
-      expect(share(editorPanel())).toBeLessThan(0.61)
-    })
+    await expectEveryPanelInView()
+    expectTheLayout()
+    expect(box(editorPanel()).width).toBeGreaterThanOrEqual(700)
+  })
 
-    it('wraps long text in the problem panel, the test output panel and the console', async () => {
-      const unbroken = 'x'.repeat(400)
-      await padWithCode(`
+  it('wraps long text in the problem, the test output and the console', async () => {
+    await page.viewport(1000, 800)
+    const unbroken = 'x'.repeat(400)
+    await padWithCode(`
+      console.log('${unbroken}')
+      export function debounce() {
         console.log('${unbroken}')
-        export function debounce() {
-          console.log('${unbroken}')
-          throw new Error('${unbroken}')
-        }
-      `)
+        throw new Error('${unbroken}')
+      }
+    `)
 
-      press('Run')
+    press('Run')
 
-      await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
-      expect(consoleLines()).toContain(unbroken)
-      expect(testRows()[0]).toContain(`Error: ${unbroken}`)
+    await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    expect(consoleLines()).toContain(unbroken)
+    expect(testRows()[0]).toContain(`Error: ${unbroken}`)
+    for (const [title, part] of [
+      ['Problem', problemPanel()],
+      ['Test output', testOutputPanel()],
+      ['Console', consolePanel()],
+    ] as const) {
+      // Only an open tab's content has a size to measure.
+      openTab(title)
+      await expect.element(part).toBeVisible()
       // A panel that grew to fit its text would have nothing too wide in it, and would
       // push the page wider than the window.
-      expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
-      for (const part of [problemPanel(), testOutputPanel(), consolePanel()]) {
-        expect(tooWide(part)).toEqual([])
-      }
-    })
-
-    it('puts Debug, and Stop during a Debug Run, in the top row with Run, above the panels', async () => {
-      await padWithCode(referenceSolution)
-
-      press('Debug')
-      await expect.element(stopButton()).toBeVisible()
-
-      const run = box(runButton())
-      for (const button of [debugButton(), stopButton()]) {
-        expect(box(button).top).toBe(run.top)
-        expect(box(button).left).toBeGreaterThan(run.right)
-        expect(box(button).bottom).toBeLessThan(box(problemPanel()).top)
-      }
-      await expectEveryPanelInView()
-    })
-  })
-
-  describe('at 1,182 px wide, a split screen with the browser’s tab sidebar open', () => {
-    beforeEach(() => page.viewport(1182, 800))
-
-    it('has two columns with every panel in view', async () => {
-      await padWithEditor()
-
-      expect(window.innerWidth).toBe(1182)
-      await expectEveryPanelInView()
-      expectTwoColumns()
-    })
-
-    it('gives the problem panel about 22% of the width', async () => {
-      await padWithEditor()
-
-      // A share of the columns' own row, which is narrower than the window by the pad's padding.
-      const columnsWidth = box(editorPanel()).right - box(problemPanel()).left
-      const share = box(problemPanel()).width / columnsWidth
-      expect(share).toBeGreaterThan(0.21)
-      expect(share).toBeLessThan(0.23)
-    })
+      expectNoHorizontalScroll()
+      expect(tooWide(part)).toEqual([])
+    }
   })
 })
 
-describe('the wide layout', () => {
-  it('has three columns with every panel in view at 1,280 px wide', async () => {
-    await padWithEditor()
+describe('the top row', () => {
+  it('has Run, Debug, Stop and the status at the left, above the panels, in a narrow pad too', async () => {
+    await page.viewport(1000, 800)
+    await padWithCode(referenceSolution)
 
-    expect(window.innerWidth).toBe(1280)
+    press('Debug')
+    await expect.element(stopButton()).toBeVisible()
+
+    const inOrder = [runButton(), debugButton(), stopButton(), status()].map(box)
+    expect(inOrder[0].left).toBe(box(sidePanel()).left)
+    inOrder.slice(1).forEach((part, index) => {
+      // Beside the one before it, not at the other end of the row.
+      const gap = part.left - inOrder[index].right
+      expect(gap).toBeGreaterThan(0)
+      expect(gap).toBeLessThan(20)
+    })
+    for (const { bottom } of inOrder) expect(bottom).toBeLessThan(box(sidePanel()).top)
     await expectEveryPanelInView()
-    expectThreeColumns()
-  })
-
-  it('keeps the editor the widest', async () => {
-    await padWithEditor()
-
-    const [problem, editor, right] = [problemPanel(), editorPanel(), consolePanel()].map(
-      (part) => box(part).width,
-    )
-    expect(editor).toBeGreaterThan(problem)
-    expect(editor).toBeGreaterThan(right)
-  })
-
-  it('gives the problem panel about 22% of the width in a wide window and the right column about 30%', async () => {
-    await page.viewport(1600, 800)
-    await padWithEditor()
-
-    // The widths are shares of the columns' own row, from the first one's left edge to the
-    // last one's right edge. That is narrower than the window by the pad's padding.
-    const columnsWidth = box(testOutputPanel()).right - box(problemPanel()).left
-    const share = (part: Locator) => box(part).width / columnsWidth
-    expect(share(problemPanel())).toBeGreaterThan(0.21)
-    expect(share(problemPanel())).toBeLessThan(0.23)
-    expect(share(testOutputPanel())).toBeGreaterThan(0.29)
-    expect(share(testOutputPanel())).toBeLessThan(0.31)
-    expect(share(editorPanel())).toBeGreaterThan(share(testOutputPanel()))
   })
 })
 
-describe('a pad narrower than its window', () => {
-  it('has the narrow layout in a box 1,000 px wide, though the window is 1,600 px wide', async () => {
+describe('the side panel’s width', () => {
+  it.each([
+    [1000, 240],
+    [1199, 240],
+    [1200, 320],
+    [1600, 320],
+  ])('in a pad %i px wide is %i px, in the same layout', async (padWidth, sideWidth) => {
+    await page.viewport(padWidth, 800)
+    await padWithEditor()
+
+    expect(box(sidePanel()).width).toBe(sideWidth)
+    expectTheLayout()
+  })
+
+  it('follows the pad’s width and not the window’s', async () => {
     await page.viewport(1600, 800)
     await padWithEditor()
-    // Filling the window, it has the wide layout.
-    expectThreeColumns()
+    expect(box(sidePanel()).width).toBe(320)
 
     // As if something sat beside the pad.
     padContainer().style.width = '1000px'
 
     expect(window.innerWidth).toBe(1600)
-    expect(padWidth()).toBe(1000)
+    expect(box(page.getByRole('main')).width).toBe(1000)
+    expect(box(sidePanel()).width).toBe(240)
     await expectEveryPanelInView()
-    expectTwoColumns()
+    expectTheLayout()
     expect(box(editorPanel()).width).toBeGreaterThanOrEqual(700)
-  })
-})
-
-describe('the width where one layout becomes the other', () => {
-  it('has the narrow layout when the pad is 1,199 px wide', async () => {
-    await page.viewport(1199, 800)
-    await padWithEditor()
-
-    expect(padWidth()).toBe(1199)
-    expectTwoColumns()
-  })
-
-  it('has the wide layout when the pad is 1,200 px wide', async () => {
-    await page.viewport(1200, 800)
-    await padWithEditor()
-
-    expect(padWidth()).toBe(1200)
-    expectThreeColumns()
   })
 })
 
@@ -260,25 +211,25 @@ describe('the page around the pad', () => {
   })
 })
 
-describe('a change of layout', () => {
+describe('a change of width', () => {
   it('keeps the typed code in the same editor, and Run uses it', async () => {
     // The code is nowhere but the editor. A second editor would open with the starter.
-    const typed = `${referenceSolution}\nconsole.log('typed before the layout changed')`
+    const typed = `${referenceSolution}\nconsole.log('typed before the width changed')`
     await padWithCode(typed)
     const editor = mountedEditor()
-    expect(columns()).toBe(3)
+    expect(box(sidePanel()).width).toBe(320)
 
-    for (const [width, expected] of [
-      [1182, 2],
-      [1280, 3],
+    for (const [width, sideWidth] of [
+      [1182, 240],
+      [1280, 320],
     ]) {
       await page.viewport(width, 800)
 
-      await expect.poll(columns).toBe(expected)
+      await expect.poll(() => box(sidePanel()).width).toBe(sideWidth)
       expect(mountedEditor()).toBe(editor)
       expect(editorText()).toBe(typed)
       press('Run')
-      await pollRun(consoleLines).toEqual(['typed before the layout changed'])
+      await pollRun(consoleLines).toEqual(['typed before the width changed'])
       await pollRun(testRows).toEqual(ALL_PASSED)
     }
   })

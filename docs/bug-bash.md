@@ -210,8 +210,8 @@ Collected from this phase's reviews and hand checks.
 
 | Area | Check | From |
 |---|---|---|
-| Layout | 1,000 px and 1,182 px with the tab sidebar: two columns, no sideways scroll. Past 1,200 px: three columns, code intact. | Ticket 19 |
-| Layout | Is 20% of the height enough for Test output? Is the bare ">" strip clear? A collapsed Console signals errors only. Collapsed state is lost on reload. | Ticket 19, left as built |
+| Layout | 1,000 px and 1,182 px with the tab sidebar, and past 1,200 px: the same layout with a narrower side panel under 1,200 px, no sideways scroll, code intact. | Tickets 19 and 25 |
+| Layout | Is the bare ">" strip of a collapsed side panel clear? Console's label counts errors only. Collapsed state is lost on reload, until ticket 41. | Ticket 19, left as built; ticket 25 kept all three |
 | Draft | Type, reload: code is back. Reset, Cmd+Z: code is back, and still there after a reload. | Ticket 12 |
 | Draft | Storage full: the notice shows. Known gap: a reload then opens an older draft with no notice. | Ticket 12 |
 | Shortcut | Cmd+Enter does nothing while the Reset dialog is open. | Ticket 12 |
@@ -227,7 +227,7 @@ Collected from this phase's reviews and hand checks.
 | Messages | A log made just before an infinite loop reaches the console. | Ticket 15 |
 | Suite | `pnpm test` was flaky under load: on Dec 24, 20 of 60 plain runs failed, each a Run that heard nothing from its sandbox before a 1-second wait or a short cutoff ran out. Ticket 21 fixed it (merged Dec 25, PR #20). On the merged code (`18e41e3`): 20 of 20 plain runs, 19.4 to 20.0 s each, and 3 of 3 with a 1.5 s late start. Before the PR review's fixes: 60 of 60 plain runs, 10 of 10 with eight spinning processes, 3 of 3 with a 1.5 s late start, and 10 of 10 more plain runs that ran slow (22 to 24 s) for a reason nobody measured. What made the machine slow on Dec 24, when failures went from about 1 in 14 to 1 in 3, was never measured. Memory is a candidate: on Dec 25 the Mac had 13 GB compressed and swap in use. At the bash, run the suite 20 times with the machine really busy, and note CPU, GPU and memory pressure. Any failure: save the whole output. | Ticket 21 |
 | Crash | A badly formed event, forged by the file being run, makes the page's handler throw and can blank the whole pad. A reload brings the draft back. Decide whether the pad needs an error screen with a reload button. | Ticket 15, in the spec's Known gaps |
-| Debug Run | After Stop before the plan, Test output is blank, with no summary when collapsed, while an ordinary Run cut off at the same point shows a "Tests did not run" line. Decide whether the blank reads as broken. | Ticket 16 |
+| Debug Run | After Stop before the plan, Test output is blank and its tab has no label, while an ordinary Run cut off at the same point shows a "Tests did not run" line. Decide whether the blank reads as broken. | Ticket 16 |
 | Menus and URLs | The main menu and both lists: the arrow keys, Enter, Escape, hover, and a click on blank space (the arrow stays, Enter opens its option, Up and Down carry on from there). The back links on the lists and in the pad. Open `/orbit/JSU-1` directly, then reload on it. An unknown URL shows the not-found screen. Your old JSU-1 draft still opens. The look of the menu at full width and at 1,182 px. | Ticket 23, hand check deferred on Dec 26 |
 
 ## Hand checks by feature
@@ -247,6 +247,7 @@ Its checks are the table under "Other things to check" above.
 | Focus | Does a real click on Run give the test sandbox a trusted focus event? Run `node scripts/measure/trace-tools/flake-900x600/scripts/focus-wait.mjs <built pad>` (the pad built with JSU-1 running `drawnProblem`, as `patchpad.py` does). A Chrome window opens; click Run three times with the mouse. It prints each click and the focus test's result. A script can't make this click: macOS blocks posted mouse events without Accessibility access, and with CDP's click the event didn't come (Dec 28; why is a guess). | Ticket 49. Passed Dec 28 2026 (the human): 3 of 3 Runs, trusted clicks, Chrome in front, all five hidden tests passed. Run it again after a Chrome upgrade, or before tickets 34 and 43 to 45. |
 | Draft | Copy your JSU-1 code somewhere first. Run `pnpm dev` and open JSU-1 in the browser that holds your real draft: your code is there, not the starter. Reload: it is still there. Opening it moves the draft to a new storage key, so an older build would show the starter afterwards. | Ticket 29 |
 | Made-up route | **Production build:** run `pnpm build`, then `pnpm preview`, and open the address it prints with `/made-up` at the end: the not-found screen. The same for `/made-up/MADE-UP-TYPES-1`. The main menu offers Orbit and Ascension only. **Dev:** under `pnpm dev`, `/made-up` lists one made-up problem. Enter opens it in the pad, and Run reports three hidden tests, all failing on the starter. | Ticket 28 |
+| Layout | Run `pnpm dev`, open JSU-1 and make the window 1,182 px wide. The problem is at the left, the editor beside it, and Console and Test output are tabs in one panel along the bottom. Press Run: Test output opens and its tab counts what passed. Break the code and press Run: Console opens and its tab says "1 error". Collapse the side panel, then the bottom panel, and do both Runs again: neither panel opens, and both tabs' labels still change. Nothing scrolls sideways, and your code is still there. Is the bottom panel's height (30%) right? | Ticket 25 |
 
 ---
 

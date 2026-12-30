@@ -22,6 +22,7 @@ import {
   mountedEditor,
   mountPad,
   neverStartingRunner,
+  openTab,
   padContainer,
   padOnProblem,
   padReadyToRun,
@@ -36,6 +37,7 @@ import {
   SHOWN_NAMES,
   status,
   stopButton,
+  tab,
   testOutputLine,
   testOutputPanel,
   testRows,
@@ -64,6 +66,7 @@ describe('the pad shell', () => {
     await expect.element(editorPanel().getByRole('textbox', { name: 'Code' })).toBeInTheDocument()
     await expect.element(runButton()).toBeVisible()
     await expect.element(testOutputPanel()).toBeVisible()
+    openTab('Console')
     await expect.element(consoleLog()).toBeVisible()
   })
 })
@@ -148,6 +151,7 @@ describe('text from the hidden tests', () => {
     // Once in the test's name and once in its message.
     expect(codeIn(firstRow)).toEqual(['wait', 'wait'])
     expect(codeIn(testOutputPanel())).toEqual(expect.arrayContaining(['this', 'cancel()', 'flush()']))
+    openTab('Console')
     const firstHeading = consoleLog().getByRole('heading').first()
     expect(firstHeading.element().textContent).toBe(SHOWN_NAMES[0])
     expect(codeIn(firstHeading)).toEqual(['wait'])
@@ -341,6 +345,7 @@ describe('a Run', () => {
     // Real clicks: the browser gives each to whatever is on top at that point.
     await userEvent.click(editorPanel())
     await expect.element(editorInput()).toHaveFocus()
+    await userEvent.click(tab('Console'))
     await userEvent.click(page.getByRole('button', { name: 'Clear' }))
     expect(consoleLines()).toEqual([])
 
@@ -674,6 +679,7 @@ describe('a syntax error', () => {
     await pollRun(consoleLines).toEqual(['solution.ts:2:16: Unexpected "="'])
     expect(getComputedStyle(consoleEntries()[0]).color).toBe(themeColour('text-fail'))
     expect(status().element().textContent).toBe('Did not compile')
+    openTab('Test output')
     expect(
       testOutputLine('Tests did not run: your code did not compile.').element(),
     ).toBeVisible()
@@ -690,6 +696,7 @@ describe('a file without the export the hidden test imports', () => {
     expect(status().element().textContent).toBe('Did not compile')
     const line =
       'Tests did not run: your file is missing an export the tests import. The console names it.'
+    openTab('Test output')
     expect(testOutputLine(line).element()).toBeVisible()
   })
 })
@@ -706,6 +713,7 @@ describe('a file that throws while loading', () => {
       .toEqual(['before the throw', `TypeError: x is broken\nsolution.ts:${line}:${column}`])
     expect(getComputedStyle(consoleEntries()[1]).color).toBe(themeColour('text-fail'))
     await expect.element(status()).toHaveTextContent('Sandbox live: listening for late output')
+    openTab('Test output')
     expect(
       testOutputLine('Tests did not run: your file threw an error while loading.').element(),
     ).toBeVisible()
@@ -878,6 +886,7 @@ describe('the Clear button', () => {
     await pollRun(consoleLines).toEqual(['one', 'two'])
     await pollRun(testRows).toEqual(ALL_PASSED)
 
+    openTab('Console')
     press('Clear')
 
     expect(consoleLines()).toEqual([])

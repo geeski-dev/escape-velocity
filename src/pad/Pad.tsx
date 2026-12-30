@@ -1,17 +1,15 @@
-import { Fragment, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
   UNCOVERED_STRIP_PX,
-  type ConsoleLevel,
   type PrepareResult,
   type RunHandle,
   type Runner,
 } from '../runner/runner'
 import { CodeEditor } from './CodeEditor'
+import { ConsolePanel } from './ConsolePanel'
 import { readDrafts, removeDrafts, saveDraft } from './draftStore'
-import { InlineText } from './InlineText'
-import { Panel } from './Panel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import {
@@ -21,9 +19,13 @@ import {
   DEBUG_RUN_PRESSED,
   NO_RUN,
   RUN_PRESSED,
+  tabAfterEvent,
+  testOutputLabel,
+  type BottomTab,
   type RunStatus,
   type RunView,
 } from './runView'
+import { TabbedPanel } from './TabbedPanel'
 import { TestOutputPanel } from './TestOutputPanel'
 
 type CompilerState = { status: 'preparing' } | PrepareResult
@@ -46,14 +48,6 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
 
 const BUTTON_CLASS =
   'rounded border border-border bg-panel px-4 py-1.5 text-sm text-accent hover:border-accent disabled:text-muted disabled:hover:border-border'
-
-const LEVEL_COLOUR: Record<ConsoleLevel, string> = {
-  log: 'text-text',
-  info: 'text-accent',
-  warn: 'text-warn',
-  error: 'text-fail',
-  debug: 'text-muted',
-}
 
 interface PadProps {
   runner: Runner
@@ -79,6 +73,8 @@ export function Pad({ runner, problem, backLink }: PadProps) {
   /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
   const code = useRef(initialCode)
   const [view, setView] = useState(NO_RUN)
+  const [sideTab, setSideTab] = useState('Problem')
+  const [bottomTab, setBottomTab] = useState<BottomTab>('Test output')
   const currentRun = useRef<RunHandle | null>(null)
   const canRun = compiler.status === 'ready'
   const consoleErrors = consoleErrorSummary(view.consoleGroups)
@@ -110,6 +106,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {
       setView((shown) => afterEvent(shown, event))
+      setBottomTab((open) => tabAfterEvent(open, event))
     })
   }
 
@@ -189,38 +186,41 @@ export function Pad({ runner, problem, backLink }: PadProps) {
           )}
         </div>
         {/*
-          Two layouts, by the pad's own width. The width where one becomes the other is
-          `--container-wide` in theme.css. The narrow layout (`@max-wide:`) has two columns:
-          the problem panel beside a stack of the editor, the console and the test output
-          panel. The wide layout (`@wide:`) has three, with the editor in the middle taking
-          what the other two leave. The stack's box then drops out (`contents`) and its three
-          panels sit in the grid themselves.
-
-          CSS alone moves the panels. They are one React tree in both layouts, so a change of
-          layout never remounts the editor, which would lose the user's code.
+          One layout at every width: the side panel, then the editor, and the bottom panel under
+          both. The side panel is narrower in a pad under `--container-wide` (theme.css). It is one
+          React tree whatever the width and whichever panels are collapsed, so none of that
+          remounts the editor, which would lose the user's code.
         */}
-        <div className="flex min-h-0 flex-1 gap-3 @wide:grid @wide:grid-cols-[22%_minmax(0,1fr)_30%] @wide:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-          <ProblemPanel
-            manifest={problem.manifest}
-            className="@max-wide:shrink-0 @max-wide:not-data-collapsed:w-[22%] @max-wide:not-data-collapsed:min-w-[220px] @wide:col-start-1 @wide:row-span-full"
+        <div className="flex min-h-0 flex-1 gap-3">
+          <TabbedPanel
+            name="Side panel"
+            collapses="left"
+            openTab={sideTab}
+            onOpenTab={setSideTab}
+            tabs={[{ title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> }]}
+            className="shrink-0 @max-wide:not-data-collapsed:w-60 @wide:not-data-collapsed:w-80"
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-3 @wide:contents">
-            <CodeEditor
-              initialCode={initialCode}
-              onChange={(edited) => {
-                code.current = edited
-                setStorageWorks(saveDraft(problemId, editedFile, edited))
-              }}
-              starter={starter}
-              onReset={() => setStorageWorks(removeDrafts(problemId, fileNames))}
-              className="flex-1 @wide:col-start-2 @wide:row-span-full"
-            />
-            <Panel
-              title="Console"
-              collapses="down"
-              // Compile and load errors show nowhere else, so a collapsed console says it has some.
-              whenCollapsed={consoleErrors && <p className="text-xs text-fail">{consoleErrors}</p>}
-              aside={
+          <CodeEditor
+            initialCode={initialCode}
+            onChange={(edited) => {
+              code.current = edited
+              setStorageWorks(saveDraft(problemId, editedFile, edited))
+            }}
+            starter={starter}
+            onReset={() => setStorageWorks(removeDrafts(problemId, fileNames))}
+            className="min-w-0 flex-1"
+          />
+        </div>
+        <TabbedPanel
+          name="Bottom panel"
+          collapses="down"
+          openTab={bottomTab}
+          onOpenTab={setBottomTab}
+          tabs={[
+            {
+              title: 'Console',
+              label: consoleErrors && <span className="text-fail">{consoleErrors}</span>,
+              controls: (
                 <button
                   type="button"
                   onClick={() => setView((shown) => ({ ...shown, consoleGroups: [] }))}
@@ -228,46 +228,17 @@ export function Pad({ runner, problem, backLink }: PadProps) {
                 >
                   Clear
                 </button>
-              }
-              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-1"
-            >
-              <div
-                role="log"
-                aria-label="Console"
-                className="p-3 font-code text-sm wrap-anywhere whitespace-pre-wrap"
-              >
-                {view.consoleGroups.map(({ testName, entries }, index) => (
-                  <div
-                    key={index}
-                    className={testName === null ? '' : 'my-2 border-l border-border pl-3'}
-                  >
-                    {testName !== null && (
-                      <h3 className="font-ui text-xs text-muted">
-                        <InlineText text={testName} />
-                      </h3>
-                    )}
-                    {entries.map((entry, entryIndex) => (
-                      <div key={entryIndex} className={LEVEL_COLOUR[entry.level]}>
-                        {entry.text}
-                        {/* Each on a line of its own: the console keeps the line breaks in its text. */}
-                        {entry.frames.map((frame, frameIndex) => (
-                          <Fragment key={frameIndex}>
-                            {'\n'}
-                            <span className="inline-block pl-4 text-muted">{frame}</span>
-                          </Fragment>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </Panel>
-            <TestOutputPanel
-              view={view.testOutput}
-              className="@max-wide:not-data-collapsed:h-1/5 @wide:col-start-3 @wide:row-start-2"
-            />
-          </div>
-        </div>
+              ),
+              content: <ConsolePanel groups={view.consoleGroups} />,
+            },
+            {
+              title: 'Test output',
+              label: testOutputLabel(view.testOutput),
+              content: <TestOutputPanel view={view.testOutput} />,
+            },
+          ]}
+          className="shrink-0 not-data-collapsed:h-[30%]"
+        />
       </div>
     </main>
   )
