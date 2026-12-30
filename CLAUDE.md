@@ -22,6 +22,9 @@ early, and a hook answers permission prompts.
 - `pnpm test <file>` — run one test file.
 - `pnpm dev` — frontend + API. The human runs it in their own terminal; never start it yourself (the guard blocks it).
 - `pnpm run install-hooks` — install the git pre-commit hook (once per clone).
+- One plain `git` or `pnpm` command per call, from the first one: no `&&`, no `;`, no pipe. In a cloud session a
+  chained one is refused whenever part of it needs permission. Sending `pnpm test` to a file to save its output
+  is fine.
 - In a cloud session, `scripts/cloud-session-start.sh` has already installed the dependencies and the pre-commit
   hook. Don't run `pnpm install` yourself. If its messages at session start reported a failure, stop and tell
   the human.
@@ -140,7 +143,9 @@ never spoiled (`docs/product.md`, "How content is written").
 - Anything written for the human about them (review findings, summaries, commit messages, PR titles and
   descriptions) gives names, counts and check results only. Never test or solution code.
 - Content changes go in their own commits and PRs, separate from app code.
-- JSU-1 is the one exception.
+- JSU-1 is the one real problem these rules don't cover.
+- A made-up problem (`GLOSSARY.md`) is a test fixture, not problem content, because it is never for practice. It
+  can share a PR with the app code that needs it, in its own commit.
 - Never show, quote or summarise an Ascension problem to the human before its trial.
 
 ## Dependencies
