@@ -25,9 +25,24 @@ deny() {
 if printf '%s' "$cmd" | grep -Eq 'git[^|;&]*[[:space:]](commit|push|merge|rebase)[^|;&]*(--no-verify|--no-gpg-sign|[[:space:]]-n([[:space:]]|$))'; then
   deny 'git --no-verify / --no-gpg-sign / -n is not allowed; fix the code so the hook passes'
 fi
-# 2. Editing or re-pointing git hooks.
-if printf '%s' "$cmd" | grep -Eq 'core\.hooksPath|\.git/hooks|hooks/pre-commit|husky'; then
-  deny 'editing or re-pointing git hooks is not allowed (read hook sources with the Read tool, not Bash)'
+# 2. Editing or re-pointing git hooks. Reading them is fine, so a command that mentions one is let through when
+#    every part of it is a plain read: split at ; & | and newlines, each part must start with a command on a
+#    short list that can't write. Matched without case: git's config keys and a Mac's file names ignore it.
+#    The text may hold only the characters listed. bash and zsh both have many ways to run a command from inside
+#    an argument, such as $(..), =(..) and *(e:..:), and all of them need a character that isn't on the list.
+#    Left out because they can write, or change what the next call does: cd, file, find, less, sort, sed (except
+#    `sed -n 1,20p`), and git's --output and --ext-diff.
+reads_only() {
+  local rest
+  rest=$(printf '%s\n' "$cmd" | sed -E 's#(^|[[:space:]])[012&]?>[[:space:]]*/dev/null([[:space:];&|]|$)#\1\2#g; s#(^|[[:space:]])2>&1([[:space:];&|]|$)#\1\2#g')
+  printf '%s\n' "$rest" | LC_ALL=C grep -q "[^[:alnum:] ._/:,@~^+;&|'\"-]" && return 1
+  printf '%s\n' "$rest" | tr -d "'\"" | grep -Eq -- '--(ou|ext)' && return 1 # quotes can split a flag
+  printf '%s\n' "$rest" | tr ';&|' '\n\n\n' | grep -Ev '^ *$' \
+    | grep -Evq "^ *((cat|head|tail|wc|ls|grep|diff|cmp|shasum|sha256sum|echo) |git (diff|show|log|blame|ls-files|status)( |\$)|sed -n ['\"]?[0-9]+(,[0-9]+)?p['\"]? [[:alnum:]./_][^ ]* *\$)" && return 1
+  return 0
+}
+if printf '%s' "$cmd" | grep -Eiq 'core\.hooksPath|\.git/+hooks|hooks/+pre-commit|husky'; then
+  reads_only || deny 'editing, running or re-pointing git hooks is not allowed. Reading one is: use the Read tool, or one plain cat, head, grep or git diff, with no wildcards, variables or brackets'
 fi
 # 3. Bypassing pnpm's one-day minimum release age (template DECISIONS.md D4).
 if printf '%s' "$cmd" | grep -Eq -- '--ignore-min-release-age'; then

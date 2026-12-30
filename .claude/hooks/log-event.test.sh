@@ -46,6 +46,19 @@ run true "{\"hook_event_name\":\"Stop\",\"last_assistant_message\":\"$long\"}" >
 ok "$(tail -1 "$q" | jq -r '.detail|length')" 600 'a long message is cut to 600 characters'
 ok "$(printf '%s' '{"hook_event_name":"Stop","last_assistant_message":"x"}' | CLAUDE_CODE_REMOTE=true HARNESS_LOG_URL= bash "$h" 2>&1 | wc -c | tr -d ' ')" 0 'it prints nothing'
 
+# --- the two closing lines get their own columns (rows go to a queue of their own) ---
+close() { # close <message> -> "needs_you~rules_bent"
+  local dir; dir=$(mktemp -d)
+  jq -cn --arg m "$1" '{hook_event_name:"Stop",last_assistant_message:$m}' | CLAUDE_CODE_REMOTE=true HARNESS_LOG_URL= HARNESS_LOG_DIR="$dir" bash "$h"
+  jq -r '.needs_you+"~"+.rules_bent' "$dir/some-repo/queue.jsonl"; }
+ok "$(close $'Done.\n\nNeeds you: pick A or B\nRules bent: none')" 'pick A or B~none' 'both lines are read'
+ok "$(close $'Done.\n\n**Needs you:** none\n- **Rules bent:** content in the same PR')" 'none~content in the same PR' 'bold and bullets are read through'
+ok "$(close $'Done.\n\n`Needs you:` none\n`Rules bent:` none')" 'none~none' 'and so are backticks'
+ok "$(close 'Should I open a pull request?')" 'not stated~not stated' 'missing lines say so'
+ok "$(close "$long"$'\nNeeds you: a yes\nRules bent: none')" 'a yes~none' 'they are read past the 600 characters the row keeps'
+ok "$(close $'Needs you: old\nmore\nNeeds you: new\nRules bent: none')" 'new~none' 'the last one wins'
+ok "$(close $'It says Needs you: in the text\nRules bent: none')" 'not stated~none' 'the words inside a sentence are not the line'
+
 # --- sending ---
 send() { printf '%s' '{"hook_event_name":"StopFailure","error":"server_error"}' | PATH="$bin:$PATH" FAKE_CURL="$1" HARNESS_LOG_URL=https://example.invalid/hook bash "$h"; }
 before=$(rows)                                   # 7 rows waiting

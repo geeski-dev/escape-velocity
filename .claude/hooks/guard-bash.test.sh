@@ -61,6 +61,84 @@ done <<'CASES'
 0|pnpm why vite
 0|pnpm add -D vite
 CASES
+# Git hook files: reading is allowed, anything that could change, run or re-point one is not.
+# Its own list, delimited by '^', because these commands contain '|'.
+while IFS='^' read -r want cmd; do
+  [ -z "$want" ] && continue
+  n=$((n+1)); got=0
+  cmd=$(printf '%b' "$cmd")
+  printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(printf '%s' "$cmd" | jq -Rs .)" | bash "$h" 2>/dev/null || got=$?
+  [ "$got" = "$want" ] || { echo "FAIL want=$want got=$got :: $cmd"; fail=1; }
+  [ "$want" = 2 ] && blocks=$((blocks+1))
+done <<'HOOKS'
+0^cat scripts/hooks/pre-commit
+0^cat .git/hooks/pre-commit
+0^head -20 scripts/hooks/pre-commit
+0^sed -n '1,20p' scripts/hooks/pre-commit
+0^ls -l .git/hooks
+0^ls -l .git/hooks/pre-commit 2>/dev/null
+0^cat .git/hooks/pre-commit 2>&1 | head -5
+0^grep -n gitleaks scripts/hooks/pre-commit
+0^git diff main -- scripts/hooks/pre-commit
+0^git show HEAD:scripts/hooks/pre-commit
+0^git log --oneline -- scripts/hooks/pre-commit
+0^grep -rn core.hooksPath scripts
+0^cat .git/hooks/pre-commit | grep -c "run lint"
+0^git log -3 HEAD~3 -- scripts/hooks/pre-commit
+0^diff scripts/hooks/pre-commit .git/hooks/pre-commit && echo same
+0^git status; cat scripts/hooks/pre-commit
+2^echo x > .git/hooks/pre-commit
+2^echo x >> scripts/hooks/pre-commit
+2^cat /dev/null >.git/hooks/pre-commit
+2^cat a 2> .git/hooks/pre-commit
+2^cat a >| .git/hooks/pre-commit
+2^cat a > /dev/null/../../.git/hooks/pre-commit
+2^echo x | tee .git/hooks/pre-commit
+2^ls .git/hooks/pre-commit | xargs rm
+2^cat .git/hooks/pre-commit; rm .git/hooks/pre-commit
+2^cat .git/hooks/pre-commit\nrm .git/hooks/pre-commit
+2^cat .git/hooks/pre-commit & rm .git/hooks/pre-commit
+2^cat $(rm .git/hooks/pre-commit)
+2^cat `rm .git/hooks/pre-commit`
+2^cat <(rm .git/hooks/pre-commit)
+2^cd .git/hooks && rm pre-commit
+2^rm .git/hooks/pre-commit
+2^mv .git/hooks/pre-commit /tmp/x
+2^cp /dev/null .git/hooks/pre-commit
+2^sed -i '' 's/a/b/' scripts/hooks/pre-commit
+2^sed -n '1w .git/hooks/pre-commit' a
+2^sed -n 1,2p -i scripts/hooks/pre-commit
+2^sed -n 1,2p -e 'w .git/hooks/pre-commit' a
+2^cat () ( rm .git/hooks/pre-commit ); cat
+2^git diff --output=.git/hooks/pre-commit
+2^git show --outp=.git/hooks/pre-commit HEAD
+2^git checkout HEAD~3 -- scripts/hooks/pre-commit
+2^git add scripts/hooks/pre-commit
+2^git -c core.hooksPath=/dev/null commit -m x
+2^git log -1 && git -c core.hooksPath=/dev/null commit -m x
+2^bash scripts/hooks/pre-commit
+2^catch .git/hooks/pre-commit
+2^find .git/hooks/pre-commit -delete
+2^less -o .git/hooks/pre-commit a
+2^sort -o .git/hooks/pre-commit a
+2^cat .git/hooks/pre-commit; git commit --no-verify -m x
+2^git diff --"ou"tput .git/hooks/pre-commit
+2^sed -n 1,2p ""-ew.git/hooks/pre-commit
+2^cat =(rm .git/hooks/pre-commit)
+2^ls .git/hooks/*(e:'rm x':)
+2^cat ${(e)x} .git/hooks/pre-commit
+2^cat $x .git/hooks/pre-commit
+2^cat .git/hooks/*
+2^{ rm .git/hooks/pre-commit; }
+2^cd .git/hooks
+2^cd .git/hooks && ls
+2^file -C -m .git/hooks/pre-commit
+2^git diff --ext-diff scripts/hooks/pre-commit
+2^git -c core.hookspath=/dev/null commit -m x
+2^git -c CORE.HOOKSPATH=/dev/null commit -m x
+2^rm .GIT/HOOKS/pre-commit
+2^rm .git//hooks/pre-commit
+HOOKS
 # the log: one row per block and none for a command that was let through
 rows=$(wc -l < "$logdir/some-repo/queue.jsonl" 2>/dev/null | tr -d ' '); [ -n "$rows" ] || rows=0
 [ "$rows" = "$blocks" ] || { echo "FAIL log has $rows rows, wanted $blocks (one per block)"; fail=1; }

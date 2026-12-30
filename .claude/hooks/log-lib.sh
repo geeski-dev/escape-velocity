@@ -7,7 +7,7 @@
 #
 # A logger must never change what a hook decides: every function here returns 0 and prints nothing.
 #
-#   harness_log <event> <tool> <detail> <decision> <reason>
+#   harness_log <event> <tool> <detail> <decision> <reason> [needs_you] [rules_bent]
 #   reads, if set: HARNESS_INPUT (the hook's JSON, for mode and session), CLAUDE_PROJECT_DIR, CLAUDE_CODE_REMOTE
 #   HARNESS_LOG_DIR   where the queue lives (default ~/.harness-log)
 #   HARNESS_LOG_URL   the workbook's address; unset means rows wait in the queue
@@ -28,10 +28,11 @@ harness_log() {
   mkdir -p "$dir" 2>/dev/null || return 0
   jq -cn --arg time "$now" --arg repo "$repo" --arg branch "$branch" --arg where "$where" --arg mode "$mode" \
         --arg event "${1:-}" --arg tool "${2:-}" --arg detail "${3:-}" --arg decision "${4:-}" --arg reason "${5:-}" \
-        --arg session "$session" \
+        --arg session "$session" --arg needs "${6:-}" --arg bent "${7:-}" \
         '{time:$time,repo:$repo,branch:$branch,where:$where,mode:$mode,event:$event,tool:$tool,
           detail:($detail|gsub("[\\n\\r\\t]+";" ")|.[0:600]),decision:$decision,
-          reason:($reason|gsub("[\\n\\r\\t]+";" ")|.[0:300]),session:$session}' >> "$queue" 2>/dev/null || return 0
+          reason:($reason|gsub("[\\n\\r\\t]+";" ")|.[0:300]),session:$session,
+          needs_you:($needs|gsub("[\\n\\r\\t]+";" ")|.[0:300]),rules_bent:($bent|gsub("[\\n\\r\\t]+";" ")|.[0:300])}' >> "$queue" 2>/dev/null || return 0
   # With no workbook to send to, the queue would grow for ever. Keep the newest 5000 rows.
   if [ "$(wc -l < "$queue" 2>/dev/null | tr -d ' ')" -gt 6000 ] 2>/dev/null; then
     tail -n 5000 "$queue" > "$queue.trim" 2>/dev/null && mv "$queue.trim" "$queue" 2>/dev/null
