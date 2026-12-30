@@ -1,6 +1,8 @@
 /**
  * The Run view: turns the runner's events into what the pad shows of a Run, in
- * its status line, test output panel and console (spec, "What the panels show").
+ * its status line, its console and its test output, and in the labels of their
+ * two tabs. Also says when an event opens one of those tabs (spec, "What the
+ * panels show").
  */
 import { OUTPUT_CAPPED_NOTICE } from '../console/outputCap'
 import { errorLine } from '../runner/errorLine'

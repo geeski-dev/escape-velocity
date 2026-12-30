@@ -9,7 +9,7 @@ import type { Manifest } from '../problems/problem'
 import { ProblemPanel } from './ProblemPanel'
 
 /** Narrower than the side panel ever is. */
-const NARROWEST = 220
+const NARROW = 220
 
 let root: Root | undefined
 let box: HTMLElement | undefined
@@ -17,7 +17,7 @@ let box: HTMLElement | undefined
 /** Mounts what the Problem tab shows on its own, in a narrow box. */
 function mountPanel(manifest: Manifest) {
   box = document.createElement('div')
-  box.style.width = `${NARROWEST}px`
+  box.style.width = `${NARROW}px`
   document.body.append(box)
   root = createRoot(box)
   flushSync(() => root?.render(<ProblemPanel manifest={manifest} />))
@@ -37,7 +37,7 @@ const tooWide = (within: HTMLElement) =>
     .filter((element) => element.scrollWidth > element.clientWidth)
     .map((element) => element.localName)
 
-describe('the problem panel at its narrowest', () => {
+describe('the problem panel in a narrow box', () => {
   // Nowhere to break it: it fits only if the panel breaks it anywhere.
   const UNBROKEN = 'x'.repeat(400)
 
@@ -54,7 +54,7 @@ describe('the problem panel at its narrowest', () => {
     const mounted = mountPanel(LONG_WORDED)
     const panel = mounted.firstElementChild!
 
-    expect(panel.getBoundingClientRect().width).toBe(NARROWEST)
+    expect(panel.getBoundingClientRect().width).toBe(NARROW)
     // The string is shown in all four places.
     expect(panel.textContent.split(UNBROKEN)).toHaveLength(5)
     expect(tooWide(mounted)).toEqual([])

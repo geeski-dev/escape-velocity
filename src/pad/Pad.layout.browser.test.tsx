@@ -141,7 +141,8 @@ describe('at 1,000 px wide, with DevTools open beside the pad', () => {
 })
 
 describe('the top row', () => {
-  it('has Run, Debug, Stop and the status at the left, above the panels', async () => {
+  it('has Run, Debug, Stop and the status at the left, above the panels, in a narrow pad too', async () => {
+    await page.viewport(1000, 800)
     await padWithCode(referenceSolution)
 
     press('Debug')

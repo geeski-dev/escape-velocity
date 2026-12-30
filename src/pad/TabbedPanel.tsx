@@ -3,7 +3,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 /** Where a collapsed panel goes: to a thin strip at its left, or down to its row of tabs. */
 type CollapseDirection = 'left' | 'down'
 
-export interface PanelTab<Title extends string> {
+interface PanelTab<Title extends string> {
   title: Title
   /** Shown beside the title, whichever tab is open. It sums up what the tab holds. */
   label?: ReactNode
@@ -46,6 +46,8 @@ export function TabbedPanel<Title extends string>({
 
   /** The arrow keys, Home and End move between tabs and open the one they reach. */
   function moveByKey(event: KeyboardEvent<HTMLDivElement>) {
+    // With another key held it is the browser's: Alt or Cmd and an arrow go back a page.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const from = tabs.findIndex(({ title }) => title === openTab)
     const target = {
       ArrowLeft: (from - 1 + tabs.length) % tabs.length,

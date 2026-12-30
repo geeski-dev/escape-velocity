@@ -62,7 +62,8 @@ let mountedProblem = jsu1
 /**
  * Call at the top of a file of mounted-pad tests. Each test then starts in a window as wide
  * as a small laptop's, and its pad is taken away afterwards. Vitest's own default is a
- * phone's 414 px, where the layout isn't designed and the editor has little width. The draft a test leaves goes too, so that the next pad opens with the starter.
+ * phone's 414 px, where the layout isn't designed and the editor has little width. The draft
+ * a test leaves goes too, so that the next pad opens with the starter.
  */
 export function setUpPadTests() {
   beforeEach(() => page.viewport(1280, 800))
@@ -125,8 +126,8 @@ export const tab = (title: string) => page.getByRole('tab', { name: new RegExp(`
 /** What a tab says: its title, then its label if it has one. */
 export const tabText = (title: string) => tab(title).element().textContent
 
-/** The title and label of the bottom panel's open tab. */
-export const openBottomTab = () =>
+/** What the bottom panel's open tab says: its title, then its label if it has one. */
+export const bottomTabText = () =>
   bottomPanel().getByRole('tab', { selected: true }).element().textContent
 
 /** Opens a tab and returns once React has rendered it, before any Run event can arrive. */

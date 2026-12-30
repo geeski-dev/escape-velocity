@@ -11,7 +11,7 @@ import {
   editorPanel,
   editorText,
   mountedEditor,
-  openBottomTab,
+  bottomTabText,
   openTab,
   padWithCode,
   padWithEditor,
@@ -175,7 +175,7 @@ describe('a collapsed panel', () => {
 
     expect(toggles()).toContain('Expand bottom panel')
     press('Expand bottom panel')
-    expect(openBottomTab()).toBe('Console')
+    expect(bottomTabText()).toBe('Console')
   })
 
   it('stays collapsed when the pad changes width', async () => {

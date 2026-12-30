@@ -187,9 +187,9 @@ export function Pad({ runner, problem, backLink }: PadProps) {
         </div>
         {/*
           One layout at every width: the side panel, then the editor, and the bottom panel under
-          both. The side panel is narrower in a pad under `--container-wide` (theme.css). Changing
-          the width or collapsing a panel only changes classes, so it never remounts the editor,
-          which would lose the user's code.
+          both. The side panel is narrower in a pad under `--container-wide` (theme.css). It is one
+          React tree whatever the width and whichever panels are collapsed, so none of that
+          remounts the editor, which would lose the user's code.
         */}
         <div className="flex min-h-0 flex-1 gap-3">
           <TabbedPanel
