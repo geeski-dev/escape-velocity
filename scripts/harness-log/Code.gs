@@ -1,4 +1,9 @@
 /**
+ * Limits the script to this one workbook, not every file in the Drive.
+ * @OnlyCurrentDoc
+ */
+
+/**
  * Receiver for the harness log: one Google workbook for every repo, one tab per repo, one row per event.
  *
  * The hooks in .claude/hooks/ post rows here (log-lib.sh). This file is the copy of record; the running copy
@@ -6,10 +11,12 @@
  *   Execute as: Me.   Who has access: Anyone.
  * The web app's address is the only secret. Whoever has it can add rows. They cannot read, change or delete any.
  *
- * Body: {"rows": [ {time, repo, branch, where, mode, event, tool, detail, decision, reason, session}, ... ]}
+ * Body: {"rows": [ {time, repo, branch, where, mode, event, tool, detail, decision, reason, session,
+ *                  needs_you, rules_bent}, ... ]}
  * Answer: the text "ok" when every row was written. The hooks keep their rows until they see it.
  */
-var COLUMNS = ['time', 'repo', 'branch', 'where', 'mode', 'event', 'tool', 'detail', 'decision', 'reason', 'session'];
+var COLUMNS = ['time', 'repo', 'branch', 'where', 'mode', 'event', 'tool', 'detail', 'decision', 'reason', 'session',
+  'needs_you', 'rules_bent']; // add new columns at the end only: old rows keep their places
 var MAX_ROWS = 500;
 var MAX_CELL = 2000;
 
@@ -38,8 +45,11 @@ function doPost(e) {
       var sheet = book.getSheetByName(tab);
       if (!sheet) {
         sheet = book.insertSheet(tab);
-        sheet.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight('bold');
         sheet.setFrozenRows(1);
+      }
+      // A new tab, or one made before a column was added: write the headers.
+      if (sheet.getLastColumn() < COLUMNS.length) {
+        sheet.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]).setFontWeight('bold');
       }
       var range = sheet.getRange(sheet.getLastRow() + 1, 1, byTab[tab].length, COLUMNS.length);
       range.setNumberFormat('@'); // plain text, so nothing is read as a number, a date or a formula

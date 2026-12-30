@@ -81,7 +81,8 @@ needed, say why first; editing those files asks the human.
   and refuses the rest. When it refuses, don't retry and don't do the same thing another way. Carry on with
   work that doesn't need it, and give the human the exact command in your report.
 - The hooks log for the human every prompt, block and refusal, and in a cloud session every time you stop.
-  The log is kept outside the repo and you do nothing for it. Never write to it, read it or try to reach it.
+  The log is kept outside the repo. All you do for it is end a turn with the two lines under "When to stop and
+  ask". Never write to it, read it or try to reach it.
 - Read `DECISIONS.md` before any architectural change (module boundary, data model, external dependency).
   The vendored skills look for `docs/adr/`; this repo keeps decisions in `DECISIONS.md` instead. Propose an
   entry for any contested decision; the human approves it before it is committed.
@@ -106,6 +107,13 @@ Stop and ask the human only for these:
 - A cloud session says it is out of disk, memory or time. Commit and push what passes the checks, then stop.
 
 Anything else, carry on. When you stop, bring a decision to make and your recommendation, not a status report.
+
+In a cloud session, end every turn with these two lines, last in the message. A hook copies them into the log.
+
+- `Needs you:` the one thing the human must decide or do before work can go on, or `none`. A pull request
+  waiting to be merged and a row in the bug bash are `none`.
+- `Rules bent:` each rule in this file you knowingly didn't follow and why, or `none`. Listing a rule here
+  doesn't make breaking it allowed.
 
 ## Communication
 

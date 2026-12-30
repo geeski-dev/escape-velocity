@@ -21,6 +21,14 @@ input=$(cat)
 event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty' 2>/dev/null)
 cloud=0; [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && cloud=1
 field() { printf '%s' "$input" | jq -r "$1 // empty" 2>/dev/null; }
+# CLAUDE.md has the agent end a cloud turn with a "Needs you:" and a "Rules bent:" line. Each gets a column.
+# Read from the whole message, because the row keeps only its first 600 characters. The last such line wins.
+# A missing line is logged as "not stated", which is not the same as "none".
+closing() {
+  local value
+  value=$(field .last_assistant_message | sed -nE "s/^[^[:alnum:]]*$1:[*_\`]*[[:space:]]*(.*)\$/\\1/p" | tail -n 1)
+  printf '%s' "${value:-not stated}"
+}
 export HARNESS_LOG_SYNC=1
 
 case "$event" in
@@ -32,7 +40,8 @@ case "$event" in
     HARNESS_INPUT=$input harness_log turn-failed '' "$(field .error_details)" stopped "$(field .error)" ;;
   Stop)
     [ "$cloud" = 1 ] || exit 0
-    HARNESS_INPUT=$input harness_log stop '' "$(field .last_assistant_message)" stopped 'turn ended; the session is waiting' ;;
+    HARNESS_INPUT=$input harness_log stop '' "$(field .last_assistant_message)" stopped 'turn ended; the session is waiting' \
+      "$(closing 'Needs you')" "$(closing 'Rules bent')" ;;
   Notification)
     [ "$cloud" = 1 ] || exit 0
     HARNESS_INPUT=$input harness_log notice '' "$(field .message)" waiting "$(field .notification_type)" ;;
