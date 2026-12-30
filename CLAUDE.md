@@ -97,7 +97,9 @@ needed, say why first; editing those files asks the human.
 Decide technical questions yourself, and say what you decided with a one-line reason in the ticket's Notes.
 Stop and ask the human only for these:
 
-- A product or feature question: what the user sees or can do, where the ticket and the spec don't say.
+- A product or feature question: what the user sees or can do, where the ticket and the spec don't say. A small
+  choice that is easy to change later is not one. Build the option you recommend, carry on, and add a row to
+  "Try it and decide" in `docs/bug-bash.md`.
 - A new `DECISIONS.md` entry, or a change to one. Draft it and wait for approval.
 - A change to what an existing test asserts, or to a lint, test, type-check or package config. One exception,
   for tests only: the ticket, as it reads on `main`, names the test and says how it changes. Then make that
@@ -116,7 +118,7 @@ In a cloud session, end every turn with these two lines, last in the message. A 
 - `Needs you:` the one thing the human must decide or do before work can go on, or `none`. A pull request
   waiting to be merged and a row in the bug bash are `none`.
 - `Rules bent:` each rule in this file you knowingly didn't follow and why, or `none`. Listing a rule here
-  doesn't make breaking it allowed.
+  doesn't make breaking it allowed. If there is a pull request, its body lists them too, under "Rules bent".
 
 ## Communication
 
