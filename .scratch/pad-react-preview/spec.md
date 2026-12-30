@@ -111,7 +111,7 @@ change a result.
 57. As the user, I want the tests to give focus back to where it was before the Run, so that I can keep typing.
 58. As the user, I want nothing I type or click during a Run to change a result, so that a result is never my keyboard's fault.
 59. As the user, I want clicks on the editor ignored while an ordinary Run's tests hold focus, with a busy cursor, so that an ignored click is never a mystery.
-60. As the user, I want every button and tab on show to keep working during a Run, so that I'm never locked out.
+60. As the user, I want every button and tab on show to keep working during a Run, so that I'm never locked out. The exceptions are the few that need the focus themselves (Reset, New file, Delete and error locations): while the tests hold focus they are ignored, with a busy cursor.
 61. As the user, I want Cmd+Enter and Ctrl+Enter to start a new Run even while the tests hold focus, so that I can restart a Run from the keyboard.
 62. As the user, I want a Run to tell me when focus left the tests, naming the test that was running, so that a failed focus test is never a mystery.
 63. As the user, I want that notice to say, in a Debug Run, that focus tests aren't reliable there, so that DevTools doesn't send me chasing a false failure.
@@ -140,7 +140,7 @@ change a result.
 **Content**
 
 76. As the content skill, I want the file format final before I write a React problem, so that no problem is written twice.
-77. As the content skill, I want one fixed form for hidden type tests (`typeTest('name', () => { ... })` blocks), so that I can write data-model blocks without guessing.
+77. As the content skill, I want one fixed form for hidden type tests (`typeTest('name', () => { ... }, 'optional hint')` blocks), so that I can write data-model blocks without guessing.
 78. As the content skill, I want hidden tests to import user files by `./Name` and helpers from `pad:test` only, so that there is one way to write a test.
 79. As the content skill, I want a check that each manifest's file list matches its starter and reference folders, so that a missing file fails in CI, not in the pad.
 80. As the content skill, I want wrong solutions to hold only the files they change, so that a wrong solution is small and its change is obvious.
@@ -195,7 +195,7 @@ A problem stays a folder of real files with a typed manifest (D2). Inside the fo
 - **Starter files** in a starter folder, under their real names (`App.tsx`, `App.css`, `main.tsx`; `solution.ts` for JSU-1).
 - **The reference solution** in a reference folder, under the same names.
 - **Wrong solutions**, one folder each, holding only the files that wrong solution changes; every other file comes from the reference solution. Ticket 28 builds the step that lays one over the other.
-- **The wrong solutions' list**, `wrongSolutions/index.ts`: each wrong solution's name, the files it changes and the hidden tests it fails. Only tests import it.
+- **The wrong solutions' list**, `wrongSolutions/index.ts`: each wrong solution's name, the files it changes, and the hidden tests and type rows it fails. Only tests import it.
 - **The hidden test**, `.ts` for a `ts` problem and `.tsx` for a `react-ts` problem.
 - **The hidden tests' names**, `testNames.ts`, in order.
 - **The hidden type test**, when the problem has one.
@@ -213,6 +213,10 @@ Rules, checked by a Node test over every problem, real and made-up:
 - The first file on the list is the one the contract describes: its starter text contains the manifest's
   contract string, ignoring whitespace. For JSU-1 that is `solution.ts`; for a `react-ts` problem, the
   main component's file, which is also the file the preview falls back to with no entry file.
+- Every problem has a hidden runtime test with at least one test in it. A types-only problem has exactly one, "Your
+  file loads", whose hidden test only says `import './solution'`. An import of types alone would drop the user's
+  file from the build, so a file with a syntax error would compile (run on Dec 30 2026, esbuild-wasm 0.28.2). That
+  test passes on the starter; the type rows are what the user has to turn green.
 - Each wrong solution's files are on the list.
 - No file of a wrong solution has the same text as the reference solution's file of that name.
 - `wrongSolutions/index.ts` lists every wrong solution's folder, so a test runs each.
@@ -234,6 +238,7 @@ IDs start with `MADE-UP-`:
 
 - **MADE-UP-REACT-1:** props set in its entry file, user-event with the clock, `rng`, several files including a CSS file, and a form.
 - **MADE-UP-TYPES-1:** a `ts` problem with `typecheck` and hidden type tests.
+- **MADE-UP-TYPES-2:** a types-only problem: the user writes only types, and its one runtime test is "Your file loads".
 - **MADE-UP-TW-1:** Tailwind.
 - The focus and `IntersectionObserver` tickets add cases to MADE-UP-REACT-1 or a small made-up problem of their own.
 
@@ -256,7 +261,7 @@ Extends feature 1's interface; everything not named here stays as it is.
 - Starting a Run discards any earlier Run at once, before the new compile begins: whatever it has alive,
   the old preview included, is removed then, and its ports are closed, so none of its events reaches
   the page from that moment. Nothing of the old preview stays on screen while the new Run starts (see
-  "Preview pane states"). The type checker's Worker stays (see "Type checker").
+  "Preview pane states"). The type checker's Worker stays if it is idle (see "Type checker").
 
 New events. Every event says whether it comes from the tests or the preview.
 
@@ -272,7 +277,7 @@ New events. Every event says whether it comes from the tests or the preview.
 | preview unresponsive | nothing | The watchdog removed the preview sandbox. |
 | preview not started | reason: compile error, load error, stopped while loading, did not start | The test sandbox never said "loaded". |
 | types | list of rows: name, passed, messages (file, position or none, text) | The type check finished. |
-| types not checked | reason: limit reached, checker failed | The type check didn't finish. |
+| types not checked | reason: limit reached, checker failed, stopped by the user | The type check didn't finish. |
 | focus left | test name or none | The test sandbox's window lost focus to a trusted blur during the tests. |
 | tab hidden | test name or none | The tab was hidden between the plan and "tests done", or was already hidden when the plan arrived. Sent once per Run. |
 
@@ -306,8 +311,10 @@ New events. Every event says whether it comes from the tests or the preview.
   first file's default export, in StrictMode, with no props. The generated mount imports `createRoot` as an
   entry file does, so both report render errors the same way. Hidden tests never import the entry file, so the
   missing-export rule ignores it.
-- **CSS:** CSS files imported by user code are bundled into one stylesheet, in import order. Plain global
-  CSS: no CSS modules. `url()` loads stay blocked by the policy.
+- **CSS:** CSS files imported by user code are bundled into one stylesheet, the same one for both sandboxes. It holds
+  every CSS file reached from the entry file, in import order (from the first file, when there is no entry file), then
+  any reached only from the hidden test's imports. So a stylesheet that only `main.tsx` imports styles the tests too,
+  though the test sandbox never runs `main.tsx`. Plain global CSS: no CSS modules. `url()` loads stay blocked by the policy.
 - **Tailwind**, when the problem switches it on: the page takes candidate class names from every user
   file's text and builds the CSS with the installed `tailwindcss`'s `compile()`, before either sandbox
   starts. Tailwind's own stylesheet (with Preflight) comes first, then the user's CSS files in import
@@ -399,7 +406,7 @@ New events. Every event says whether it comes from the tests or the preview.
     output and breakpoints (D12). From then on the two sandboxes share a thread: see "Known gaps".
   - **The entry file** is never loaded by the test sandbox. One that is stuck at its own top level is caught by the
     watchdog, and one that throws gives "preview load error".
-- **Discarded together,** whichever are alive, by the next Run (as it starts, before its compile), Stop or the
+- **Discarded together,** whichever are alive, by the next Run (as it starts, before its compile), Stop, Reset or the
   pad going away. Reload discards the preview only.
 
 ### Runtimes
@@ -437,6 +444,9 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   doesn't replace `Math.random` in user code. The mock API's seeded failures are feature 3's.
 - `frames(n)`: waits for `n` real animation frames, using `requestAnimationFrame` saved before the clock
   fakes it. Used to wait for `IntersectionObserver` and layout.
+- **No false `act` warnings.** With the act flag on, React logs an error for a state update outside `act`. So the
+  clock's ticks run inside `act`, and `frames(n)` turns the flag off while it waits, as React Testing Library's own
+  waiting helpers do. A correct solution must leave Console with no errors.
 - `IntersectionObserver` is the browser's own, never a shim (bank §0.5: shims only where the sandbox's
   origin blocks an API). Tests scroll for real. That it fires is part of what a placement must
   pass, so it is settled before this feature's other tickets start.
@@ -451,6 +461,11 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   one and emits "types not checked". The Test output row reads "Types not checked: took longer than 10 s".
   If the checker itself fails, it reads "Types not checked: the type checker crashed".
   The next Run checks again. A Debug Run keeps the limit.
+- **A check ends with its Run.** When a Run is discarded (by a new Run, Stop, Reset or the pad going away) while its
+  check is still running, the page ends the Worker and starts a new one, so an old check never holds up the next. An
+  idle Worker is kept. The limit counts from the moment the page hands the files to the Worker.
+  - After Stop, rows that were still checking read "Types not checked: you stopped the Run".
+  - A Run whose files don't compile has no type rows, and its check is ended the same way.
 - **What it checks:** every user file, entry file included, and the hidden type test. Not the hidden
   runtime test, so its types can neither add noise nor leak. Type libraries: the standard ES and DOM
   libraries; for `react-ts` problems, the installed `@types/react` (19.3.4), `@types/react-dom` and
@@ -479,9 +494,12 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - **Rows**, in this order, after the runtime rows:
   1. **Types check:** passes with no type error in the user's files. Otherwise it fails and lists each
      error with its file, line and text.
-  2. **One row per `typeTest('name', () => { ... })` block** in the hidden type test. A block fails on any
-     type error inside it, or on an `@ts-expect-error` line with no error under it. Its messages give the
-     diagnostic text and never a position or a line from the hidden file.
+  2. **One row per `typeTest('name', () => { ... }, 'optional hint')` block** in the hidden type test. A block fails on any
+     type error inside it, or on an `@ts-expect-error` line with no error under it. A failed
+     row shows the block's name and the author's hint, if there is one. It never shows TypeScript's own text, a
+     position or a line: the text repeats hidden names and values, such as "'columnId' does not exist in type
+     'Card'" (decided by the human, Dec 30 2026; run on 6.0.3). "Types check" still shows TypeScript's text,
+     because it is about the user's own files.
   3. **Type tests did not load:** a failed row when the hidden type test has a type error outside every
      block. The block rows are then shown as not run. Never quotes the file.
 - **Missing type exports:** the type version of the missing-export rule. For each name the hidden type test
@@ -525,6 +543,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   without changing it, however many times it is pressed. Focus goes back when the last of those Runs ends in
   any way, a compile error, a load error or a sandbox that did not start included. If the user has moved
   focus somewhere themselves by then, nothing is handed back and the place is forgotten.
+- **A Run started from inside the Preview** (Cmd+Enter there) removes the element that had focus. Its remembered place
+  is the editor.
 - **After "tests done" the test sandbox can't take focus.** For a `react-ts` problem:
   - **In an ordinary Run it is removed,** then focus is handed back, as above, and then the Preview starts.
   - **In a Debug Run it lives on** until the Run is discarded, so the page does three things in one step when
@@ -553,6 +573,10 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   - Everywhere else, the Preview pane included, a capture `mousedown` listener on the page cancels the default
     without stopping the event. Focus doesn't move, but buttons and tabs (Run, Debug, the side-panel and
     bottom-panel tabs) still respond. Stop isn't on show: an ordinary Run has it only once the Preview is alive. Text selection in the side panel can't start meanwhile.
+  - **Controls that take the focus themselves** are ignored too, with the same busy cursor: Reset, New file and Delete,
+    which open a dialog, and error locations, which focus the editor. Cancelling `mousedown` doesn't stop those, and
+    either would blur the tests. An editor tab or a file in Files still switches the file, and moves no focus until
+    the tests end.
   - The 5 s cutoff caps how long this lasts. A Debug Run has no shield.
 - **Focus left:** when the test sandbox's window gets a trusted `blur` between the plan and "tests done",
   the Run reports it. A notice sits above the rows in Test output. It never says what took the focus,
@@ -623,7 +647,7 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 |---|---|---|
 | Compiler preparing | "Preparing…", disabled | — |
 | Compiler failed | disabled | as feature 1 |
-| Ready, no Run yet | "Run" | — |
+| Ready, no Run yet, or after Reset | "Run" | — |
 | Compiling, or running before the tests are done | "Run" (no preview is alive yet) | "Running…" |
 | The code did not compile | "Run" | "Did not compile" |
 | Tests done on a `ts` problem, or the file threw while loading on any; test sandbox alive | "Run" | "Test sandbox live: listening for late output" (was "Sandbox live: …") |
@@ -713,7 +737,9 @@ alongside the tests, or a file that can't load.
   as ticket 12 does for one file. Cmd+Z in a tab brings back that file.
 - Added files are deleted and their drafts removed. The confirmation names them: "This also deletes
   App.hooks.ts and Card.tsx. Deleted files can't be brought back."
-- The Preview goes back to "Press Run to see the preview."
+- It discards the current Run, during its tests as well as after, and clears what the Run left: Test output, Console, both
+  labels and the status read as before the first Run, and the Preview reads "Press Run to see the preview." (decided by
+  the human, Dec 30 2026). While the tests hold focus Reset is ignored (see "Focus during a Run").
 
 **Routes**
 
@@ -763,23 +789,11 @@ don't ask again. Anything else in a config file still asks first.
 ### Proposed `DECISIONS.md` entries
 
 Drafts for the human to approve before they are committed. **D17 to D21** were approved together on 2026-12-30 and are in
-`DECISIONS.md`; their drafts are gone from here so there is one copy. D13 is ticket 23's. D15 waits for the second
-red-team pass (ticket 34's Notes) and is ticket 43's: it removes the test sandbox at "tests done", which is D15's narrowing of D11, before
-ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describes. Status proposed; dates are the day
-each is committed.
+`DECISIONS.md`; their drafts are gone from here so there is one copy. D13 is ticket 23's. **D15** was approved the same day, after
+the second red-team pass, and is in `DECISIONS.md` too. Tickets 43, 36, 37, 39 and 40 make it true, in that order.
 
 **D14, D22 and D23** were settled by ticket 24, and **D25**, which corrects D14, by ticket 49. All four are in
 `DECISIONS.md`. Their drafts are gone from here so there is one copy.
-
-**D15 — A Run starts two sandboxes from one compile: the tests, then the preview**
-- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
-  - A Debug Run turns off the cutoff and the watchdog. Its preview starts at "tests done", and its test sandbox stays alive until the Run is discarded (D12), so from then on the two share a thread. That is a recorded gap.
-  - Narrows D11: a `react-ts` problem's ordinary Run ends its test sandbox at "tests done", not at the cutoff, and the preview has no cutoff in any Run. A `ts` problem is unchanged.
-  - Changes D12: its "Only the Debug button starts one" now holds for the test sandbox only, since every Run's preview has no cutoff. Stop shows whenever a sandbox with no cutoff is alive (a Debug Run's test sandbox, or any Run's preview), not only in a Debug Run. A `ts` problem's ordinary Run still has no Stop.
-- **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. The two run one after the other because Chromium gives sandboxes that are on the page together one process: in ticket 24, while one looped for 2 s the other was silent for 2 s. An app in a loop would have frozen the tests while their cutoff counted.
-- **Cost:** the Preview appears only after the tests, up to the 5 s cutoff later when one hangs. Late output from finished tests is lost on React problems. Each sandbox's process lingers about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after. Reload needs the last compile kept. The old sandbox must be removed before the new one is added, or the new one waits for the old one's loop.
-- **Rejected alternative:** both at once, starting the preview at "loaded" (this entry's first draft, which wrongly counted two processes); one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed). A separate process for each was not researched.
-- **Revisit when:** later use shows slow starts, or a problem needs the preview and tests to share state.
 
 **D16 — A problem has several files, and drafts are kept per file**
 - **Decision:** a problem folder holds starter and reference folders under real file names, wrong solutions holding only the files they change, and a hidden test that imports user files by `./Name`. The manifest lists the files and names the entry file. Drafts move to one key per file, with the old single-file key migrated once. Temporary: a one-line re-export beside the hidden test, one for each user file it imports, lets the hidden test type-check until ticket 30 (`.scratch/pad-react-preview/issues/30-type-rows.md`) decides whether the type checker's core replaces it. Extends D2.
@@ -845,6 +859,8 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
   typing and Tab, user-event with the clock installed (no hang), and a StrictMode double mount.
 - `rng`: two Runs draw the same sequence; a failing test that used it ends its message with the seed.
 - `frames(n)` resolves with the clock installed.
+- Every React problem's reference solution emits no error-level console event, a state update from a clock tick and one
+  from an observer during `frames(n)` included.
 - `IntersectionObserver`: a made-up infinite-scroll case passes when it scrolls for real and waits with `frames(n)`.
 
 *Preview:*
@@ -885,6 +901,8 @@ Run with real files from JSU-1 and the made-up problems, and assert on events.
 *Styling (both sandboxes, read as computed style):*
 - **A CSS file reaches the test sandbox:** a made-up hidden test reads `getComputedStyle` on an element
   styled only by `App.css` (a width and a `display: none`) and sees both values.
+- **CSS that only the entry file imports reaches the tests:** the same, for a value set only in a file that `main.tsx`
+  imports. A rule set in both files resolves the same way in both sandboxes.
 - **A CSS file reaches the preview:** the same problem's `main.tsx` logs the same computed values, and
   "preview console" carries them.
 - **Tailwind reaches the test sandbox:** MADE-UP-TW-1's hidden test reads computed styles for a few utility
@@ -969,6 +987,8 @@ point.
 - Reset, once confirmed, puts every file back and removes the drafts.
 - Cmd+Z in each tab brings that file back (ticket 12's test, per file, over two files).
 - The Preview shows "Press Run to see the preview."
+- Reset with a live Preview: a made-up app that logs on a timer is gone, Console and Test output are as before the first
+  Run, and Stop is not on show. Reset during a `ts` problem's Run ends that Run too.
 
 *Preview pane:*
 - "Press Run to see the preview." before the first Run.
@@ -983,7 +1003,7 @@ point.
 - The unresponsive message, with "Use Debug…" in an ordinary Run.
 - Stop's message.
 - Reload restarts the app. There is no Reload while the tests run.
-- After a real click into the Preview, real Cmd+Enter starts a Run.
+- After a real click into the Preview, real Cmd+Enter starts a Run, and when it ends real typing reaches the editor.
 - The preview can't take focus on mount: a made-up app with `autoFocus` leaves the editor focused after Run.
 
 *Focus during a Run (real input only):*
@@ -997,6 +1017,7 @@ point.
   - the shield's computed cursor over the editor is the busy one;
   - a real click on Run starts a new Run;
   - a real click on a bottom-panel tab switches it;
+  - a real click on Reset opens nothing, and one on an error location moves nothing: the tests keep focus and pass;
   - a real drag in the side panel selects no text.
 - During a Debug Run, a real click on the editor focuses it, and the Debug notice shows the test's name.
 - During a Debug Run's tests, a real click on Stop ends the Run: the test in progress reads "stopped", the status
@@ -1025,7 +1046,8 @@ point.
   - an unused `@ts-expect-error` fails its block;
   - a type error outside every block gives "Type tests did not load", with the block rows not run;
   - "Types check" lists each error in the user's files with file and line;
-  - no message carries a position or line from the hidden type test;
+  - a failed block's row holds its name and its hint and nothing else: with a wrong property name and a wrong literal
+    in a hidden block, neither TypeScript's text nor the hidden name or value is in any row;
   - a type not exported, a misnamed one, a missing default and an empty user file each give the missing-export
     words against the user's file, and a re-exported type counts as exported;
   - an unused local and an unused parameter pass, and an implicit `any` fails;

@@ -227,3 +227,14 @@ repo's `DECISIONS.md`.
 - **Cost:** a dependency and its upgrades.
 - **Rejected alternative:** hand-built dividers.
 - **Revisit when:** the layout needs something the library can't do.
+
+## D15 — A Run starts two sandboxes from one compile: the tests, then the preview
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** each Run compiles once and starts a hidden test sandbox with the cutoff. When its tests finish ("tests done", or cut off after "loaded"), it starts a visible preview sandbox with no cutoff, kept alive by a watchdog that pauses while the tab is hidden. In an ordinary Run of a `react-ts` problem the test sandbox is removed first, so only one sandbox is alive at a time. The preview sandbox has D11's start limit too. D1 stands: a fresh iframe per sandbox.
+  - A Debug Run turns off the cutoff and the watchdog. Its preview starts at "tests done", and its test sandbox stays alive until the Run is discarded (D12), so from then on the two share a thread. That is a recorded gap.
+  - Narrows D11: a `react-ts` problem's ordinary Run ends its test sandbox at "tests done", not at the cutoff, and the preview has no cutoff in any Run. A `ts` problem is unchanged.
+  - Changes D12: its "Only the Debug button starts one" now holds for the test sandbox only, since every Run's preview has no cutoff. Stop shows whenever a sandbox with no cutoff is alive (a Debug Run's test sandbox, or any Run's preview), not only in a Debug Run. A `ts` problem's ordinary Run still has no Stop.
+- **Why:** a preview has to stay usable while the user clicks, and each test cleans up after itself, so what one sandbox leaves on screen is the last test's render, not the app. The two run one after the other because Chromium gives sandboxes that are on the page together one process: in ticket 24, while one looped for 2 s the other was silent for 2 s. An app in a loop would have frozen the tests while their cutoff counted.
+- **Cost:** the Preview appears only after the tests, up to the 5 s cutoff later when one hangs. Late output from finished tests is lost on React problems. Each sandbox's process lingers about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after. Reload needs the last compile kept. The old sandbox must be removed before the new one is added, or the new one waits for the old one's loop.
+- **Rejected alternative:** both at once, starting the preview at "loaded" (this entry's first draft, which wrongly counted two processes); one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed). A separate process for each was not researched.
+- **Revisit when:** later use shows slow starts, or a problem needs the preview and tests to share state.

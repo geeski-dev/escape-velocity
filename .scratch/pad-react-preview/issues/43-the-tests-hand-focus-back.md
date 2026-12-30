@@ -26,10 +26,10 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandbo
   - after "tests done", a component whose late timers call `focus()`, `showModal()` and `window.focus()` leaves focus where it was, in both kinds of Run, and real typing keeps reaching the editor. The component's late log arrives in the Debug Run, and never in the ordinary one;
   - a `ts` problem's Run takes no focus, and its late output still arrives.
 - [ ] `GLOSSARY.md`'s "Cutoff" and "Test sandbox" say when a `react-ts` problem's test sandbox ends.
-- [ ] D15 is committed once the human approves it. This is the first ticket that makes part of it true: ending the test sandbox at "tests done" is its narrowing of D11. Tickets 36, 37, 39 and 40 finish what it describes.
+- [x] D15 is committed (approved by the human, 2026-12-30). This is the first ticket that makes part of it true: ending the test sandbox at "tests done" is its narrowing of D11. Tickets 36, 37, 39 and 40 finish what it describes.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**
 
-- **Built soon after ticket 34 and before ticket 36,** not at its place in the numbering. Ticket 36 starts the Preview where this one removes the test sandbox. D15's draft in the spec holds the decision; this ticket commits it. Until this lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox.
+- **Built soon after ticket 34 and before ticket 36,** not at its place in the numbering. Ticket 36 starts the Preview where this one removes the test sandbox. D15 in `DECISIONS.md` holds the decision. Until this lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox.
 - Pressing Cmd+Enter while the tests hold focus, and what then happens to the remembered place, is ticket 44's.

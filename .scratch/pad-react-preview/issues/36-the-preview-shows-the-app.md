@@ -42,9 +42,10 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler
 - [ ] **The React form test for the Preview is kept here:** a real click and a real Enter each fire `onSubmit`, and a form nobody cancels sends no request and leaves the sandbox answering. Ticket 24 already settled the attribute and the policy, so neither changes here.
 - [ ] Ticket 25's layout tests now include the Preview, at 1,182 px and 1,280 px.
 - [ ] `GLOSSARY.md` gains "Preview sandbox" and "Entry file".
+- [ ] **Reset** discards the current Run, on every problem, during its tests or after. Test output, Console, both labels and the status go back to how they were before the first Run. A mounted-pad test does it with a live app that logs on a timer, and one during a `ts` problem's Run. A type check still running ends with its Run (ticket 30).
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**
 
-- **D15 is not committed here.** Ticket 43 commits it, as the first ticket that makes part of it true. This ticket and tickets 37, 39 and 40 finish what it describes.
+- **D15 is already committed** (2026-12-30). Ticket 43 is the first that makes part of it true. This ticket and tickets 37, 39 and 40 finish what it describes.
 - Still missing after this ticket, on purpose: Reload, Stop and the status texts (37), the app's output in Console (38), what the app throws or a preview that never starts (39), and a stuck app (40). Until ticket 40, a stuck app stays until the next Run.
