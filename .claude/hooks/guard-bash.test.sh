@@ -60,6 +60,16 @@ done <<'CASES'
 0|cat vite.config.ts
 0|pnpm why vite
 0|pnpm add -D vite
+0|gh api repos/o/r/pulls/12
+0|gh api repos/o/r/pulls/12/merge-notes
+0|git commit -m "docs: say why gh pr merge is blocked"
+0|node scripts/orchestrator/merge-queue.mjs merge 12
+2|gh pr merge 12 --squash
+2|gh -R o/r pr merge 12
+2|gh api repos/o/r/pulls/12/merge -X PUT
+2|gh api -X PUT /repos/o/r/pulls/12/merge -f merge_method=squash
+2|git status; gh pr merge 12 --auto
+2|gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'
 CASES
 # Git hook files: reading is allowed, anything that could change, run or re-point one is not.
 # Its own list, delimited by '^', because these commands contain '|'.

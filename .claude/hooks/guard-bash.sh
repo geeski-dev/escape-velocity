@@ -66,4 +66,10 @@ if printf '%s' "$cmd" | grep -Eq '(^|[;&|(][[:space:]]*)(pnpm|npm|yarn|bun|turbo
   deny 'starting a dev server is not allowed; the human runs `pnpm dev`. Verify with tests, or give the human the exact command to run'
 fi
 
+# 7. Merging a pull request any way but the queue, which reads the ticket's Merge line, the checks and the order.
+#    Only when `gh` starts a command, so a commit message or grep that mentions one is allowed.
+if printf '%s' "$cmd" | grep -Eiq '(^|[;&|(][[:space:]]*)gh[[:space:]][^|;&]*(pr[[:space:]]+merge|pulls/[^/[:space:]]+/merge([^[:alnum:]_-]|$)|mergePullRequest|enablePullRequestAutoMerge)'; then
+  deny 'merge a pull request only with `node scripts/orchestrator/merge-queue.mjs merge <number>`'
+fi
+
 exit 0

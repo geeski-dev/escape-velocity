@@ -58,6 +58,7 @@
       "Edit(.claude/**)",
       "Edit(scripts/hooks/**)",
       "Edit(scripts/install-hooks.sh)",
+      "Edit(scripts/orchestrator/**)",
       "Edit(.github/workflows/**)",
       "Edit(.gitleaksignore)",
       "Edit(.gitleaks.toml)"
@@ -66,7 +67,9 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(curl *)",
-      "Bash(wget *)"
+      "Bash(wget *)",
+      "mcp__github__merge_pull_request",
+      "mcp__github__enable_pr_auto_merge"
     ]
   },
   "hooks": {
