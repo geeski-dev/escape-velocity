@@ -57,3 +57,63 @@
    Verdict: accepted. After "tests done" the test sandbox can no longer take focus, in an ordinary Run and a Debug Run; the spec says how. When Cmd+Enter restarts a Run while the tests hold focus, the first remembered place is kept until focus is actually handed back.
 
 5 more dropped: S3, S3, S3, S3, S3.
+
+## 2026-12-30
+
+1. **S1 — A types-only problem has no defined Run**
+   - **Problem:** Data-model blocks are a named goal, and the bank gives them only "The exported types the solver writes; hidden type tests" (`docs/question-bank.md` §0.1). The spec still assumes a runtime hidden test: with none, the plan is empty, and a test that imports only types drops the user's file from the build, so even a syntax error compiles (Run, esbuild-wasm 0.28.2). MADE-UP-TYPES-1 has runtime tests, so no planned test would catch this.
+   - **Change:** Say whether a runtime hidden test is optional, what the rows, label and status show with zero runtime tests, how a syntax error is reported, and how the wrong solutions' list names the type rows each one fails. Add a types-only made-up problem.
+   - **Spec lines 15 and 198:** "so no data-model block can be built yet" / "each wrong solution's name, the files it changes and the hidden tests it fails"
+
+   Verdict: _(accepted / rejected — why)_
+
+2. **S2 — Nothing says what happens to a type check still running when its Run ends**
+   - **Problem:** The Worker outlives a discarded Run. A slow check can therefore hold up the next Run's check until it falsely reads "took longer than 10 s", and after Stop the rows can stay on "checking…" forever, against story 69.
+   - **Change:** Decide what a new Run, Stop and Reset each do to a running check (end the Worker, or drop its result), when the 10 s starts (queueing and first load included), what pending rows read after Stop, and whether type rows appear when the code didn't compile.
+   - **Spec line 259:** "The type checker's Worker stays (see "Type checker")."
+
+   Verdict: _(accepted / rejected — why)_
+
+3. **S2 — Buttons that must keep working can take focus from the tests**
+   - **Problem:** Story 60 keeps every button live during a Run, but clicking an error location "focuses the editor", and Reset opens a modal dialog that takes focus (`showModal()` in `src/pad/ResetButton.tsx`). Either one blurs the tests and can change a result, against story 58; cancelling `mousedown` stops neither, and the tests only click Run and a bottom-panel tab.
+   - **Change:** List what each focus-moving control does while the tests hold focus (Reset, error locations, New file, Delete, editor tabs), say whether the shield covers the editor's header and tabs, and add a real-input test for Reset and for a location click.
+   - **Spec line 114:** "I want every button and tab on show to keep working during a Run"
+
+   Verdict: _(accepted / rejected — why)_
+
+4. **S2 — "One stylesheet" doesn't say whose imports count**
+   - **Problem:** The test sandbox never loads the entry file, so CSS imported only by `main.tsx` (where a normal project puts its global stylesheet) either misses the tests, breaking story 71, or needs a combined import order the spec never defines. The planned tests only cover `App.css` imported by `App.tsx`.
+   - **Change:** State whether both sandboxes get identical CSS, which file's import order wins, and whether CSS reachable only from the entry file reaches the tests. Add that case to seam 1.
+   - **Spec line 309:** "CSS files imported by user code are bundled into one stylesheet, in import order."
+
+   Verdict: _(accepted / rejected — why)_
+
+5. **S2 — Type rows will quote the hidden type test**
+   - **Problem:** Story 67 says rows never quote a hidden file, but the decision shows TypeScript's own text, which repeats hidden names and values. Run on 6.0.3, invented hidden blocks gave "'columnId' does not exist in type 'Card'" and "Type '"failed"' is not assignable to type '"idle" | "done"'". The planned test only checks for positions and lines, so it would pass.
+   - **Question for the human:** show only the block's name (plus an optional author-written message), or accept the leak and reword story 67?
+   - **Spec lines 482–483:** "Its messages give the diagnostic text and never a position or a line from the hidden file."
+
+   Verdict: _(accepted / rejected — why)_
+
+6. **S2 — Cmd+Enter from inside the Preview leaves nowhere to return focus**
+   - **Problem:** The remembered element is then the old Preview's iframe, which the same keypress removes, and the new Preview can't take focus. The handback has no valid target, and the only planned test checks that a Run starts, not where focus ends up.
+   - **Change:** Name the fallback (for example the editor, or the last place focused outside the Preview) and assert it in that test.
+   - **Spec lines 522–523:** "the page remembers the focused element when a Run starts, and keeps that first place until focus is actually handed back"
+
+   Verdict: _(accepted / rejected — why)_
+
+7. **S2 — Correct React solutions can log false errors in the user's Console**
+   - **Problem:** With the act flag on, React 19.3.1 calls `console.error` with "An update to %s inside a test was not wrapped in act(...)" for any state update outside `act`. That includes an `IntersectionObserver` callback during `frames(n)` or a timer fired by a plain clock tick, and the pad would show it and count it in the Console label. No Testing Decision checks that a passing reference logs no errors.
+   - **Change:** Decide whether `frames(n)` and the clock's ticks run inside `act`, or turn the flag off while waiting as React Testing Library's own async wrapper does. Add a runner test that each React reference solution emits no error-level console event.
+   - **Spec lines 409–410:** "sets React's act environment flag for the tests"
+
+   Verdict: _(accepted / rejected — why)_
+
+8. **S2 — Reset changes the Preview pane but not the Run**
+   - **Problem:** Reset isn't among the things that discard a Run, and the status table has no row for it. The pane would say "Press Run…" while the app is still alive and logging and the status still reads "Preview live: press Stop to end it."
+   - **Change:** Say whether Reset discards the current Run, during its tests as well as after, and what the status, Stop, Test output and Console then show. Test Reset with a live Preview.
+   - **Spec lines 715 and 402:** "The Preview goes back to "Press Run to see the preview."" / "by the next Run (as it starts, before its compile), Stop or the pad going away"
+
+   Verdict: _(accepted / rejected — why)_
+
+6 more dropped: all S3.
