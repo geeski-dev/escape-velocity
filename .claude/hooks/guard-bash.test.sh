@@ -82,7 +82,9 @@ done <<'HOOKS'
 0^git diff main -- scripts/hooks/pre-commit
 0^git show HEAD:scripts/hooks/pre-commit
 0^git log --oneline -- scripts/hooks/pre-commit
-0^grep -rn 'core\\.hooksPath' scripts
+0^grep -rn core.hooksPath scripts
+0^cat .git/hooks/pre-commit | grep -c "run lint"
+0^git log -3 HEAD~3 -- scripts/hooks/pre-commit
 0^diff scripts/hooks/pre-commit .git/hooks/pre-commit && echo same
 0^git status; cat scripts/hooks/pre-commit
 2^echo x > .git/hooks/pre-commit
@@ -120,6 +122,22 @@ done <<'HOOKS'
 2^less -o .git/hooks/pre-commit a
 2^sort -o .git/hooks/pre-commit a
 2^cat .git/hooks/pre-commit; git commit --no-verify -m x
+2^git diff --"ou"tput .git/hooks/pre-commit
+2^sed -n 1,2p ""-ew.git/hooks/pre-commit
+2^cat =(rm .git/hooks/pre-commit)
+2^ls .git/hooks/*(e:'rm x':)
+2^cat ${(e)x} .git/hooks/pre-commit
+2^cat $x .git/hooks/pre-commit
+2^cat .git/hooks/*
+2^{ rm .git/hooks/pre-commit; }
+2^cd .git/hooks
+2^cd .git/hooks && ls
+2^file -C -m .git/hooks/pre-commit
+2^git diff --ext-diff scripts/hooks/pre-commit
+2^git -c core.hookspath=/dev/null commit -m x
+2^git -c CORE.HOOKSPATH=/dev/null commit -m x
+2^rm .GIT/HOOKS/pre-commit
+2^rm .git//hooks/pre-commit
 HOOKS
 # the log: one row per block and none for a command that was let through
 rows=$(wc -l < "$logdir/some-repo/queue.jsonl" 2>/dev/null | tr -d ' '); [ -n "$rows" ] || rows=0
