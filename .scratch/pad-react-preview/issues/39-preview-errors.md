@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runtimes (Render errors); Runner interface (New events); Preview pane states. User stories: 48, 87. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

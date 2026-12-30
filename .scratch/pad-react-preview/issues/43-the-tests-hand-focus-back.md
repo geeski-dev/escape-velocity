@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandboxes (The Preview starts after the tests finish); Run controls and status; D15. User stories: 57, 91. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

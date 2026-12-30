@@ -10,6 +10,8 @@ sees no change in the pad.
 
 **Runs:** local (they have only failed on the Mac, in shuffled one-worker orders)
 
+**Merge:** human (a flaky test on the Mac, not triaged)
+
 **The tests,** both in `Pad.browser.test.tsx`:
 
 - "a Run" › "lets clicks through to the pad while its test sandbox is drawn over the window"

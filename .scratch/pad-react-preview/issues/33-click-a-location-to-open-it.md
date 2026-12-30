@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Stack frames (Click to open). User stories: 33. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

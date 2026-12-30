@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: What the panels show (Bottom panel); Runner interface (New events); Focus during a Run (The preview). User stories: 7, 45 to 47, 51. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

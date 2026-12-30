@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** human (deletes the user's files)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files, Drafts, Reset). User stories: 23, 24, 26, 29, 31. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

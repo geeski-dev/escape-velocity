@@ -57,6 +57,9 @@ needed, say why first; editing those files asks the human.
 - Plan: `/grill-me` → `/to-spec` → `/red-team <spec path>` → `/to-tickets`. Specs, red-team findings and
   tickets live in `.scratch/<feature>/`. When `/red-team` reports, stop and wait for the human to mark the
   verdicts and edit the spec.
+- Before a ticket is marked `ready-for-agent`, settle everything it would stop for: its `DECISIONS.md` entry, a
+  config change, a wording, an open question. Ask the human for all of a feature's in one go, and write each
+  answer in the ticket with its date.
 - Build: `/implement <ticket path>`. One ticket per session, and one session per ticket: each ticket starts in
   a new session. The ticket is finished when its pull request is open and its first CI run has ended. Then
   stop; do not start the next ticket.
@@ -74,6 +77,12 @@ needed, say why first; editing those files asks the human.
   git-ignored files, numbers measured on one machine, or a check that comes before anything is built. A hook
   refuses `/implement` in a cloud session for a ticket that says `local` or has no line. Never edit the line to
   get past it; tell the human.
+- Every ticket has a `**Merge:**` line under `Runs:`: `auto` or `human (reason)`. It says whether an orchestrator
+  may merge the pull request without the human. No line means `human`. When cutting tickets, write `human` if the
+  human should see the result before more is built on it, or if it loosens a security rule, can lose the user's
+  work, or changes a file the `Harness files` check protects. The line counts as it reads on `main`; never change
+  it on a ticket you are building. It never lets the ticket's own agent merge. There is no orchestrator yet, so
+  the human merges everything.
 - A hand check never holds a ticket open, and you never wait for one. Add it to `docs/bug-bash.md`, as a row
   in that feature's table under "Hand checks by feature" (add the feature's heading and table if it has
   none): the steps or one command the human starts, what they should see, and the ticket's number. Tick the
@@ -101,9 +110,10 @@ Stop and ask the human only for these:
   choice that is easy to change later is not one. Build the option you recommend, carry on, and add a row to
   "Try it and decide" in `docs/bug-bash.md`.
 - A new `DECISIONS.md` entry, or a change to one. Draft it and wait for approval.
-- A change to what an existing test asserts, or to a lint, test, type-check or package config. One exception,
-  for tests only: the ticket, as it reads on `main`, names the test and says how it changes. Then make that
-  change and no other, and list each changed or removed test in the pull request body with what replaces it.
+- A change to what an existing test asserts, or to a lint, test, type-check or package config. One exception:
+  the ticket, as it reads on `main`, names the test and says how it changes, or names the config file and the
+  change and says the human approved it. Then make that change and no other, and list each one in the pull
+  request body, with what replaces any removed test.
 - The ticket says to stop, or a check it puts first fails.
 - A test this change didn't touch fails. Save the output, name the test and run the suite once more. If it
   fails again, stop and report. Don't run comparisons or repeated suites to explain it.
