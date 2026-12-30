@@ -53,8 +53,8 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | Term | Meaning | Don't say |
 |---|---|---|
 | **Pad** | The working screen: editor, Run, console, test output, preview. v0 is the pad alone. | IDE, playground |
-| **Narrow layout** | The pad's layout when the pad is under 1,200 px wide: two columns, with the problem panel beside a stack of the editor, the console and the test output. The only layout with collapse buttons. | two-column layout |
-| **Wide layout** | The pad's layout when the pad is 1,200 px wide or more: three columns, with the problem panel, then the editor, then the console above the test output. | three-column layout |
+| **Side panel** | The panel at the left of the pad, beside the editor. Its tab, Problem, shows the problem. It can be collapsed to a thin strip. | left column, sidebar |
+| **Bottom panel** | The panel under the side panel and the editor, as wide as the pad. Its tabs are Console and Test output, one open at a time, and each tab's label sums up what it holds. It can be collapsed to its tabs. | output panel, drawer |
 | **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
 | **Draft** | The user's current code for one file of a problem, kept in the browser so a reload doesn't lose it. Each file has its own. Not an attempt: nothing about it is logged. | autosave, saved code |
 | **Submit** * | Ending a rep and handing it in for the verdict and review. | finish, run |
@@ -67,7 +67,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Console cap** | The most console calls a Run may make before its output is cut: 1,000. It counts calls to the eight console methods the pad's console shows, and at the cap they stop reaching both that console and DevTools. Each shows one notice. | log limit, output limit, truncation (an entry cut at 10,000 characters is a different thing) |
 | **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
 | **Hidden test** | A test the user can't read. The test output shows its name, its result and the failing assertion, never its source. | secret test |
-| **Test output** | The panel that shows each hidden test's name, its result and the failing assertion. It shows what the tests reported, not the tests. | tests panel, Tests |
+| **Test output** | The bottom panel's tab that shows each hidden test's name, its result and the failing assertion. It shows what the tests reported, not the tests. | tests panel, Tests |
 | **Preview** | The pane that renders a React problem live. | output |
 | **Mock API** | The built-in fake API problems call: seeded by default, scriptable by tests. | fake server, stub |
 | **Request log** | The record of every mock API call that tests assert against. | network log |

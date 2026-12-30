@@ -1,5 +1,4 @@
 import { InlineText } from './InlineText'
-import { Panel } from './Panel'
 import { hasNotedMessage, type TestLabel, type TestRow, type TestOutputView } from './runView'
 
 const LABEL_COLOUR: Record<TestLabel, string> = {
@@ -11,39 +10,19 @@ const LABEL_COLOUR: Record<TestLabel, string> = {
   'not run': 'text-muted',
 }
 
-interface TestOutputPanelProps {
-  view: TestOutputView
-  /** Where the pad's layout puts the panel, and how big. */
-  className?: string
-}
-
 /** Each hidden test's name and result, or why there are none. */
-export function TestOutputPanel({ view, className }: TestOutputPanelProps) {
+export function TestOutputPanel({ view }: { view: TestOutputView }) {
+  if (view.type === 'message') return <p className="p-3 text-sm text-muted">{view.text}</p>
   return (
-    <Panel
-      title="Test output"
-      collapses="down"
-      // Results show their summary collapsed or not. A message is its own content, so only a
-      // collapsed panel needs the short form.
-      aside={view.type === 'results' && <Summary>{view.summary}</Summary>}
-      whenCollapsed={view.type === 'message' && view.summary && <Summary>{view.summary}</Summary>}
-      className={className}
-    >
-      {view.type === 'message' ? (
-        <p className="p-3 text-sm text-muted">{view.text}</p>
-      ) : (
-        <ul className="divide-y divide-border text-sm wrap-anywhere">
-          {view.rows.map((row) => (
-            <Row key={row.name} row={row} />
-          ))}
-        </ul>
-      )}
-    </Panel>
+    <>
+      <p className="border-b border-border px-3 py-2 text-xs text-muted">{view.summary}</p>
+      <ul className="divide-y divide-border text-sm wrap-anywhere">
+        {view.rows.map((row) => (
+          <Row key={row.name} row={row} />
+        ))}
+      </ul>
+    </>
   )
-}
-
-function Summary({ children }: { children: string }) {
-  return <p className="text-xs text-muted">{children}</p>
 }
 
 function Row({ row }: { row: TestRow }) {

@@ -10,6 +10,9 @@ import {
   hasNotedMessage,
   NO_RUN,
   RUN_PRESSED,
+  tabAfterEvent,
+  testOutputLabel,
+  type BottomTab,
   type RunView,
   type TestOutputView,
 } from './runView'
@@ -543,5 +546,68 @@ describe("the summary of the console's errors", () => {
     ],
   ])('is "%s" when %s', (summary, _, events) => {
     expect(summaryAfter(...events)).toBe(summary)
+  })
+})
+
+// The rule is the spec's ("What the panels show", "Tab switching").
+describe("the bottom panel's open tab", () => {
+  const COMPILE_ERROR: RunEvent = { type: 'compile error', errors: [] }
+  const TABS: BottomTab[] = ['Console', 'Test output']
+
+  it.each(TABS)('is Test output once the plan arrives, when it was %s', (open) => {
+    expect(tabAfterEvent(open, PLAN)).toBe('Test output')
+  })
+
+  it.each(TABS)('is Console once the code did not compile, when it was %s', (open) => {
+    expect(tabAfterEvent(open, COMPILE_ERROR)).toBe('Console')
+  })
+
+  it.each(TABS)('is Console once the file threw while loading, when it was %s', (open) => {
+    expect(tabAfterEvent(open, LOAD_ERROR)).toBe('Console')
+  })
+
+  // Every other event, by its type, so that a new one can't be left out of this list.
+  const OTHERS: {
+    [Type in Exclude<RunEvent['type'], 'plan' | 'compile error' | 'load error'>]: RunEvent
+  } = {
+    started: STARTED,
+    loaded: LOADED,
+    test: { type: 'test', name: 'adds', result: 'passed' },
+    'tests done': TESTS_DONE,
+    console: logged('error', 'logged as an error'),
+    uncaught: UNCAUGHT,
+    'output capped': { type: 'output capped' },
+    stopped: STOPPED,
+    'did not start': DID_NOT_START,
+  }
+
+  it.each(Object.entries(OTHERS))('stays as it was at "%s"', (_, event) => {
+    expect(TABS.map((open) => tabAfterEvent(open, event))).toEqual(TABS)
+  })
+})
+
+describe("Test output's label", () => {
+  const labelAfter = (...events: RunEvent[]) => testOutputLabel(viewAfter(...events).testOutput)
+  const EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+  const passed = (name: string): RunEvent => ({ type: 'test', name, result: 'passed' })
+
+  it('is empty before the first Run', () => {
+    expect(testOutputLabel(NO_RUN.testOutput)).toBe('')
+  })
+
+  it.each<[string, string, RunEvent[]]>([
+    ['', 'Run is pressed', []],
+    ['0/8', 'the plan arrives', [{ type: 'plan', tests: EIGHT }]],
+    ['5/8', 'five of eight have passed', [{ type: 'plan', tests: EIGHT }, ...EIGHT.slice(0, 5).map(passed)]],
+    [
+      '1/8',
+      'the cutoff comes after one has',
+      [STARTED, LOADED, { type: 'plan', tests: EIGHT }, passed('a'), STOPPED],
+    ],
+    ['Did not run', 'the code did not compile', [{ type: 'compile error', errors: [] }]],
+    ['Did not run', 'the file threw while loading', [STARTED, LOAD_ERROR]],
+    ['Did not run', 'the sandbox did not start', [DID_NOT_START]],
+  ])('is "%s" once %s', (label, _, events) => {
+    expect(labelAfter(...events)).toBe(label)
   })
 })

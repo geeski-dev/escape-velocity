@@ -60,6 +60,9 @@ export type TestOutputView =
   /** The rows are in the plan's order. The summary reads "5 of 8 passed". */
   | { type: 'results'; summary: string; rows: TestRow[] }
 
+/** The bottom panel's tabs, by the title each one shows. */
+export type BottomTab = 'Console' | 'Test output'
+
 export interface RunView {
   /** Whether this is a Debug Run: one with no cutoff, which lasts until the user stops it. */
   debug: boolean
@@ -176,14 +179,31 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
   }
 }
 
+/**
+ * The bottom panel's open tab once a Run's event has arrived: Test output when there are results
+ * to see, and Console when an error means there will be none. Nothing else switches it.
+ */
+export function tabAfterEvent(open: BottomTab, event: RunEvent): BottomTab {
+  switch (event.type) {
+    case 'plan':
+      return 'Test output'
+    case 'compile error':
+    case 'load error':
+      return 'Console'
+    default:
+      return open
+  }
+}
+
 function didNotRun(reason: string): TestOutputView {
   return { type: 'message', text: `Tests did not run: ${reason}`, summary: 'Did not run' }
 }
 
 function results(rows: TestRow[]): TestOutputView {
-  const passed = rows.filter((row) => row.label === 'passed').length
-  return { type: 'results', summary: `${passed} of ${rows.length} passed`, rows }
+  return { type: 'results', summary: `${passedCount(rows)} of ${rows.length} passed`, rows }
 }
+
+const passedCount = (rows: TestRow[]) => rows.filter((row) => row.label === 'passed').length
 
 /** The panel with its rows changed. A panel that shows a message has none to change. */
 function withRows(panel: TestOutputView, change: (rows: TestRow[]) => TestRow[]): TestOutputView {
@@ -215,8 +235,19 @@ export function hasNotedMessage({ message, detail }: TestRow): boolean {
 }
 
 /**
+ * What Test output's tab says beside its title: the passed count, as "5/8", or "Did not run".
+ * Empty while there is neither.
+ */
+export function testOutputLabel(panel: TestOutputView): string {
+  return panel.type === 'results'
+    ? `${passedCount(panel.rows)}/${panel.rows.length}`
+    : panel.summary
+}
+
+/**
  * How many error entries the console holds, as "1 error" or "3 errors". Empty when it holds
- * none. A collapsed console shows it, so that it can't hide a compile or load error.
+ * none. Console's tab shows it, so that a compile or load error is never hidden: not by the
+ * other tab, and not by a collapsed panel.
  */
 export function consoleErrorSummary(groups: ConsoleGroup[]): string {
   const errors = groups

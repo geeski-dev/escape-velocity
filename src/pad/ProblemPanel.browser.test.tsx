@@ -8,13 +8,13 @@ import { madeUpAscension } from '../problems/madeUpManifests'
 import type { Manifest } from '../problems/problem'
 import { ProblemPanel } from './ProblemPanel'
 
-/** The problem panel's minimum width, which it has in the pad's narrow layout. */
+/** Narrower than the side panel ever is. */
 const NARROWEST = 220
 
 let root: Root | undefined
 let box: HTMLElement | undefined
 
-/** Mounts the problem panel on its own, in a box as wide as its column ever gets narrow. */
+/** Mounts what the Problem tab shows on its own, in a narrow box. */
 function mountPanel(manifest: Manifest) {
   box = document.createElement('div')
   box.style.width = `${NARROWEST}px`
@@ -52,7 +52,7 @@ describe('the problem panel at its narrowest', () => {
 
   it('wraps a long unbroken string in the prompt, the contract, a contract note and a Core line', () => {
     const mounted = mountPanel(LONG_WORDED)
-    const panel = page.getByRole('region', { name: 'Problem' }).element()
+    const panel = mounted.firstElementChild!
 
     expect(panel.getBoundingClientRect().width).toBe(NARROWEST)
     // The string is shown in all four places.
@@ -62,7 +62,7 @@ describe('the problem panel at its narrowest', () => {
 })
 
 describe('what the problem panel calls the problem', () => {
-  const panelText = () => page.getByRole('region', { name: 'Problem' }).element().textContent
+  const panelText = () => box?.textContent
 
   it('is its ID and title in Orbit', () => {
     mountPanel(jsu1)

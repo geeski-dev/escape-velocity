@@ -22,10 +22,10 @@
   --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /*
-   * Not a token, and not in docs/design-tokens.md: the width of the pad from
-   * which it has its wide layout. This is the only place the number is written.
+   * Not a token, and not in docs/design-tokens.md: the pad's width under which
+   * its side panel is narrower. This is the only place the number is written.
    * It makes two variants that measure the pad's root, the `@container`:
-   * `@wide:` applies in the wide layout and `@max-wide:` in the narrow one.
+   * `@wide:` applies from this width up and `@max-wide:` under it.
    */
   --container-wide: 1200px;
 }
