@@ -9,9 +9,9 @@ After everything slated for the first build phase is merged: feature 1's tickets
 ## How to run it (proposed)
 
 1. Start from a fresh `main`. Use everyday Chrome with your usual tabs open, since one issue below depends on how many processes Chrome has.
-2. Work down "Issue 1", then "Other things to check".
+2. Work down "Issue 1", then "Other things to check", then "Hand checks by feature". Finish with "Try it and decide".
 3. Log each finding in the table at the bottom: what you did, what you saw, what you expected.
-4. Each finding ends as a ticket, a line in the spec's "Known gaps", or "fine as is".
+4. Each finding ends as a ticket, a line in the spec's "Known gaps", or "fine as is". So does each row of "Try it and decide".
 5. An agent can run the scripted measurements. The by-eye checks are Grant's.
 6. If `pnpm test` fails during the bash, save the whole output before re-running. One failure was lost on Dec 23 because it wasn't saved.
 
@@ -248,6 +248,14 @@ Its checks are the table under "Other things to check" above.
 | Draft | Copy your JSU-1 code somewhere first. Run `pnpm dev` and open JSU-1 in the browser that holds your real draft: your code is there, not the starter. Reload: it is still there. Opening it moves the draft to a new storage key, so an older build would show the starter afterwards. | Ticket 29 |
 | Made-up route | **Production build:** run `pnpm build`, then `pnpm preview`, and open the address it prints with `/made-up` at the end: the not-found screen. The same for `/made-up/MADE-UP-TYPES-1`. The main menu offers Orbit and Ascension only. **Dev:** under `pnpm dev`, `/made-up` lists one made-up problem. Enter opens it in the pad, and Run reports three hidden tests, all failing on the starter. | Ticket 28 |
 | Layout | Run `pnpm dev`, open JSU-1 and make the window 1,182 px wide. The problem is at the left, the editor beside it, and Console and Test output are tabs in one panel along the bottom. Press Run: Test output opens and its tab counts what passed. Break the code and press Run: Console opens and its tab says "1 error". Collapse the side panel, then the bottom panel, and do both Runs again: neither panel opens, and both tabs' labels still change. Nothing scrolls sideways, and your code is still there. Is the bottom panel's height (30%) right? | Ticket 25 |
+
+## Try it and decide
+
+How the app feels to use, and choices better made by trying the app than by reading about it. Nothing here is broken. An agent that makes a small choice about what the user sees builds the option it recommends and adds a row. Grant tries it and decides; a change becomes a ticket, and the row goes once it is settled. Rows with no ticket are welcome: anything that felt slow, odd or in the way.
+
+| Area | Try | Decide | From |
+|---|---|---|---|
+| Collapsed bottom panel | Run `pnpm dev` and open JSU-1. Collapse the bottom panel, then press Console and Test output. | Should pressing a tab open the panel? Built: it picks the tab, and only the arrow opens the panel. The other way: pressing a tab opens it too. | Ticket 25 |
 
 ---
 
