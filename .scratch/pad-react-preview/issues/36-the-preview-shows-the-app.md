@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** human (the first time the Preview shows the app)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface; Compiler (The preview bundle's entry); Sandboxes; Runtimes; Preview pane states; D15. User stories: 8, 34 to 39, 49, 50, 85, 86, 92. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

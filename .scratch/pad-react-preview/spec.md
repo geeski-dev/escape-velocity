@@ -199,7 +199,7 @@ A problem stays a folder of real files with a typed manifest (D2). Inside the fo
 - **The hidden test**, `.ts` for a `ts` problem and `.tsx` for a `react-ts` problem.
 - **The hidden tests' names**, `testNames.ts`, in order.
 - **The hidden type test**, when the problem has one.
-- **Temporary: a one-line re-export** beside the hidden test for each user file it imports (`solution.ts` for JSU-1). The hidden test imports `./solution`, which `tsc` looks for beside it, and the reference solution is a folder down. It is not a user file and not on the files list. Ticket 30 decides whether the type checker's core replaces it; until then a problem needs one.
+- **Temporary: a one-line re-export** beside the hidden test for each user file it imports (`solution.ts` for JSU-1). The hidden test imports `./solution`, which `tsc` looks for beside it, and the reference solution is a folder down. It is not a user file and not on the files list. Ticket 52 replaces it with the type checker's core (D18); until then a problem needs one.
 
 The manifest gains:
 
@@ -449,6 +449,7 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   through a small hand-written host. No new package. It runs no user code, so it stays warm across Runs.
 - **Limit:** if the check takes longer than the type check limit, the page ends the Worker, starts a new
   one and emits "types not checked". The Test output row reads "Types not checked: took longer than 10 s".
+  If the checker itself fails, it reads "Types not checked: the type checker crashed".
   The next Run checks again. A Debug Run keeps the limit.
 - **What it checks:** every user file, entry file included, and the hidden type test. Not the hidden
   runtime test, so its types can neither add noise nor leak. Type libraries: the standard ES and DOM
@@ -749,7 +750,8 @@ four once, before the first ticket of this feature, so no ticket stops for an in
 
 ### Config changes that need the human's approval
 
-Each is made in the ticket that needs it, and asks first.
+Each is made in the ticket that needs it. The Vite changes were approved by the human on 2026-12-30, so those tickets
+don't ask again. Anything else in a config file still asks first.
 
 - **Vite:** a second sandbox runtime build (the React runtime) beside the plain one; the type checker's
   Worker; importing type libraries (`csstype` included) and Tailwind's stylesheets as text.
@@ -760,8 +762,9 @@ Each is made in the ticket that needs it, and asks first.
 
 ### Proposed `DECISIONS.md` entries
 
-Drafts for the human to approve before they are committed, each in the first ticket that makes any of it true. D13 is
-ticket 23's. D15 is ticket 43's: it removes the test sandbox at "tests done", which is D15's narrowing of D11, before
+Drafts for the human to approve before they are committed. **D17 to D21** were approved together on 2026-12-30 and are in
+`DECISIONS.md`; their drafts are gone from here so there is one copy. D13 is ticket 23's. D15 waits for the second
+red-team pass (ticket 34's Notes) and is ticket 43's: it removes the test sandbox at "tests done", which is D15's narrowing of D11, before
 ticket 36 builds the Preview. Tickets 36, 37, 39 and 40 finish what D15 describes. Status proposed; dates are the day
 each is committed.
 
@@ -784,41 +787,6 @@ each is committed.
 - **Cost:** a draft-key migration now and probably another in feature 5; every problem's files list must match its folders, checked by a test.
 - **Rejected alternative:** one file per problem until feature 3 (React problems would be written twice); one draft key per problem holding every file.
 - **Revisit when:** feature 3 adds read-only files, feature 5 needs a fresh draft per re-solve, or ticket 30 decides how hidden tests and wrong solutions are type-checked.
-
-**D17 — The sandbox policy allows inline styles**
-- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays, and so does D23's `form-action 'none'`: no network, and `url()` loads in CSS stay blocked. Narrows D9.
-- **Why:** CSS files and Tailwind's CSS reach the sandboxes as an inline stylesheet, which `default-src 'none'` blocks.
-- **Cost:** user code can add inline styles freely, which is harmless in a sandbox with no network. Problems that need fonts or images can't have them.
-- **Rejected alternative:** a stylesheet by URL (needs network); styles applied by script from a constructed stylesheet (more code, the same effect).
-- **Revisit when:** a problem needs images, fonts or another loaded resource, or feature 3 changes the policy for the mock API (O2).
-
-**D18 — Types are checked by the repo's TypeScript in a Worker**
-- **Decision:** `typecheck` runs TypeScript 6.0.3 from the repo's own install in a Worker, through a small hand-written host. It checks the user's files and the hidden type test, never the hidden runtime test, under a 10 s limit. The compiler options are one list, shared by the Worker, Monaco and the content skill's machine check: strict, with unused locals and parameters allowed. Hidden files never reach Monaco.
-- **Why:** it is the same compiler, with the same options, that the content skill's machine check uses, so the pad and the gate can't disagree, and the hidden type tests can't leak through the editor's autocomplete.
-- **Cost:** about 9 MB of compiler script, loaded only for problems that check types; Monaco's TypeScript (5.9.3) may disagree with the rows on edge cases; type libraries, `csstype` included, are bundled as text and must follow the installed versions. `pnpm typecheck` is stricter than the pad about unused code, so a reference solution must pass both.
-- **Rejected alternative:** Monaco's built-in TypeScript worker (a different version, and the hidden type test would sit in the editor's language service); `@typescript/vfs` (a new package for what a short host does).
-- **Revisit when:** TypeScript or Monaco upgrades leave the two far apart, or the check's load time is felt.
-
-**D19 — Tailwind's CSS is built in the page by the installed `tailwindcss`**
-- **Decision:** for a problem that switches Tailwind on, the page pulls class names from the user's files and builds the CSS with `tailwindcss`'s `compile()` before either sandbox starts. The same CSS goes to both sandboxes.
-- **Why:** styles exist before render, so they can't race the tests; nothing runs on `requestAnimationFrame`, which the fake clock fakes; no new package.
-- **Cost:** the preview's Tailwind moves with the app's own, so upgrading one upgrades both; class names built at run time from pieces of strings aren't found (Tailwind's own rule).
-- **Rejected alternative:** `@tailwindcss/browser` inside the sandbox: a new package, styles after render, and scheduling the clock can stall.
-- **Revisit when:** `compile()` stops working in the page, or the app and the preview need different Tailwind versions.
-
-**D20 — React problems use React Testing Library and user-event, in a second runtime**
-- **Decision:** a React runtime with React's development build, RTL and user-event sits beside today's plain runtime, chosen by the problem's stack. Hidden tests reach them only through `pad:test`, with `render` in StrictMode and `user` wired to the clock when the problem requires it. The entry file mounts itself: in the preview, the runtime's `react-dom/client` wraps `createRoot` to report render errors.
-- **Why:** hidden tests query by role and label and drive the real keyboard (bank §0.2); a `ts` problem shouldn't pay React's parse cost every Run.
-- **Cost:** two runtime builds to keep; the development build of React ships inside a production build of the pad (as the spike found).
-- **Rejected alternative:** one runtime for every problem; hidden tests importing the libraries directly.
-- **Revisit when:** a problem needs a library the React runtime doesn't hold.
-
-**D21 — The pad's panels resize with `react-resizable-panels`**
-- **Decision:** the side panel, editor, Preview and bottom panel are resizable panels with minimum sizes, remembered sizes and collapse, from `react-resizable-panels`.
-- **Why:** the user's call, for the CoderPad-like layout; dividers, keyboard resizing and remembered layouts are its whole job.
-- **Cost:** a dependency and its upgrades.
-- **Rejected alternative:** hand-built dividers.
-- **Revisit when:** the layout needs something the library can't do.
 
 ## Testing Decisions
 
@@ -1087,7 +1055,7 @@ point.
   - the old key is removed only after the copy is saved.
 - **Run view:**
   - type rows after runtime rows, and "checking…" until they arrive;
-  - "Types not checked: took longer than 10 s";
+  - "Types not checked: took longer than 10 s", and "Types not checked: the type checker crashed";
   - the Preview group and its cap notice;
   - both focus-left wordings and both tab-hidden wordings, with a test name and with "during this Run", and
     the order when both show;

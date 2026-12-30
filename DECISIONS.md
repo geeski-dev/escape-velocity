@@ -187,3 +187,43 @@ repo's `DECISIONS.md`.
 - **Cost:** for the length of the trial this repo's rules differ from the template's. An agent that reads "Ship mode" as permission before a rule's text changes would skip a stop that still applies; the Mode section in `CLAUDE.md` says so.
 - **Rejected alternative:** recording the harness decisions here (they belong to the template); building the faster process in the template first (it would be designed from guesses, before any run).
 - **Revisit when:** the trial ends: one unattended cloud run finishes cleanly, or one of the template entry's stop conditions is met.
+
+## D17 — The sandbox policy allows inline styles
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** the Content Security Policy gains `style-src 'unsafe-inline'`. Everything else in D9 stays, and so does D23's `form-action 'none'`: no network, and `url()` loads in CSS stay blocked. Narrows D9.
+- **Why:** CSS files and Tailwind's CSS reach the sandboxes as an inline stylesheet, which `default-src 'none'` blocks.
+- **Cost:** user code can add inline styles freely, which is harmless in a sandbox with no network. Problems that need fonts or images can't have them.
+- **Rejected alternative:** a stylesheet by URL (needs network); styles applied by script from a constructed stylesheet (more code, the same effect).
+- **Revisit when:** a problem needs images, fonts or another loaded resource, or feature 3 changes the policy for the mock API (O2).
+
+## D18 — Types are checked by the repo's TypeScript in a Worker
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** `typecheck` runs TypeScript 6.0.3 from the repo's own install in a Worker, through a small hand-written host. In a Run it checks the user's files and the hidden type test, never the hidden runtime test, under a 10 s limit. The compiler options are one list, shared by the Worker, Monaco and the content skill's machine check: strict, with unused locals and parameters allowed. Hidden files never reach Monaco. This also settles what D16 left to ticket 30: the repo's own tests will check each problem's hidden test and wrong solutions through the same core, and the one-line re-exports go. Ticket 52 does that.
+- **Why:** it is the same compiler, with the same options, that the content skill's machine check uses, so the pad and the gate can't disagree, and the hidden type tests can't leak through the editor's autocomplete.
+- **Cost:** about 9 MB of compiler script, loaded only for problems that check types; Monaco's TypeScript (5.9.3) may disagree with the rows on edge cases; type libraries, `csstype` included, are bundled as text and must follow the installed versions. `pnpm typecheck` is stricter than the pad about unused code, so a reference solution must pass both.
+- **Rejected alternative:** Monaco's built-in TypeScript worker (a different version, and the hidden type test would sit in the editor's language service); `@typescript/vfs` (a new package for what a short host does).
+- **Revisit when:** TypeScript or Monaco upgrades leave the two far apart, or the check's load time is felt.
+
+## D19 — Tailwind's CSS is built in the page by the installed `tailwindcss`
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** for a problem that switches Tailwind on, the page pulls class names from the user's files and builds the CSS with `tailwindcss`'s `compile()` before either sandbox starts. The same CSS goes to both sandboxes.
+- **Why:** styles exist before render, so they can't race the tests; nothing runs on `requestAnimationFrame`, which the fake clock fakes; no new package.
+- **Cost:** the preview's Tailwind moves with the app's own, so upgrading one upgrades both; class names built at run time from pieces of strings aren't found (Tailwind's own rule).
+- **Rejected alternative:** `@tailwindcss/browser` inside the sandbox: a new package, styles after render, and scheduling the clock can stall.
+- **Revisit when:** `compile()` stops working in the page, or the app and the preview need different Tailwind versions.
+
+## D20 — React problems use React Testing Library and user-event, in a second runtime
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** a React runtime with React's development build, RTL and user-event sits beside today's plain runtime, chosen by the problem's stack. Hidden tests reach them only through `pad:test`, with `render` in StrictMode and `user` wired to the clock when the problem requires it. The entry file mounts itself: in the preview, the runtime's `react-dom/client` wraps `createRoot` to report render errors.
+- **Why:** hidden tests query by role and label and drive the real keyboard (bank §0.2); a `ts` problem shouldn't pay React's parse cost every Run.
+- **Cost:** two runtime builds to keep; the development build of React ships inside a production build of the pad (as the spike found).
+- **Rejected alternative:** one runtime for every problem; hidden tests importing the libraries directly.
+- **Revisit when:** a problem needs a library the React runtime doesn't hold.
+
+## D21 — The pad's panels resize with `react-resizable-panels`
+- **Date / status:** 2026-12-30 / accepted
+- **Decision:** the side panel, editor, Preview and bottom panel are resizable panels with minimum sizes, remembered sizes and collapse, from `react-resizable-panels`.
+- **Why:** the user's call, for the CoderPad-like layout; dividers, keyboard resizing and remembered layouts are its whole job.
+- **Cost:** a dependency and its upgrades.
+- **Rejected alternative:** hand-built dividers.
+- **Revisit when:** the layout needs something the library can't do.

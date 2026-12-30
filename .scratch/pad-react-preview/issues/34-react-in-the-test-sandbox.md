@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** human (first parallel wave; changes `vite.config.ts`, a protected file)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The test API; Config changes; D20. User stories: 52 to 54, 78, 85. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**
@@ -16,7 +18,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
 
 - [ ] A second sandbox runtime, the **React runtime**, holds React's development build, react-dom, React Testing Library and user-event. The problem's stack picks it. `ts` problems keep the plain runtime.
 - [ ] The React runtime hides every scrollbar in the test sandbox, as the plain one does (D25), and a test says so.
-- [ ] **Ask first (config):** Vite builds the second runtime beside the plain one.
+- [ ] **Config (`vite.config.ts`), approved by the human on 2026-12-30, so don't ask:** Vite builds the second runtime beside the plain one.
 - [ ] `.tsx` files compile with React's automatic JSX runtime. `react` and `react-dom` resolve when the problem allows them.
 - [ ] The missing-export rule marks packages as external in its exports-only build: a missing export in a file that imports `react` is still reported as that. It also reads a hidden test that holds JSX.
 
@@ -31,7 +33,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
 - [ ] Its reference solution passes, and each wrong solution fails exactly the tests listed for it.
 - [ ] **The React form test for the test sandbox is kept here:** `onSubmit` fires by click and by Enter through user-event. Ticket 24 already settled the sandbox attribute and the policy, so neither changes here.
 - [ ] JSU-1 and MADE-UP-TYPES-1 give the same results as before.
-- [ ] D20 is committed once the human approves it.
+- [x] D20 is committed (approved by the human, 2026-12-30).
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**

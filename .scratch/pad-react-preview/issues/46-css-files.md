@@ -8,12 +8,14 @@
 
 **Runs:** cloud
 
+**Merge:** human (loosens the sandbox's policy)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler (CSS); Sandboxes (The policy); Type checker (CSS imports); D17. User stories: 22, 71. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**
 
 - [ ] CSS files imported by the user's code are bundled into one stylesheet, in import order, and applied in both sandboxes. It is plain global CSS, with no CSS modules.
-- [ ] The policy gains `style-src 'unsafe-inline'` and nothing else. `url()` loads stay blocked. D17 is committed once the human approves it.
+- [ ] The policy gains `style-src 'unsafe-inline'` and nothing else. `url()` loads stay blocked. D17 is already committed (approved by the human, 2026-12-30).
 - [ ] MADE-UP-REACT-1 gains `App.css`. A hidden test reads a width and a `display: none` that come only from that file, and the entry file logs the same values from the Preview.
 - [ ] A `background-image: url(…)` and an `@font-face` source each give a policy violation and no request, in both sandboxes. Feature 1's `fetch` and image tests still pass.
 - [ ] `import './App.css'` gives no error in the type rows. The checker's type libraries get one declaration for `*.css`.

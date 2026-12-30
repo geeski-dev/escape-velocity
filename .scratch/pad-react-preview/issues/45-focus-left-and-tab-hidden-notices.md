@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run (Focus left, Tab hidden). User stories: 62, 63, 90. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

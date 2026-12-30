@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** human (first parallel wave)
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files, Drafts, Reset); Type checker (The editor). User stories: 16 to 19, 25, 27, 29, 30. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

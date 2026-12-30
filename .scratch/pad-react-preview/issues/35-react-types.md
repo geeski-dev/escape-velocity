@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker (What it checks, The editor). User stories: 70. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**

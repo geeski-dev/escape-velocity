@@ -8,6 +8,8 @@
 
 **Runs:** cloud
 
+**Merge:** auto
+
 Spec: `.scratch/pad-react-preview/spec.md`. Sections: Watchdog. User stories: 39, 41 to 43. Terms follow `GLOSSARY.md`.
 
 **Acceptance criteria:**
