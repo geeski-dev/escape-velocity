@@ -95,6 +95,8 @@ export interface Problem {
   starter: FileTexts
   /** Never shown in the pad. */
   hiddenTestSource: string
+  /** Its hidden type test, if it has one. Never shown in the pad. */
+  hiddenTypeTestSource?: string
 }
 
 /** Files read from one folder, keyed by name in place of path. */
@@ -105,7 +107,11 @@ export function filesByName(filesByPath: FileTexts): FileTexts {
 }
 
 /** The part of a problem that a Run needs. */
-export function toRunProblem({ manifest, hiddenTestSource }: Problem): RunProblem {
+export function toRunProblem({
+  manifest,
+  hiddenTestSource,
+  hiddenTypeTestSource,
+}: Problem): RunProblem {
   const { requires, allowedImports, stack } = manifest
-  return { hiddenTestSource, requires, allowedImports, stack }
+  return { hiddenTestSource, hiddenTypeTestSource, requires, allowedImports, stack }
 }

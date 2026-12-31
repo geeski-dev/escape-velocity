@@ -256,7 +256,7 @@ describe('a Run', () => {
 
     press('Run')
 
-    await pollRun(() => testRows().map(([, result]) => result)).toEqual(Array(3).fill('passed'))
+    await pollRun(() => testRows().map(([, result]) => result)).toEqual(Array(6).fill('passed'))
     expect(consoleLines().sort()).toEqual(['from solution.ts', 'from words.ts'])
   })
 })

@@ -37,7 +37,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **File rules** | Which names a user's file may have: flat, ending in `.ts`, `.tsx` or `.css`, not a declaration file, not reserved, and never a name that one import could take for another file's. Also what a relative import may name: one of the problem's files, as `./Name` or `./Name.ext`. | naming rules, import rule (that's the rule about packages) |
 | **Starter** | The code a problem opens with: its starter files, one for each name on the files list. It pins the contract and nothing more. | template, boilerplate |
 | **Reference solution** | A correct solution kept in the repo to prove the hidden tests pass. Never shown in the pad. | answer, model answer (the "optimal solution" is the v3 review feature) |
-| **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test can fail. | mutant (that's the `mutants` capability) |
+| **Wrong solution** | A deliberately broken solution kept in the repo to prove a hidden test or a type row can fail. | mutant (that's the `mutants` capability) |
 | **Made-up problem** | A whole problem, with its starter, hidden tests, reference solution and wrong solutions, made to try the pad with and never for practice. It neither solves nor resembles a real one. Its ID starts with `MADE-UP-` and its title with "Made-up". Only a dev build shows it, at `/made-up`. | fake, sample, dummy or example problem |
 | **Core** | The requirements that each have a hidden test. Core decides pass. | requirements, acceptance criteria |
 | **Design bar** | Qualities judged by model review from final code and snapshots. Never gates pass before model review exists. | code quality score |
@@ -67,9 +67,13 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 | **Debug Run** | A Run with no cutoff, started by the Debug button, so the user can hold a breakpoint as long as they like. Its sandbox lives until the user presses Stop, starts another Run, or the pad goes away. It keeps the start limit. | debug mode, debug session |
 | **Start limit** | How long the runner waits for a Run's sandbox to say it is alive: 10 seconds. If it is reached, the Run ends as "did not start". | startup timeout |
 | **Console cap** | The most console calls a Run may make before its output is cut: 1,000. It counts calls to the eight console methods the pad's console shows, and at the cap they stop reaching both that console and DevTools. Each shows one notice. | log limit, output limit, truncation (an entry cut at 10,000 characters is a different thing) |
-| **Capability** | A helper the runner supplies to tests, named by a code such as `clock` or `mock` (question bank §0.2). | plugin, feature |
+| **Capability** | Something the runner does for a problem that requires it, named by a code (question bank §0.2): a helper it supplies to tests, such as `clock` or `mock`, or a check, such as `typecheck`. | plugin, feature |
 | **Hidden test** | A test the user can't read. The test output shows its name, its result and the failing assertion, never its source. | secret test |
-| **Test output** | The bottom panel's tab that shows each hidden test's name, its result and the failing assertion. It shows what the tests reported, not the tests. | tests panel, Tests |
+| **Type check** | Checking the types of the user's files, beside a Run, on a problem that requires `typecheck`. It never holds up the hidden tests, and it ends with its Run. | compile (that only strips the types) |
+| **Type check options** | The one list of TypeScript options that the user's code is held to. The type check and the editor both use it. | tsconfig (that's the repo's own code) |
+| **Hidden type test** | A problem's file of named `typeTest` blocks, each saying what the user's types must allow or refuse. The user can't read it, and it never runs. | type spec, type assertions |
+| **Type row** | A result of the type check, shown after the hidden tests' rows. The first is "Types check", which lists the type errors in the user's own files. Then there is one for each block of the hidden type test, with its name and at most a hint. | type test result |
+| **Test output** | The bottom panel's tab that shows each hidden test's name, its result and the failing assertion, then the type rows. It shows what the tests reported, not the tests. | tests panel, Tests |
 | **Preview** | The pane that renders a React problem live. | output |
 | **Mock API** | The built-in fake API problems call: seeded by default, scriptable by tests. | fake server, stub |
 | **Request log** | The record of every mock API call that tests assert against. | network log |

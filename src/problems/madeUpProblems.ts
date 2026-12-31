@@ -4,6 +4,7 @@
  */
 import { madeUpReact1 } from './MADE-UP-REACT-1/problem'
 import { madeUpTypes1 } from './MADE-UP-TYPES-1/problem'
+import { madeUpTypes2 } from './MADE-UP-TYPES-2/problem'
 import type { Problem } from './problem'
 
-export const MADE_UP_PROBLEMS: readonly Problem[] = [madeUpTypes1, madeUpReact1]
+export const MADE_UP_PROBLEMS: readonly Problem[] = [madeUpTypes1, madeUpReact1, madeUpTypes2]

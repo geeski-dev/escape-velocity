@@ -42,12 +42,16 @@ describe('a file name on its own', () => {
 })
 
 describe('a name the build uses itself', () => {
-  it.each(['hidden-test.ts', 'hidden-test.tsx', 'Hidden-Test.ts', 'pad:test'])(
-    'is refused: %s',
-    (name) => {
-      expect(fileNameError(name)).toBe(`"${name}" is a reserved name.`)
-    },
-  )
+  it.each([
+    'hidden-test.ts',
+    'hidden-test.tsx',
+    'Hidden-Test.ts',
+    'hidden-type-test.ts',
+    'hidden-type-test.tsx',
+    'pad:test',
+  ])('is refused: %s', (name) => {
+    expect(fileNameError(name)).toBe(`"${name}" is a reserved name.`)
+  })
 })
 
 describe('a name beside the other files', () => {

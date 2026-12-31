@@ -8,7 +8,7 @@ export interface RunRequest {
   runId: string
   /** The compiled script, ready to evaluate. */
   script: string
-  /** The capabilities the problem's hidden test needs. */
+  /** The capabilities the problem needs. The sandbox supplies those that its hidden test uses. */
   requires: Capability[]
 }
 

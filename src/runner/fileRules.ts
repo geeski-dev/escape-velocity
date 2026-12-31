@@ -8,11 +8,26 @@ import type { Stack } from './runner'
 export const hiddenTestFile = (stack: Stack) =>
   stack === 'react-ts' ? 'hidden-test.tsx' : 'hidden-test.ts'
 
+/** The hidden type test's name among the files the type checker reads. */
+export const HIDDEN_TYPE_TEST_FILE = 'hidden-type-test.ts'
+
 /** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
 export const TEST_API_MODULE = 'pad:test'
 
-/** The names kept for the build, in lower case, whichever stack the problem is written in. */
-const RESERVED_NAMES = [hiddenTestFile('ts'), hiddenTestFile('react-ts'), TEST_API_MODULE]
+/**
+ * The names kept for the build and the type checker, in lower case, whichever stack the problem is
+ * written in. Nothing uses the `.tsx` type test yet: it is for a `react-ts` problem.
+ */
+const RESERVED_NAMES = [
+  hiddenTestFile('ts'),
+  hiddenTestFile('react-ts'),
+  HIDDEN_TYPE_TEST_FILE,
+  'hidden-type-test.tsx',
+  TEST_API_MODULE,
+]
+
+/** Whether a file with this name holds code, and not styles. */
+export const isScript = (name: string) => /\.tsx?$/.test(name)
 
 /** The names an import may find a file by: its own, and a script's without its extension. */
 const foundAs = (name: string) => [name, name.replace(/\.tsx?$/, '')]

@@ -12,19 +12,15 @@ import {
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
+import { MONACO_TYPE_OPTIONS } from './monacoTypeOptions'
 
 self.MonacoEnvironment = {
   getWorker: (_, label) => (label === 'typescript' ? new TypeScriptWorker() : new EditorWorker()),
 }
 
-/** TypeScript's `ModuleDetectionKind.Force`, which Monaco has no name for. */
-const EVERY_FILE_IS_A_MODULE = 3
-
 typescriptDefaults.setCompilerOptions({
   ...typescriptDefaults.getCompilerOptions(),
-  strict: true,
-  // Without it, files with no import or export share one scope, and a name in two of them clashes.
-  moduleDetection: EVERY_FILE_IS_A_MODULE,
+  ...MONACO_TYPE_OPTIONS,
 })
 
 // A file is checked when the editor shows it, not only when it changes, because an edit to another

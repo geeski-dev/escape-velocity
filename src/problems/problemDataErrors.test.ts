@@ -186,6 +186,34 @@ describe('problemDataErrors, on made-up problems', () => {
       'More than one hidden test is named "one".',
     ])
   })
+
+  it('reports a problem with no hidden runtime test, though it has a hidden type test', () => {
+    const folder = withManifest(MADE_UP_TS, { requires: ['typecheck'] })
+    const hiddenTypeTestSource = "typeTest('one', () => {})"
+
+    expect(problemDataErrors({ ...folder, testNames: [], hiddenTypeTestSource })).toEqual([
+      'The problem has no hidden runtime test.',
+    ])
+  })
+
+  it('reports a hidden type test on a problem that does not require typecheck', () => {
+    const folder = { ...MADE_UP_TS, hiddenTypeTestSource: "typeTest('one', () => {})" }
+
+    expect(problemDataErrors(folder)).toEqual([
+      'The problem has a hidden type test, but it does not require typecheck.',
+    ])
+    expect(problemDataErrors(withManifest(folder, { requires: ['typecheck'] }))).toEqual([])
+  })
+
+  it('reports each name that two blocks of the hidden type test share, once', () => {
+    const names = ['one', 'two', 'one', 'three', 'one']
+    const folder = {
+      ...withManifest(MADE_UP_TS, { requires: ['typecheck'] }),
+      hiddenTypeTestSource: names.map((name) => `typeTest('${name}', () => {})`).join('\n'),
+    }
+
+    expect(problemDataErrors(folder)).toEqual(['More than one `typeTest` is named "one".'])
+  })
 })
 
 describe('every problem, real and made-up', () => {

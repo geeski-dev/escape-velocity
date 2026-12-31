@@ -5,11 +5,13 @@ import { log, logged } from '../runner/testHelpers'
 import {
   afterEvent,
   afterStop,
+  checkingTypes,
   consoleErrorSummary,
   DEBUG_RUN_PRESSED,
   hasNotedMessage,
   NO_RUN,
   RUN_PRESSED,
+  statusNote,
   tabAfterEvent,
   testOutputLabel,
   type BottomTab,
@@ -579,6 +581,7 @@ describe("the bottom panel's open tab", () => {
     'output capped': { type: 'output capped' },
     stopped: STOPPED,
     'did not start': DID_NOT_START,
+    types: { type: 'types', rows: [{ name: 'Types check', passed: false, messages: [] }] },
   }
 
   it.each(Object.entries(OTHERS))('stays as it was at "%s"', (_, event) => {
@@ -609,5 +612,171 @@ describe("Test output's label", () => {
     ['Did not run', 'the sandbox did not start', [DID_NOT_START]],
   ])('is "%s" once %s', (label, _, events) => {
     expect(labelAfter(...events)).toBe(label)
+  })
+})
+
+// The wording and the counts are the spec's ("Type checker", "What the panels show").
+describe('the type rows', () => {
+  const EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+  const EIGHT_PLANNED: RunEvent[] = [STARTED, LOADED, { type: 'plan', tests: EIGHT }]
+  const passed = (name: string): RunEvent => ({ type: 'test', name, result: 'passed' })
+  const failed = (name: string): RunEvent => ({
+    type: 'test',
+    name,
+    result: 'failed',
+    message: 'was wrong',
+    detail: null,
+    error: null,
+  })
+  /** Five of the eight pass. */
+  const EIGHT_DONE = [
+    ...EIGHT_PLANNED,
+    ...EIGHT.slice(0, 5).map(passed),
+    ...EIGHT.slice(5).map(failed),
+    TESTS_DONE,
+  ]
+  const TYPES: RunEvent = {
+    type: 'types',
+    rows: [
+      {
+        name: 'Types check',
+        passed: false,
+        messages: [
+          { file: 'solution.ts', position: { line: 3, column: 9 }, text: 'It is no number.' },
+          { file: 'words.ts', position: { line: 1, column: 1 }, text: 'It is no word.' },
+        ],
+      },
+      { name: 'has a colour', passed: true, messages: [] },
+      {
+        name: 'has a size',
+        passed: false,
+        messages: [{ file: null, position: null, text: 'Not every `Lamp` is small.' }],
+      },
+      { name: 'has a cord', passed: false, messages: [] },
+    ],
+  }
+  const TYPE_ROWS = [
+    {
+      name: 'Types check',
+      label: 'failed',
+      hint: null,
+      errors: ['solution.ts:3:9: It is no number.', 'words.ts:1:1: It is no word.'],
+    },
+    { name: 'has a colour', label: 'passed', hint: null, errors: [] },
+    { name: 'has a size', label: 'failed', hint: 'Not every `Lamp` is small.', errors: [] },
+    { name: 'has a cord', label: 'failed', hint: null, errors: [] },
+  ]
+  const CHECKING = {
+    pending: true,
+    rows: [{ name: 'Types check', label: 'checking…', hint: null, errors: [] }],
+  }
+
+  /** What the pad shows of a problem that checks types once Run is pressed and these have arrived. */
+  const typedViewAfter = (...events: RunEvent[]) =>
+    events.reduce(afterEvent, checkingTypes(RUN_PRESSED))
+  const typedDebugViewAfter = (...events: RunEvent[]) =>
+    events.reduce(afterEvent, checkingTypes(DEBUG_RUN_PRESSED))
+
+  it('read "checking…" from the plan until they arrive, and count for nothing yet', () => {
+    const { testOutput } = typedViewAfter(...EIGHT_DONE)
+
+    expect(testOutput).toMatchObject({
+      type: 'results',
+      summary: '5 of 8 passed · checking types',
+      types: CHECKING,
+    })
+    expect(testOutputLabel(testOutput)).toBe('5/8 · checking')
+  })
+
+  it('give each type error its place and text, a failed block its hint, and count in both totals', () => {
+    const { testOutput } = typedViewAfter(...EIGHT_DONE, TYPES)
+
+    expect(testOutput).toMatchObject({
+      summary: '6 of 12 passed',
+      types: { pending: false, rows: TYPE_ROWS },
+    })
+    expect(testOutputLabel(testOutput)).toBe('6/12')
+  })
+
+  it.each<[string, RunEvent[]]>([
+    ['before the plan', [TYPES, ...EIGHT_DONE]],
+    ['among the tests', [...EIGHT_PLANNED, TYPES, ...EIGHT_DONE.slice(EIGHT_PLANNED.length)]],
+  ])('are the same when they arrive %s', (_, events) => {
+    expect(typedViewAfter(...events)).toEqual(typedViewAfter(...EIGHT_DONE, TYPES))
+  })
+
+  it('still arrive after the cutoff', () => {
+    expect(typedViewAfter(...EIGHT_PLANNED, STOPPED).testOutput).toMatchObject({ types: CHECKING })
+    expect(typedViewAfter(...EIGHT_PLANNED, STOPPED, TYPES).testOutput).toMatchObject({
+      summary: '1 of 12 passed',
+      types: { pending: false, rows: TYPE_ROWS },
+    })
+  })
+
+  it('are not shown while there are no runtime rows', () => {
+    expect(typedViewAfter(STARTED, LOADED).testOutput).toMatchObject({ type: 'message', text: '' })
+  })
+
+  it.each<[string, RunEvent[]]>([
+    ['the code did not compile', [{ type: 'compile error', errors: [] }]],
+    ['the file threw while loading', [STARTED, TYPES, LOAD_ERROR]],
+    ['the types came after such a throw', [STARTED, LOAD_ERROR, TYPES]],
+    ['the file never finished loading', [STARTED, STOPPED, TYPES]],
+    ['the sandbox did not start', [DID_NOT_START, TYPES]],
+  ])('are not shown when %s, so the tests did not run', (_, events) => {
+    const view = typedViewAfter(...events)
+
+    expect(view.testOutput).toMatchObject({ type: 'message', summary: 'Did not run' })
+    expect(statusNote(view)).toBe('')
+  })
+
+  it('are none on a problem that does not check types', () => {
+    expect(viewAfter(...EIGHT_DONE).testOutput.types).toBeUndefined()
+  })
+
+  describe('when the user presses Stop', () => {
+    it('say so if they were still being checked, and count as one row not passed', () => {
+      const { testOutput } = afterStop(typedDebugViewAfter(...EIGHT_DONE))
+
+      expect(testOutput).toMatchObject({
+        summary: '5 of 9 passed',
+        types: {
+          pending: false,
+          rows: [
+            {
+              name: 'Types not checked: you stopped the Run',
+              label: 'stopped',
+              hint: null,
+              errors: [],
+            },
+          ],
+        },
+      })
+      expect(testOutputLabel(testOutput)).toBe('5/9')
+    })
+
+    it('stay if they had arrived', () => {
+      const shown = typedDebugViewAfter(...EIGHT_DONE, TYPES)
+
+      expect(afterStop(shown).testOutput).toEqual(shown.testOutput)
+    })
+  })
+
+  describe('in the status', () => {
+    it.each<[string, string, RunView]>([
+      ['nothing', 'Run is pressed', typedViewAfter()],
+      ['nothing', 'the tests run', typedViewAfter(...EIGHT_PLANNED)],
+      [' · checking types', 'the tests are done', typedViewAfter(...EIGHT_DONE)],
+      [' · checking types', "a Debug Run's tests are done", typedDebugViewAfter(...EIGHT_DONE)],
+      [' · checking types', 'the cutoff has come too', typedViewAfter(...EIGHT_DONE, STOPPED)],
+      [' · checking types', 'the cutoff has cut a test off', typedViewAfter(...EIGHT_PLANNED, STOPPED)],
+      ['nothing', "a Debug Run's tests run", typedDebugViewAfter(...EIGHT_PLANNED)],
+      ['nothing', 'the types have arrived too', typedViewAfter(...EIGHT_DONE, TYPES)],
+      ['nothing', 'the user pressed Stop', afterStop(typedDebugViewAfter(...EIGHT_DONE))],
+      ['nothing', 'the file threw while loading', typedViewAfter(STARTED, LOAD_ERROR)],
+      ['nothing', 'a problem checks no types', viewAfter(...EIGHT_DONE)],
+    ])('add "%s" once %s', (note, _, view) => {
+      expect(statusNote(view)).toBe(note === 'nothing' ? '' : note)
+    })
   })
 })
