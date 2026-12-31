@@ -16,7 +16,8 @@ export const TYPE_CHECK_OPTIONS = {
   module: 'ESNext',
   // `./Name`, with no extension.
   moduleResolution: 'bundler',
-  // An empty file still counts as a module.
+  // Every file is a module, an empty one too. Else files with no import or export share one scope,
+  // and a name in two of them clashes.
   moduleDetection: 'force',
   // `./Name.tsx`.
   allowImportingTsExtensions: true,

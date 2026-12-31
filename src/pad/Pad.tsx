@@ -3,13 +3,15 @@ import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
   UNCOVERED_STRIP_PX,
+  type FileTexts,
   type PrepareResult,
   type RunHandle,
   type Runner,
 } from '../runner/runner'
-import { CodeEditor } from './CodeEditor'
+import { CodeEditor, type CodeEditorHandle } from './CodeEditor'
 import { ConsolePanel } from './ConsolePanel'
 import { readDrafts, removeDrafts, saveDraft } from './draftStore'
+import { FilesPanel } from './FilesPanel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import {
@@ -66,14 +68,20 @@ export function Pad({ runner, problem, backLink }: PadProps) {
   const [compiler, setCompiler] = useState<CompilerState>({ status: 'preparing' })
   const { id: problemId, files: fileNames } = problem.manifest
   const [draftsAtOpen] = useState(() => readDrafts(problemId, fileNames))
-  /** The one file the editor shows: the first on the problem's list. */
-  const editedFile = fileNames[0]
-  const starter = problem.starter[editedFile]
-  const initialCode = draftsAtOpen.drafts[editedFile] ?? starter
-  /** Whether the browser's storage worked when last used. */
+  /** Every file of the problem, in the order of its files list, as a file's draft or its starter has it. */
+  const [initialCode] = useState<FileTexts>(() =>
+    Object.fromEntries(
+      fileNames.map((name) => [name, draftsAtOpen.drafts[name] ?? problem.starter[name]]),
+    ),
+  )
+  const [openFile, setOpenFile] = useState(fileNames[0])
+  const editor = useRef<CodeEditorHandle>(null)
+  /** Whether every edit so far is saved as a draft, as far as the browser's storage has said. */
   const [storageWorks, setStorageWorks] = useState(draftsAtOpen.worked)
-  /** What is in the editor. A ref: the editor holds its own text, so nothing here renders it. */
+  /** The current text of every file. A ref: the editor holds its own text, so nothing here renders it. */
   const code = useRef(initialCode)
+  /** The files whose last edit is not saved as a draft, because storage failed. */
+  const unsaved = useRef(new Set<string>())
   const [view, setView] = useState(NO_RUN)
   const [sideTab, setSideTab] = useState('Problem')
   const [bottomTab, setBottomTab] = useState<BottomTab>('Test output')
@@ -92,20 +100,27 @@ export function Pad({ runner, problem, backLink }: PadProps) {
     }
   }, [runner])
 
+  function edit(fileName: string, edited: string) {
+    code.current = { ...code.current, [fileName]: edited }
+    unsaved.current.add(fileName)
+    // The others are tried again too: this edit may have made room for them.
+    for (const name of unsaved.current) {
+      if (saveDraft(problemId, name, code.current[name])) unsaved.current.delete(name)
+    }
+    setStorageWorks(unsaved.current.size === 0)
+  }
+
+  function dropDrafts() {
+    unsaved.current.clear()
+    setStorageWorks(removeDrafts(problemId, fileNames))
+  }
+
   /** Starts a Run, or a Debug Run when the view pressed is one: that has no cutoff. */
   function start(pressed: RunView) {
     const checksTypes = problem.manifest.requires.includes('typecheck')
     setView(checksTypes ? checkingTypes(pressed) : pressed)
     const cutoffMs = pressed.debug ? null : CUTOFF_MS
-    // Every file of the problem, in the order of its files list: the editor's, and the others
-    // as their starters have them.
-    const files = Object.fromEntries(
-      fileNames.map((name) => [
-        name,
-        name === editedFile ? code.current : problem.starter[name],
-      ]),
-    )
-    const input = { files, ...toRunProblem(problem), cutoffMs }
+    const input = { files: code.current, ...toRunProblem(problem), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {
       setView((shown) => afterEvent(shown, event))
@@ -200,17 +215,33 @@ export function Pad({ runner, problem, backLink }: PadProps) {
             collapses="left"
             openTab={sideTab}
             onOpenTab={setSideTab}
-            tabs={[{ title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> }]}
+            tabs={[
+              { title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> },
+              {
+                title: 'Files',
+                content: (
+                  <FilesPanel
+                    fileNames={fileNames}
+                    openFile={openFile}
+                    onPick={(fileName) => {
+                      setOpenFile(fileName)
+                      editor.current?.focus()
+                    }}
+                  />
+                ),
+              },
+            ]}
             className="shrink-0 @max-wide:not-data-collapsed:w-60 @wide:not-data-collapsed:w-80"
           />
           <CodeEditor
-            initialCode={initialCode}
-            onChange={(edited) => {
-              code.current = edited
-              setStorageWorks(saveDraft(problemId, editedFile, edited))
-            }}
-            starter={starter}
-            onReset={() => setStorageWorks(removeDrafts(problemId, fileNames))}
+            ref={editor}
+            fileNames={fileNames}
+            readCode={() => code.current}
+            openFile={openFile}
+            onOpenFile={setOpenFile}
+            onChange={edit}
+            starter={problem.starter}
+            onReset={dropDrafts}
             className="min-w-0 flex-1"
           />
         </div>

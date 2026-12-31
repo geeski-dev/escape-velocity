@@ -50,8 +50,9 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 - **The decision ticket 26 left here is made** (the human, 2026-12-30): hidden tests and wrong solutions will be checked
   through the type checker's core. Ticket 52 does it, so nothing about the re-exports changes here.
 
-**Build notes (2026-12-31, cloud session). Stopped at the 5 s suite limit; not reviewed yet, no pull request:**
+**Build notes (2026-12-31, cloud session):**
 
+- **The extra suite time, about 7 s, is accepted for this ticket** (approved by the human, Dec 31 2026).
 - **Suite time**, whole quiet runs on the same cloud machine:
 
   | | Runs | Median | Tests |
