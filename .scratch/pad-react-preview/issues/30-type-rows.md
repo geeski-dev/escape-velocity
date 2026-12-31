@@ -49,3 +49,35 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 - React's types arrive in ticket 35.
 - **The decision ticket 26 left here is made** (the human, 2026-12-30): hidden tests and wrong solutions will be checked
   through the type checker's core. Ticket 52 does it, so nothing about the re-exports changes here.
+
+**Build notes (2026-12-31, cloud session). Stopped at the 5 s suite limit; not reviewed yet, no pull request:**
+
+- **Suite time**, whole quiet runs on the same cloud machine:
+
+  | | Runs | Median | Tests |
+  |---|---|---|---|
+  | Before | 45.32, 45.53, 46.18 s | 45.53 s | 752 |
+  | After | 51.67, 53.92, 52.28 s | 52.28 s | 831 |
+
+  That adds 6.75 s. `main` run twice more, later the same day, took 46.84 and 46.52 s, so part of it may be the
+  machine. Against the median of all five runs of `main` (46.18 s) it adds 6.1 s: over the limit either way.
+- The first whole version took 56.19 s (one run, in the commit hook). What brought it down: no source map on the type
+  libraries in dev (a cold Worker went from about 1.0 to 0.7 s), Monaco's TypeScript loaded by Node and not by Vite in
+  one test (5 s under load, now 7 ms), and fewer cold Workers in this ticket's own new tests.
+- To save those cold Workers, the runner's eight new type tests became four, with most of their cases merged. The
+  made-up problems' browser tests run with the type check off; Node tests check their type rows. No test that was on
+  `main` was removed.
+- One full run failed before that fix: the new test that Monaco agrees timed out at 5 s. Every full run since passed.
+- Tried and dropped: taking the source map off TypeScript itself. The first try had no effect.
+- Not done: one file for both made-up problems' type rows, so that TypeScript loads once. The cloud hook refused the
+  command. Their two files took about 1 s each, side by side, so it would not be enough alone.
+
+Decided while building:
+
+- "Types not checked: you stopped the Run" comes from the run view, not from a runner event: a discarded Run's listener
+  hears nothing.
+- While the check runs there is one placeholder row, because the block names aren't known yet. It counts for nothing.
+  After Stop it counts as one row not passed.
+- When the tests could not run, such as after a load error, no type rows are shown.
+- An error outside every block of a hidden type test fails all its blocks, until ticket 31.
+- A wrong solution lists its type rows in a field of its own, `failsTypeRows`, so existing assertions stay as they were.
