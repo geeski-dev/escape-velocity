@@ -111,7 +111,7 @@ change a result.
 57. As the user, I want the tests to give focus back to where it was before the Run, so that I can keep typing.
 58. As the user, I want nothing I type or click during a Run to change a result, so that a result is never my keyboard's fault.
 59. As the user, I want clicks on the editor ignored while an ordinary Run's tests hold focus, with a busy cursor, so that an ignored click is never a mystery.
-60. As the user, I want every button and tab on show to keep working during a Run, so that I'm never locked out. The exceptions are the few that need the focus themselves (Reset, New file, Delete and error locations): while the tests hold focus they are ignored, with a busy cursor.
+60. As the user, I want every button and tab on show to keep working during a Run, so that I'm never locked out. The exceptions are the few that need the focus themselves (Reset, New file, Delete and error locations): in an ordinary Run of a React problem they are ignored, with a busy cursor, from the start of the Run until its tests end.
 61. As the user, I want Cmd+Enter and Ctrl+Enter to start a new Run even while the tests hold focus, so that I can restart a Run from the keyboard.
 62. As the user, I want a Run to tell me when focus left the tests, naming the test that was running, so that a failed focus test is never a mystery.
 63. As the user, I want that notice to say, in a Debug Run, that focus tests aren't reliable there, so that DevTools doesn't send me chasing a false failure.
@@ -214,7 +214,7 @@ Rules, checked by a Node test over every problem, real and made-up:
   contract string, ignoring whitespace. For JSU-1 that is `solution.ts`; for a `react-ts` problem, the
   main component's file, which is also the file the preview falls back to with no entry file.
 - Every problem has a hidden runtime test with at least one test in it. A types-only problem has exactly one, "Your
-  file loads", whose hidden test only says `import './solution'`. An import of types alone would drop the user's
+  file loads", in a hidden test that says `import './solution'` and imports nothing else from it. An import of types alone would drop the user's
   file from the build, so a file with a syntax error would compile (run on Dec 30 2026, esbuild-wasm 0.28.2). That
   test passes on the starter; the type rows are what the user has to turn green.
 - Each wrong solution's files are on the list.
@@ -534,7 +534,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   directly or through user-event). Until then focus stays where the user left it, typed keys reach the
   editor as usual, and there is no shield. A `ts` problem's tests never focus anything, and its test
   sandbox has no `allow` attribute, so a `ts` problem's Run never takes focus, never shows the shield and
-  never drops a key. Everything below applies only once a test has taken focus.
+  never drops a key. Everything below applies only once a test has taken focus, except the two rules that say they
+  hold from the start of the Run.
 - **The tests keep focus** until they end, are cut off or are stopped. Then focus returns to where it was
   before the Run (the editor or the Run button), but only if the test sandbox still has it, or if nothing
   does because the sandbox that had it was removed.
@@ -543,8 +544,9 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   without changing it, however many times it is pressed. Focus goes back when the last of those Runs ends in
   any way, a compile error, a load error or a sandbox that did not start included. If the user has moved
   focus somewhere themselves by then, nothing is handed back and the place is forgotten.
-- **A Run started from inside the Preview** (Cmd+Enter there) removes the element that had focus. Its remembered place
-  is the editor.
+- **A Run started from inside the Preview** (Cmd+Enter there) removes the element that had focus. So from the start of
+  the Run, the page moves focus to the editor at once, and the editor is the remembered place. It holds even when no
+  test takes focus or the Run doesn't compile.
 - **After "tests done" the test sandbox can't take focus.** For a `react-ts` problem:
   - **In an ordinary Run it is removed,** then focus is handed back, as above, and then the Preview starts.
   - **In a Debug Run it lives on** until the Run is discarded, so the page does three things in one step when
@@ -573,11 +575,13 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
   - Everywhere else, the Preview pane included, a capture `mousedown` listener on the page cancels the default
     without stopping the event. Focus doesn't move, but buttons and tabs (Run, Debug, the side-panel and
     bottom-panel tabs) still respond. Stop isn't on show: an ordinary Run has it only once the Preview is alive. Text selection in the side panel can't start meanwhile.
-  - **Controls that take the focus themselves** are ignored too, with the same busy cursor: Reset, New file and Delete,
-    which open a dialog, and error locations, which focus the editor. Cancelling `mousedown` doesn't stop those, and
-    either would blur the tests. An editor tab or a file in Files still switches the file, and moves no focus until
-    the tests end.
+  - An editor tab or a file in Files still switches the file, and moves no focus until the tests end.
   - The 5 s cutoff caps how long this lasts. A Debug Run has no shield.
+- **Controls that take the focus themselves, ordinary `react-ts` Runs only:** Reset, New file and Delete open a dialog,
+  and error locations focus the editor. Cancelling `mousedown` doesn't stop those, and either would blur the tests. So
+  they are ignored, with the busy cursor, from the start of the Run until its tests end, are cut off or never start.
+  They don't wait for a test to take focus: a dialog opened just before that would still be open when it does. A dialog
+  already open when any Run starts is closed first, as Cancel does. A `ts` problem's Run and a Debug Run block none.
 - **Focus left:** when the test sandbox's window gets a trusted `blur` between the plan and "tests done",
   the Run reports it. A notice sits above the rows in Test output. It never says what took the focus,
   because the sandbox only knows it left.
@@ -679,7 +683,7 @@ and stays.
 | Stopped | "Stopped. Press Run to see the preview." |
 
 A Reload button is present once the last Run's Preview has started or tried to ("preview starting"), until the next
-Run. It is never there while the tests run, or when the Preview was not started: reloading would run the app
+Run or Reset. It is never there while the tests run, or when the Preview was not started: reloading would run the app
 alongside the tests, or a file that can't load.
 
 ### Pad
@@ -737,9 +741,10 @@ alongside the tests, or a file that can't load.
   as ticket 12 does for one file. Cmd+Z in a tab brings back that file.
 - Added files are deleted and their drafts removed. The confirmation names them: "This also deletes
   App.hooks.ts and Card.tsx. Deleted files can't be brought back."
-- It discards the current Run, during its tests as well as after, and clears what the Run left: Test output, Console, both
-  labels and the status read as before the first Run, and the Preview reads "Press Run to see the preview." (decided by
-  the human, Dec 30 2026). While the tests hold focus Reset is ignored (see "Focus during a Run").
+- It discards the current Run and clears what the Run left: Test output, Console, both labels and the status read as
+  before the first Run, and the Preview reads "Press Run to see the preview." (decided by the human, Dec 30 2026).
+  It can do so during the tests of a `ts` problem's Run or a Debug Run. During the tests of an ordinary `react-ts` Run
+  it is ignored (see "Focus during a Run").
 
 **Routes**
 
@@ -987,8 +992,8 @@ point.
 - Reset, once confirmed, puts every file back and removes the drafts.
 - Cmd+Z in each tab brings that file back (ticket 12's test, per file, over two files).
 - The Preview shows "Press Run to see the preview."
-- Reset with a live Preview: a made-up app that logs on a timer is gone, Console and Test output are as before the first
-  Run, and Stop is not on show. Reset during a `ts` problem's Run ends that Run too.
+- Reset with a live Preview: the preview sandbox is gone from the page, Console and Test output are as before the first
+  Run, and neither Stop nor Reload is on show. Reset during a `ts` problem's Run ends that Run too.
 
 *Preview pane:*
 - "Press Run to see the preview." before the first Run.
@@ -1004,6 +1009,7 @@ point.
 - Stop's message.
 - Reload restarts the app. There is no Reload while the tests run.
 - After a real click into the Preview, real Cmd+Enter starts a Run, and when it ends real typing reaches the editor.
+  Two cases: a Run whose tests never take focus, and one that doesn't compile.
 - The preview can't take focus on mount: a made-up app with `autoFocus` leaves the editor focused after Run.
 
 *Focus during a Run (real input only):*
@@ -1017,7 +1023,9 @@ point.
   - the shield's computed cursor over the editor is the busy one;
   - a real click on Run starts a new Run;
   - a real click on a bottom-panel tab switches it;
-  - a real click on Reset opens nothing, and one on an error location moves nothing: the tests keep focus and pass;
+  - a real click on Reset opens nothing, and one on an error location moves nothing: the tests keep focus and pass.
+    The same click on Reset before any test has taken focus opens nothing too;
+  - with Reset's dialog open, a Run that starts closes it, resets nothing, and its tests keep focus;
   - a real drag in the side panel selects no text.
 - During a Debug Run, a real click on the editor focuses it, and the Debug notice shows the test's name.
 - During a Debug Run's tests, a real click on Stop ends the Run: the test in progress reads "stopped", the status
@@ -1077,7 +1085,8 @@ point.
   - the old key is removed only after the copy is saved.
 - **Run view:**
   - type rows after runtime rows, and "checking…" until they arrive;
-  - "Types not checked: took longer than 10 s", and "Types not checked: the type checker crashed";
+  - "Types not checked: took longer than 10 s", "Types not checked: the type checker crashed" and "Types not checked:
+    you stopped the Run";
   - the Preview group and its cap notice;
   - both focus-left wordings and both tab-hidden wordings, with a test name and with "during this Run", and
     the order when both show;

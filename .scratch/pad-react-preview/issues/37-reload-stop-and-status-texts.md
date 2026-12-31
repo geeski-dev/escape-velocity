@@ -14,7 +14,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Runner interface (Reload);
 
 **Acceptance criteria:**
 
-- [ ] **Reload** discards the preview sandbox and starts a fresh one from the last Run's compile. It doesn't compile, doesn't use the editor's current text and runs no tests. The button is there from "preview starting" until the next Run. It is never there while the tests run, or when the Preview was not started. The old preview is removed before the new one is added.
+- [ ] **Reload** discards the preview sandbox and starts a fresh one from the last Run's compile. It doesn't compile, doesn't use the editor's current text and runs no tests. The button is there from "preview starting" until the next Run or Reset. It is never there while the tests run, or when the Preview was not started. The old preview is removed before the new one is added.
 - [ ] **Stop** shows whenever a sandbox with no cutoff is alive: a Debug Run's test sandbox, or any Run's preview. So an ordinary Run never shows it while the tests run, and a `ts` problem's ordinary Run never shows it at all.
 - [ ] Pressing Stop removes every sandbox alive at once. During a Debug Run's tests no Preview starts: the test in progress reads "stopped" and later ones "not run". In any Run, the status reads "Stopped by you" and the pane "Stopped. Press Run to see the preview."
 - [ ] The three status texts that say "sandbox" now say "test sandbox", for every problem. Feature 1's tests that assert them change with them.

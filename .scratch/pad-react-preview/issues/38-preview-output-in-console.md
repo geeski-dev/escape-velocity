@@ -21,7 +21,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: What the panels show (Bott
 - [ ] Cmd+Enter and Ctrl+Enter pressed inside the Preview start a Run. A mounted-pad test clicks into the Preview and presses the keys, both with real input.
 - [ ] A mounted-pad test really clicks in the app and sees its log in the Preview group.
 - [ ] The Preview group and its cap notice are in the run view's Node tests.
-- [ ] A Run started with Cmd+Enter inside the Preview remembers the editor as the place focus came from. The test above also types when that Run ends, and the keys reach the editor.
+- [ ] A Run started with Cmd+Enter inside the Preview moves focus to the editor at once, and the editor is the place focus goes back to. The test above also types when that Run ends, and the keys reach the editor: once with tests that never take focus, and once with a Run that doesn't compile.
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**

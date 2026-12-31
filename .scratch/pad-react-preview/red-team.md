@@ -79,7 +79,7 @@
    - **Change:** List what each focus-moving control does while the tests hold focus (Reset, error locations, New file, Delete, editor tabs), say whether the shield covers the editor's header and tabs, and add a real-input test for Reset and for a location click.
    - **Spec line 114:** "I want every button and tab on show to keep working during a Run"
 
-   Verdict: accepted. While the tests hold focus, Reset, New file, Delete and error locations are ignored with a busy cursor, as the editor is. Story 60 says so. Tickets 44 and 48.
+   Verdict: accepted. In an ordinary React Run, Reset, New file, Delete and error locations are ignored with a busy cursor from the start of the Run until its tests end, and a dialog already open is closed. Story 60 says so. Tickets 44 and 48.
 
 4. **S2 — "One stylesheet" doesn't say whose imports count**
    - **Problem:** The test sandbox never loads the entry file, so CSS imported only by `main.tsx` (where a normal project puts its global stylesheet) either misses the tests, breaking story 71, or needs a combined import order the spec never defines. The planned tests only cover `App.css` imported by `App.tsx`.
@@ -100,7 +100,7 @@
    - **Change:** Name the fallback (for example the editor, or the last place focused outside the Preview) and assert it in that test.
    - **Spec lines 522–523:** "the page remembers the focused element when a Run starts, and keeps that first place until focus is actually handed back"
 
-   Verdict: accepted. The remembered place is the editor. Ticket 38.
+   Verdict: accepted. Focus moves to the editor as the Run starts. Ticket 38.
 
 7. **S2 — Correct React solutions can log false errors in the user's Console**
    - **Problem:** With the act flag on, React 19.3.1 calls `console.error` with "An update to %s inside a test was not wrapped in act(...)" for any state update outside `act`. That includes an `IntersectionObserver` callback during `frames(n)` or a timer fired by a plain clock tick, and the pad would show it and count it in the Console label. No Testing Decision checks that a passing reference logs no errors.

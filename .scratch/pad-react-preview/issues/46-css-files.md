@@ -14,7 +14,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler (CSS); Sandboxes 
 
 **Acceptance criteria:**
 
-- [ ] CSS files imported by the user's code are bundled into one stylesheet, the same one in both sandboxes: every file reached from the entry file, in import order, then any reached only from the hidden test. It is plain global CSS, with no CSS modules.
+- [ ] CSS files imported by the user's code are bundled into one stylesheet, the same one in both sandboxes: every file reached from the entry file, in import order (from the first file, when there is no entry file), then any reached only from the hidden test. It is plain global CSS, with no CSS modules.
 - [ ] A value set only in a CSS file that `main.tsx` imports is seen by a hidden test and by the Preview.
 - [ ] The policy gains `style-src 'unsafe-inline'` and nothing else. `url()` loads stay blocked. D17 is already committed (approved by the human, 2026-12-30).
 - [ ] MADE-UP-REACT-1 gains `App.css`. A hidden test reads a width and a `display: none` that come only from that file, and the entry file logs the same values from the Preview.
