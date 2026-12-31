@@ -18,7 +18,8 @@ if (rest.includes('PUT')) {
   console.log(JSON.stringify(path.endsWith('/merge') ? { merged: true } : { message: 'Updating' }))
 } else if (path.includes('/check-runs')) {
   console.log(JSON.stringify({ check_runs: state.checks[path.match(/commits\\/(\\w+)/)[1]] ?? state.green }))
-} else console.log(JSON.stringify(state.pulls))
+} else if (path.includes('/comments')) console.log(JSON.stringify(state.comments ?? []))
+else console.log(JSON.stringify(state.pulls))
 `
 
 function world() {
@@ -78,7 +79,7 @@ test('an auto ticket with green checks is squash-merged at the commit that was c
   assert.match(queue('next').out, /#1 {2}ready {2}auto[\s\S]*NEXT: merge #1/)
   assert.equal(calls(), '')
   assert.match(queue('merge', '1').out, /#1: merged/)
-  assert.match(calls(), new RegExp(`pulls/1/merge -X PUT -f merge_method=squash -f sha=${sha} -f commit_title=PR 1 \\(#1\\)`))
+  assert.match(calls(), new RegExp(`pulls/1/merge -X PUT -f merge_method=squash -f sha=${sha} -f commit_title=PR 1 \\(#1\\) -f commit_message=Merged by the merge queue\\. `))
 })
 
 test("a human ticket waits, and merges only with the human's yes", () => {
@@ -185,4 +186,25 @@ test('main with no checks yet is said out loud', () => {
   const { queue, state, git } = world()
   state.checks[git('rev-parse', 'main')] = []
   assert.match(queue('next').out, /main has no result yet for: Secret scan, Checks/)
+})
+
+test('a merge waits for the bug review, then for the session to act on it, but not when the human says merge', () => {
+  const { open, queue, finish, state } = world()
+  const sha = open(1, '31-auto', finish('31-auto'))
+  const review = { id: 9, name: 'Bug review', status: 'in_progress', app: { slug: 'github-actions' } }
+  const ended = (minutesAgo) => ({ ...review, status: 'completed', conclusion: 'success', completed_at: new Date(Date.now() - minutesAgo * 60_000) })
+  const say = (login) => ({ user: { login }, body: '<!-- bug-review patch:a1 serious:1 minor:0 -->\n' })
+  state.checks[sha] = [...state.green, review]
+  assert.match(queue('next').out, /pending[\s\S]*bug review is still running[\s\S]*NEXT: wait #1/)
+  state.checks[sha] = [...state.green, ended(1)]
+  state.comments = [say('github-actions[bot]')]
+  assert.match(queue('next').out, /found 1 serious[\s\S]*NEXT: wait #1/)
+  state.comments = [say('a-stranger')]
+  assert.match(queue('next').out, /NEXT: merge #1/)
+  state.comments = [say('github-actions[bot]')]
+  state.checks[sha] = [...state.green, ended(11)]
+  assert.match(queue('next').out, /NEXT: merge #1/)
+  const other = open(2, '32-human', finish('32-human', 'human (look first)'))
+  state.checks[other] = [...state.green, review]
+  assert.match(queue('merge', '2', '--human-approved').out, /#2: merged/)
 })

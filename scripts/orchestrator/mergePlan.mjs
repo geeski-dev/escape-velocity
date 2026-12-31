@@ -68,15 +68,40 @@ export function startable(tickets, openTickets) {
 }
 
 /**
- * Sums up a commit's check runs. Only GitHub Actions' own count, as in branch protection: another app can report a
- * check under any name. When a check ran twice, the newer run counts.
+ * The newest run of each check on a commit. Only GitHub Actions' own count, as in branch protection: another app can
+ * report a check under any name.
  */
-export function readChecks(runs, required = REQUIRED) {
+function newestRuns(runs) {
   const newest = new Map()
   for (const run of runs) {
     if (run.app?.slug !== 'github-actions') continue
     if (!(newest.get(run.name)?.id > run.id)) newest.set(run.name, run)
   }
+  return newest
+}
+
+/** How long a ticket's session has to act on what the bug review found, before its pull request may merge. */
+const MINUTES_TO_ACT = 10
+
+/**
+ * Why the bug review holds up a merge that no human asked for, or an empty string. What it finds never blocks one, but
+ * a merge right after it would leave the ticket's session no time to fix anything. No run means nothing to wait for.
+ * `readComment` gives the review's comment, whose first line says how much it found.
+ */
+export function reviewHold(runs, readComment, now) {
+  const run = newestRuns(runs).get('Bug review')
+  if (!run) return ''
+  if (run.status !== 'completed') return 'the bug review is still running'
+  const minutesLeft = Math.ceil(MINUTES_TO_ACT - (now - Date.parse(run.completed_at)) / 60_000)
+  if (!(minutesLeft > 0)) return ''
+  const [, serious, minor] = readComment().match(/^<!-- bug-review .*serious:(\d+) minor:(\d+)/) ?? [0, 0, 0]
+  if (!(Number(serious) + Number(minor))) return ''
+  return `the bug review found ${serious} serious, ${minor} minor: ${minutesLeft} more min for its ticket's session to act`
+}
+
+/** Sums up a commit's check runs. */
+export function readChecks(runs, required = REQUIRED) {
+  const newest = newestRuns(runs)
   const failed = []
   const pending = []
   for (const name of required) {
@@ -95,7 +120,7 @@ export function statusOf(pr) {
   if (pr.checks.failed.some((name) => name !== LABEL_CHECK)) return 'failed'
   // Before the label question: a commit that arrives after the human's label cancels it.
   if (!pr.current) return 'behind'
-  if (pr.checks.pending.length) return 'pending'
+  if (pr.checks.pending.length || pr.hold) return 'pending'
   if (pr.checks.failed.length) return 'needs-label'
   return 'ready'
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  countUnblocks, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, skipsChecks, startable, statusOf,
+  countUnblocks, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, reviewHold, skipsChecks, startable, statusOf,
 } from './mergePlan.mjs'
 
 const pr = (number, over = {}) => ({
@@ -89,12 +89,27 @@ test('text that makes GitHub skip the checks is spotted', () => {
   assert.equal(skipsChecks('docs: say when to skip ci'), false)
 })
 
+test('the bug review holds a merge while it runs, and for ten minutes if it found something', () => {
+  const now = Date.parse('2026-12-31T20:00:00Z')
+  const run = (over) => ({ name: 'Bug review', id: 1, status: 'completed', app: { slug: 'github-actions' }, ...over })
+  const hold = (runs, comment = '') => reviewHold(runs, () => comment, now)
+  const found = '<!-- bug-review patch:a1 serious:1 minor:2 -->\ntext'
+  assert.equal(hold([]), '')
+  assert.match(hold([run({ status: 'in_progress' })]), /still running/)
+  assert.match(hold([run({ completed_at: '2026-12-31T19:56:30Z' })], found), /1 serious, 2 minor: 7 more min/)
+  assert.equal(hold([run({ completed_at: '2026-12-31T19:49:00Z' })], found), '')
+  assert.equal(hold([run({ completed_at: '2026-12-31T19:59:00Z' })], '<!-- bug-review patch:a1 serious:0 minor:0 -->'), '')
+  assert.equal(hold([run({ completed_at: '2026-12-31T19:59:00Z' })], '<!-- bug-review patch:none -->'), '')
+  assert.equal(hold([run({ status: 'queued', app: { slug: 'some-app' } })]), '')
+})
+
 test('status: the first thing that stops a merge wins', () => {
   const at = (over) => statusOf({ draft: false, conflicts: [], current: true, checks: { failed: [], pending: [] }, ...over })
   assert.equal(at({}), 'ready')
   assert.equal(at({ draft: true, conflicts: ['a'] }), 'draft')
   assert.equal(at({ conflicts: ['a'], current: false }), 'conflict')
   assert.equal(at({ skipsChecks: true }), 'skips-checks')
+  assert.equal(at({ hold: 'the bug review is still running' }), 'pending')
   assert.equal(at({ checks: { failed: ['Checks'], pending: [] }, current: false }), 'failed')
   assert.equal(at({ checks: { failed: ['Harness files', 'Checks'], pending: [] } }), 'failed')
   assert.equal(at({ checks: { failed: [], pending: ['Checks'] } }), 'pending')

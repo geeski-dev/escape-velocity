@@ -67,12 +67,15 @@ if printf '%s' "$cmd" | grep -Eq '(^|[;&|(][[:space:]]*)(pnpm|npm|yarn|bun|turbo
 fi
 
 # 7. Merging a pull request any way but the queue, which reads the ticket's Merge line, the checks and the order.
-#    Only when `gh` starts a command (after any `NAME=value`, `env` or a path), so a commit message or a grep that
-#    mentions one is allowed. It matches text, so it stops the easy ways, not a determined one.
-gh_start='(^|[;&|({][[:space:]]*)([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+|(env|command)[[:space:]]+)*([^[:space:]]*/)?gh[[:space:]]'
+#    Only when `gh` starts a command, so a commit message or a grep that mentions one is allowed. It still starts one
+#    after `NAME=value`, a path, or a command that runs another, such as `timeout 60`. A line ending in \ is joined
+#    to the next first. It matches text, so it stops the easy ways, not a determined one.
+joined=$(printf '%s\n' "$cmd" | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }')
+runs_another='(env|command|exec|time|nohup|xargs|nice|g?timeout)([[:space:]]+(-[^[:space:]]*|[0-9][0-9.]*[smhd]?))*[[:space:]]+'
+gh_start="(^|[;&|({][[:space:]]*)[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+|${runs_another})*([^[:space:]]*/)?gh"
 gh_flags='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'
-if printf '%s' "$cmd" | grep -Eiq "${gh_start}[^|;&]*(pulls/[^/[:space:]]+/merge([^[:alnum:]_-]|\$)|/merges([^[:alnum:]_-]|\$)|auto_merge|mergePullRequest|enablePullRequestAutoMerge)" \
-  || printf '%s' "$cmd" | grep -Eiq "${gh_start%\[\[:space:\]\]}${gh_flags}[[:space:]]+pr${gh_flags}[[:space:]]+merge([[:space:]]|\$)"; then
+if printf '%s\n' "$joined" | grep -Eiq "${gh_start}[[:space:]][^|;&]*(pulls/[^/[:space:]]+/merge([^[:alnum:]_-]|\$)|/merges([^[:alnum:]_-]|\$)|/auto[_-]merge([^[:alnum:]_-]|\$)|mergePullRequest|enablePullRequestAutoMerge)" \
+  || printf '%s\n' "$joined" | grep -Eiq "${gh_start}${gh_flags}[[:space:]]+pr${gh_flags}[[:space:]]+merge([[:space:]]|\$)"; then
   deny 'merge a pull request only with `node scripts/orchestrator/merge-queue.mjs merge <number>`'
 fi
 

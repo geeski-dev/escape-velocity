@@ -15,8 +15,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  REQUIRED, countUnblocks, describe, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, skipsChecks,
-  startable, statusOf,
+  REQUIRED, countUnblocks, describe, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, reviewHold,
+  skipsChecks, startable, statusOf,
 } from './mergePlan.mjs'
 
 const run = (file, args, options = {}) =>
@@ -90,14 +90,20 @@ function isAncestor(a, b) {
   }
 }
 
+/** What the bug review last said on a pull request. Only its own workflow posts as this user. */
+function reviewComment(repo, number) {
+  const said = api(`repos/${repo}/issues/${number}/comments?per_page=100`)
+    .filter((c) => c.user?.login === 'github-actions[bot]' && c.body.startsWith('<!-- bug-review '))
+  return said.at(-1)?.body ?? ''
+}
+
 function readQueue() {
   const repo = repoName()
   if (git('rev-parse', '--is-shallow-repository') === 'true') git('fetch', '-q', '--unshallow', 'origin')
   git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
   const main = git('rev-parse', 'origin/main')
   const tickets = readTickets()
-  const checksOf = (sha, required) =>
-    readChecks(api(`repos/${repo}/commits/${sha}/check-runs?per_page=100`).check_runs ?? [], required)
+  const runsOf = (sha) => api(`repos/${repo}/commits/${sha}/check-runs?per_page=100`).check_runs ?? []
 
   const open = api(`repos/${repo}/pulls?state=open&base=main&per_page=100`)
   const ours = open.filter((pr) => pr.head.repo?.full_name === repo)
@@ -105,20 +111,23 @@ function readQueue() {
     const ref = `refs/orchestrator/pr-${pr.number}`
     git('fetch', '-q', 'origin', `+refs/heads/${pr.head.ref}:${ref}`)
     const sha = git('rev-parse', ref)
+    const runs = runsOf(sha)
     const number = Number(pr.head.ref.match(/^(\d+)-/)?.[1] ?? NaN)
     const ticket = tickets.get(number)
     const noAuto = ticket?.merge === 'auto' ? refuseAuto(number, changedTickets(sha)) : ''
+    const merge = noAuto ? 'human' : (ticket?.merge ?? 'human')
     return {
       number: pr.number,
       title: pr.title,
       sha,
       draft: pr.draft,
       ticket: ticket ? number : null,
-      merge: noAuto ? 'human' : (ticket?.merge ?? 'human'),
+      merge,
       why: noAuto || (ticket ? ticket.why : 'no ticket on main for this branch'),
       skipsChecks: skipsChecks(`${pr.title}\n${git('log', '--format=%B', `origin/main..${sha}`)}`),
       unblocks: ticket ? countUnblocks(tickets, number) : 0,
-      checks: checksOf(sha, REQUIRED),
+      checks: readChecks(runs),
+      hold: merge === 'auto' ? reviewHold(runs, () => reviewComment(repo, pr.number), Date.now()) : '',
       current: isAncestor(main, sha),
       conflicts: clashingFiles(main, sha),
       clashes: [],
@@ -136,7 +145,7 @@ function readQueue() {
   })
   for (const pr of prs) pr.status = statusOf(pr)
   // `Harness files` runs on pull requests only, so main has the other two.
-  const mainChecks = checksOf(main, REQUIRED.filter((name) => name !== 'Harness files'))
+  const mainChecks = readChecks(runsOf(main), REQUIRED.filter((name) => name !== 'Harness files'))
   const forks = open.length - ours.length
   return { repo, main, tickets, prs: inOrder(prs), forks, mainPending: mainChecks.pending, step: nextStep(mainChecks.failed, prs) }
 }
@@ -163,6 +172,7 @@ function show({ prs, forks, mainPending, step }) {
     const notes = []
     if (pr.merge === 'human') notes.push(`human: ${pr.why}`)
     if (pr.skipsChecks) notes.push('its title or a commit message tells GitHub to skip the checks on main')
+    if (pr.hold) notes.push(pr.hold)
     if (pr.conflicts.length) notes.push(`conflicts with main in ${pr.conflicts.join(', ')}`)
     if (pr.checks.failed.length) notes.push(`failed: ${pr.checks.failed.join(', ')}`)
     for (const [other, files] of Object.entries(pr.clashFiles)) notes.push(`clashes with #${other} in ${files.join(', ')}`)
@@ -202,10 +212,12 @@ if (command === 'next') {
   const pr = prs.find((candidate) => candidate.number === wanted)
   const why = refuseMerge(pr, step, humanApproved)
   if (why) fail(`won't merge #${wanted}: ${why}`)
-  // `sha` makes GitHub refuse if a commit arrived since the checks were read.
+  // `sha` makes GitHub refuse if a commit arrived since the checks were read. The message is the queue's own: left out,
+  // GitHub may use the pull request's body, and text in there can make it skip the checks on main.
   const result = api(
     `repos/${repo}/pulls/${wanted}/merge`, '-X', 'PUT',
     '-f', 'merge_method=squash', '-f', `sha=${pr.sha}`, '-f', `commit_title=${pr.title} (#${wanted})`,
+    '-f', `commit_message=Merged by the merge queue. What changed and why is in pull request #${wanted}.`,
   )
   if (!result.merged) fail(`GitHub did not merge #${wanted}: ${result.message ?? 'no reason given'}`)
   log('merged', pr, humanApproved ? 'the human approved it in the session' : 'Merge: auto, checks green')

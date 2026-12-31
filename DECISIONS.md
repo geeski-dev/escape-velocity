@@ -238,3 +238,19 @@ repo's `DECISIONS.md`.
 - **Cost:** the Preview appears only after the tests, up to the 5 s cutoff later when one hangs. Late output from finished tests is lost on React problems. Each sandbox's process lingers about 10 s after removal; a preview stuck in a loop burns a core until the watchdog removes it and about 10 s after. Reload needs the last compile kept. The old sandbox must be removed before the new one is added, or the new one waits for the old one's loop.
 - **Rejected alternative:** both at once, starting the preview at "loaded" (this entry's first draft, which wrongly counted two processes); one sandbox kept alive after the tests; a live preview that rebuilds as the user types (the user's call: code never runs half-typed). A separate process for each was not researched.
 - **Revisit when:** later use shows slow starts, or a problem needs the preview and tests to share state.
+
+## D27 — A second Claude reviews every pull request for bugs, on GitHub
+- **Date / status:** 2026-12-31 / accepted as a trial
+- **Decision:** `.github/workflows/bug-review.yml` runs Claude Code on each pull request from this repository. It looks only for bugs, and also reads the findings the builder skipped. It leaves one comment. During the trial its result never blocks a merge: an `auto` one waits for it to finish, and up to 10 minutes more if it found something. It runs on the human's Claude plan, through the repository secret `CLAUDE_CODE_OAUTH_TOKEN`.
+- **Why:** the builder's own two reviewers check standards and the spec, not bugs, and the builder decides which findings count. Nothing read an `auto` ticket's final code before it merged.
+- **Cost:** it uses the plan's limits on every change. The token lasts a year. Anyone who can push a branch here, an agent included, could write a workflow that reads it.
+- **Rejected alternative:** Anthropic's Code Review (Team and Enterprise plans only); the Claude Code GitHub Action (needs a wider GitHub token, and does more than read); a reviewer started by the orchestrator (runs only while it does).
+- **Revisit when:** ten pull requests have been reviewed. Then decide whether a serious finding should block an `auto` merge, whether hard tickets need another model, or whether to drop it.
+
+## D28 — A ticket may update an exact count it made out of date
+- **Date / status:** 2026-12-31 / accepted
+- **Decision:** an agent may change an exact number or list in an existing test without asking when its own ticket is the only reason it is out of date. The new value must be as exact as the old one, and the pull request body lists it.
+- **Why:** two of the first three parallel tickets stopped for this (`['Problem']` to `['Problem', 'Files']`, and 3 rows to 6). The second one came from two tickets meeting, so no ticket could have named it.
+- **Cost:** a wrong count could be "corrected" to match a bug. The bug review and the list in the pull request body are what would show it.
+- **Rejected alternative:** naming every such test in the tickets beforehand, which can't see a clash between two tickets; asking each time.
+- **Revisit when:** a count is changed to match a bug.
