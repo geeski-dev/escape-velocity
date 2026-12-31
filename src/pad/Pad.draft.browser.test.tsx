@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { pollRun } from '../runner/testHelpers'
 import { jsu1 } from '../problems/JSU-1/problem'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
+import { madeUpTypes1 } from '../problems/MADE-UP-TYPES-1/problem'
 import { MADE_UP_ORBIT } from '../problems/madeUpManifests'
 import type { Problem } from '../problems/problem'
 import {
@@ -13,16 +14,20 @@ import {
   editorPanel,
   editorText,
   fillEditor,
+  mountedEditor,
   mountPad,
+  openEditorTab,
   padReadyToRun,
   padWithEditor,
   press,
+  renderPad,
   runner,
   setUpPadTests,
   SHOWN_NAMES,
   status,
   testOutputLine,
   testRows,
+  UNDO,
   unmountPad,
 } from './testHelpers'
 
@@ -38,6 +43,20 @@ const OLD_DRAFT_KEY = 'escape-velocity:draft:JSU-1'
 
 const savedDraft = () => localStorage.getItem(DRAFT_KEY)
 const oldDraft = () => localStorage.getItem(OLD_DRAFT_KEY)
+
+/** Where the drafts of MADE-UP-TYPES-1's two files are kept. */
+const TWO_DRAFT_KEYS = {
+  'solution.ts': 'escape-velocity:draft:MADE-UP-TYPES-1/solution.ts',
+  'words.ts': 'escape-velocity:draft:MADE-UP-TYPES-1/words.ts',
+}
+
+/** Opens each of MADE-UP-TYPES-1's files in turn, the first one last, and returns their texts. */
+async function textOfBoth() {
+  await openEditorTab('words.ts')
+  const words = editorText()
+  await openEditorTab('solution.ts')
+  return { 'solution.ts': editorText(), 'words.ts': words }
+}
 
 const resetButton = () => editorPanel().getByRole('button', { name: 'Reset to starter' })
 const dialog = () => page.getByRole('dialog', { name: 'Reset to starter?' })
@@ -94,6 +113,33 @@ describe('the draft', () => {
     await padWithEditor()
 
     expect(editorText()).toBe(code)
+  })
+})
+
+describe('the drafts of two files', () => {
+  it('are saved apart as each is typed in, and both are there when the pad is opened again', async () => {
+    const { starter } = madeUpTypes1
+    await padWithEditor(madeUpTypes1)
+    await clickFirstLine()
+    await userEvent.keyboard('{Home}a')
+    // Only a file that was typed in has a draft.
+    expect({ ...localStorage }).toEqual({
+      [TWO_DRAFT_KEYS['solution.ts']]: `a${starter['solution.ts']}`,
+    })
+    await openEditorTab('words.ts')
+    await userEvent.keyboard('b')
+
+    expect({ ...localStorage }).toEqual({
+      [TWO_DRAFT_KEYS['solution.ts']]: `a${starter['solution.ts']}`,
+      [TWO_DRAFT_KEYS['words.ts']]: `b${starter['words.ts']}`,
+    })
+    unmountPad()
+    await padWithEditor(madeUpTypes1)
+
+    expect(await textOfBoth()).toEqual({
+      'solution.ts': `a${starter['solution.ts']}`,
+      'words.ts': `b${starter['words.ts']}`,
+    })
   })
 })
 
@@ -165,6 +211,65 @@ describe('Reset to starter', () => {
 
     expect(editorText()).toBe('// made-up starter\n')
     expect({ ...localStorage }).toEqual({ [DRAFT_KEY]: 'const other = 3' })
+  })
+
+  it('asks once for two files, puts both back, and Cmd+Z in each tab brings that file back', async () => {
+    localStorage.setItem(TWO_DRAFT_KEYS['solution.ts'], 'const mine = 1')
+    localStorage.setItem(TWO_DRAFT_KEYS['words.ts'], 'const word = 2')
+    await padWithEditor(madeUpTypes1)
+    // An edit to each just before the Reset, which the undo must not take back as well.
+    await openEditorTab('words.ts')
+    await userEvent.keyboard('{End}2')
+    await openEditorTab('solution.ts')
+    await userEvent.keyboard('{End}1')
+    const mine = { 'solution.ts': 'const mine = 11', 'words.ts': 'const word = 22' }
+    const mineSaved = {
+      [TWO_DRAFT_KEYS['solution.ts']]: mine['solution.ts'],
+      [TWO_DRAFT_KEYS['words.ts']]: mine['words.ts'],
+    }
+
+    await resetButton().click()
+    expect(dialog().element().textContent).toContain('every file')
+    await answer('Cancel').click()
+    expect(await textOfBoth()).toEqual(mine)
+    expect({ ...localStorage }).toEqual(mineSaved)
+
+    await resetButton().click()
+    await answer('Reset').click()
+    await expect.element(dialog()).not.toBeInTheDocument()
+    expect({ ...localStorage }).toEqual({})
+    expect(await textOfBoth()).toEqual(madeUpTypes1.starter)
+
+    await userEvent.keyboard(UNDO)
+    expect({ ...localStorage }).toEqual({ [TWO_DRAFT_KEYS['solution.ts']]: mine['solution.ts'] })
+    await openEditorTab('words.ts')
+    expect(editorText()).toBe(madeUpTypes1.starter['words.ts'])
+    await userEvent.keyboard(UNDO)
+
+    expect(await textOfBoth()).toEqual(mine)
+    expect({ ...localStorage }).toEqual(mineSaved)
+  })
+
+  it('is undone with the cursor back where it was, in the open file and in another', async () => {
+    const lines = 'one\ntwo\nthree\nfour\n'
+    localStorage.setItem(TWO_DRAFT_KEYS['solution.ts'], lines)
+    localStorage.setItem(TWO_DRAFT_KEYS['words.ts'], lines)
+    await padWithEditor(madeUpTypes1)
+    await openEditorTab('words.ts')
+    mountedEditor().setPosition({ lineNumber: 3, column: 2 })
+    await openEditorTab('solution.ts')
+    mountedEditor().setPosition({ lineNumber: 2, column: 3 })
+    await resetButton().click()
+    await answer('Reset').click()
+
+    await userEvent.keyboard(UNDO)
+    expect(editorText()).toBe(lines)
+    expect(mountedEditor().getPosition()).toMatchObject({ lineNumber: 2, column: 3 })
+    await openEditorTab('words.ts')
+    await userEvent.keyboard(UNDO)
+
+    expect(editorText()).toBe(lines)
+    expect(mountedEditor().getPosition()).toMatchObject({ lineNumber: 3, column: 2 })
   })
 
   it('makes the next Run run the starter', async () => {
@@ -273,6 +378,24 @@ describe('storage that fails', () => {
 
     await expect.element(notice()).not.toBeInTheDocument()
     expect(savedDraft()).toBe('short again')
+  })
+
+  it('keeps the notice while one file is not saved, though another is', async () => {
+    await padWithEditor(madeUpTypes1)
+    // Really full, as above.
+    mountedEditor().setValue('x'.repeat(5 * 1024 * 1024 + 1))
+    await expect.element(notice()).toBeVisible()
+
+    await openEditorTab('words.ts')
+    mountedEditor().setValue('const word = 2')
+
+    expect(localStorage.getItem(TWO_DRAFT_KEYS['words.ts'])).toBe('const word = 2')
+    // Rendered first, so that a notice about to go has gone.
+    renderPad()
+    expect(notice().query()).not.toBeNull()
+    await openEditorTab('solution.ts')
+    mountedEditor().setValue('short again')
+    await expect.element(notice()).not.toBeInTheDocument()
   })
 
   it('keeps and opens an old draft that is too big to copy, until a Reset removes it', async () => {
