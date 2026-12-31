@@ -39,7 +39,7 @@ function world() {
     git('add', '-A')
     git('commit', '-q', '-m', 'change')
   }
-  const ticket = (merge) => `# T\n\n**Blocked by:** none\n\n**Status:** ready-for-agent\n\n**Runs:** cloud\n\n**Merge:** ${merge}\n`
+  const ticket = (merge, status = 'ready-for-agent') => `# T\n\n**Blocked by:** none\n\n**Status:** ${status}\n\n**Runs:** cloud\n\n**Merge:** ${merge}\n`
   git('checkout', '-q', '-b', 'main')
   put({
     'shared.txt': 'one\n',
@@ -48,7 +48,7 @@ function world() {
     '.scratch/f/issues/33-auto.md': ticket('auto'),
   })
   git('push', '-q', 'origin', 'main')
-  const state = { pulls: [], checks: {}, green: ['Checks', 'Secret scan', 'Harness files'].map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })) }
+  const state = { pulls: [], checks: {}, green: ['Checks', 'Secret scan', 'Harness files'].map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', app: { slug: 'github-actions' } })) }
   const open = (number, ref, files, from = 'geeski/origin') => {
     git('checkout', '-q', '-b', ref, 'main')
     put(files)
@@ -67,12 +67,14 @@ function world() {
     return { status, out: stdout + stderr }
   }
   const calls = () => { try { return readFileSync(join(root, 'state.calls'), 'utf8') } catch { return '' } }
-  return { state, open, moveMain, queue, calls, git }
+  /** The change every real ticket's branch makes: its own ticket marked done. */
+  const finish = (name, merge = 'auto') => ({ [`.scratch/f/issues/${name}.md`]: ticket(merge, 'done') })
+  return { state, open, moveMain, queue, calls, git, finish, ticket }
 }
 
 test('an auto ticket with green checks is squash-merged at the commit that was checked', () => {
-  const { open, queue, calls } = world()
-  const sha = open(1, '31-auto', { 'a.txt': 'a\n' })
+  const { open, finish, queue, calls } = world()
+  const sha = open(1, '31-auto', { 'a.txt': 'a\n', ...finish('31-auto') })
   assert.match(queue('next').out, /#1 {2}ready {2}auto[\s\S]*NEXT: merge #1/)
   assert.equal(calls(), '')
   assert.match(queue('merge', '1').out, /#1: merged/)
@@ -80,7 +82,7 @@ test('an auto ticket with green checks is squash-merged at the commit that was c
 })
 
 test("a human ticket waits, and merges only with the human's yes", () => {
-  const { open, queue, calls } = world()
+  const { open, finish, queue, calls } = world()
   open(2, '32-human', { 'a.txt': 'a\n' })
   assert.match(queue('next').out, /human: look first[\s\S]*NEXT: human #2/)
   const refused = queue('merge', '2')
@@ -91,28 +93,28 @@ test("a human ticket waits, and merges only with the human's yes", () => {
 })
 
 test('a branch that rewrites its own ticket to auto is still human', () => {
-  const { open, queue } = world()
+  const { open, finish, queue } = world()
   open(2, '32-human', { '.scratch/f/issues/32-human.md': '**Merge:** auto\n' })
   assert.match(queue('merge', '2').out, /says human on main/)
 })
 
 test("a fork can't borrow a ticket's number", () => {
-  const { open, queue, calls } = world()
-  open(1, '31-auto', { 'a.txt': 'a\n' }, 'stranger/origin')
+  const { open, finish, queue, calls } = world()
+  open(1, '31-auto', { 'a.txt': 'a\n', ...finish('31-auto') }, 'stranger/origin')
   assert.match(queue('next').out, /Ignored 1 pull request\(s\) from forks[\s\S]*NEXT: idle/)
   assert.equal(queue('merge', '1', '--human-approved').status, 1)
   assert.equal(calls(), '')
 })
 
 test('a branch with no ticket on main is human', () => {
-  const { open, queue } = world()
+  const { open, finish, queue } = world()
   open(9, 'docs-something', { 'a.txt': 'a\n' })
   assert.match(queue('next').out, /no ticket on main for this branch[\s\S]*NEXT: human #9/)
 })
 
 test('main moved: the branch is updated, not merged', () => {
-  const { open, moveMain, queue, calls } = world()
-  const sha = open(1, '31-auto', { 'a.txt': 'a\n' })
+  const { open, finish, moveMain, queue, calls } = world()
+  const sha = open(1, '31-auto', { 'a.txt': 'a\n', ...finish('31-auto') })
   moveMain({ 'b.txt': 'b\n' })
   assert.match(queue('next').out, /NEXT: update #1/)
   assert.match(queue('merge', '1').out, /"behind", not "ready"/)
@@ -121,9 +123,9 @@ test('main moved: the branch is updated, not merged', () => {
 })
 
 test('clashes are named, with each other and with main', () => {
-  const { open, moveMain, queue, git } = world()
-  open(1, '31-auto', { 'shared.txt': 'two\n' })
-  open(3, '33-auto', { 'shared.txt': 'three\n' })
+  const { open, finish, moveMain, queue, git } = world()
+  open(1, '31-auto', { 'shared.txt': 'two\n', ...finish('31-auto') })
+  open(3, '33-auto', { 'shared.txt': 'three\n', ...finish('33-auto') })
   assert.match(queue('next').out, /#1 [\s\S]*clashes with #3 in shared\.txt[\s\S]*NEXT: merge #1/)
   moveMain({ 'shared.txt': 'four\n' })
   assert.match(queue('next').out, /conflict[\s\S]*conflicts with main in shared\.txt[\s\S]*NEXT: wait/)
@@ -131,9 +133,9 @@ test('clashes are named, with each other and with main', () => {
 })
 
 test('red checks and a red main stop a merge, whoever approved it', () => {
-  const { open, queue, state, git, calls } = world()
-  const sha = open(1, '31-auto', { 'a.txt': 'a\n' })
-  const red = [{ id: 9, name: 'Checks', status: 'completed', conclusion: 'failure' }]
+  const { open, finish, queue, state, git, calls } = world()
+  const sha = open(1, '31-auto', { 'a.txt': 'a\n', ...finish('31-auto') })
+  const red = [{ id: 9, name: 'Checks', status: 'completed', conclusion: 'failure', app: { slug: 'github-actions' } }]
   state.checks[sha] = [...state.green, ...red]
   assert.match(queue('merge', '1', '--human-approved').out, /"failed", not "ready"/)
   delete state.checks[sha]
@@ -144,8 +146,43 @@ test('red checks and a red main stop a merge, whoever approved it', () => {
 })
 
 test('bad input is refused, and tickets lists what can start', () => {
-  const { open, queue } = world()
+  const { open, finish, queue } = world()
   for (const args of [[], ['merge'], ['merge', 'x'], ['merge', '1', '--force']]) assert.equal(queue(...args).status, 1, args.join(' '))
-  open(1, '31-auto', { 'a.txt': 'a\n' })
+  open(1, '31-auto', { 'a.txt': 'a\n', ...finish('31-auto') })
   assert.match(queue('tickets').out, /most useful first: 32, 33/)
+})
+
+test("a human ticket's work on a branch named for an auto ticket is human", () => {
+  const { open, queue, finish, calls } = world()
+  open(1, '31-auto', { 'a.txt': 'a\n', ...finish('32-human', 'human (look first)') })
+  assert.match(queue('merge', '1').out, /says ticket 31, but it marks ticket 32 done/)
+  assert.equal(calls(), '')
+})
+
+test("a branch that turns another ticket's tag to auto is human", () => {
+  const { open, queue, finish, ticket } = world()
+  open(1, '31-auto', { ...finish('31-auto'), '.scratch/f/issues/32-human.md': ticket('auto') })
+  assert.match(queue('merge', '1').out, /changes ticket 32's Merge line/)
+})
+
+test('two tickets with one number are human', () => {
+  const { open, moveMain, queue, finish, ticket } = world()
+  moveMain({ '.scratch/g/issues/31-other.md': ticket('auto') })
+  open(1, '31-auto', finish('31-auto'))
+  assert.match(queue('merge', '1').out, /two tickets are numbered 31/)
+})
+
+test('a title or commit message that skips the checks stops the merge', () => {
+  const { open, queue, finish, state, calls } = world()
+  open(1, '31-auto', finish('31-auto'))
+  state.pulls[0].title = 'feat: a thing [skip ci]'
+  assert.match(queue('next').out, /skips-checks[\s\S]*tells GitHub to skip[\s\S]*NEXT: wait/)
+  assert.match(queue('merge', '1', '--human-approved').out, /"skips-checks", not "ready"/)
+  assert.equal(calls(), '')
+})
+
+test('main with no checks yet is said out loud', () => {
+  const { queue, state, git } = world()
+  state.checks[git('rev-parse', 'main')] = []
+  assert.match(queue('next').out, /main has no result yet for: Secret scan, Checks/)
 })

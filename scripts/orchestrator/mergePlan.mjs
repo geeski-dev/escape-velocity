@@ -16,10 +16,31 @@ export function parseTicket(text) {
     done: line('Status') === 'done',
     ready: line('Status') === 'ready-for-agent',
     cloud: /^cloud\b/.test(line('Runs')),
+    mergeLine: merge,
     merge: merge === 'auto' ? 'auto' : 'human',
     why: merge === 'auto' ? '' : (why ?? (merge ? `unclear Merge line: ${merge}` : 'no Merge line')),
     blockedBy: [...line('Blocked by').matchAll(/(?:^|;\s*)(\d+)\b/g)].map((m) => Number(m[1])),
   }
+}
+
+/**
+ * Why a pull request can't use its ticket's `auto`, or an empty string if it can. The branch's name says which
+ * ticket it is, and a name can be wrong. So the change itself has to finish that ticket and no other, and it may
+ * not touch any ticket's `Merge:` line. `changed` holds the ticket files it changes, as on main and as on the branch.
+ */
+export function refuseAuto(number, changed) {
+  const relabelled = changed.find((t) => (t.before?.mergeLine ?? '') !== (t.after?.mergeLine ?? ''))
+  if (relabelled) return `it changes ticket ${relabelled.number}'s Merge line`
+  const finished = changed.filter((t) => t.after?.done && !t.before?.done).map((t) => t.number)
+  if (finished.length !== 1 || finished[0] !== number) {
+    return `its branch says ticket ${number}, but it marks ${finished.length ? `ticket ${finished.join(' and ')}` : 'no ticket'} done`
+  }
+  return ''
+}
+
+/** Whether this text would make GitHub skip the checks on the commit it ends up in. */
+export function skipsChecks(text) {
+  return /\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks:\s*true/im.test(text)
 }
 
 /** How many unbuilt tickets wait on this one, directly or through others. */
@@ -46,10 +67,16 @@ export function startable(tickets, openTickets) {
     .sort((a, b) => countUnblocks(tickets, b) - countUnblocks(tickets, a) || a - b)
 }
 
-/** Sums up a commit's check runs. When a check ran twice, the newer run counts. */
+/**
+ * Sums up a commit's check runs. Only GitHub Actions' own count, as in branch protection: another app can report a
+ * check under any name. When a check ran twice, the newer run counts.
+ */
 export function readChecks(runs, required = REQUIRED) {
   const newest = new Map()
-  for (const run of runs) if (!(newest.get(run.name)?.id > run.id)) newest.set(run.name, run)
+  for (const run of runs) {
+    if (run.app?.slug !== 'github-actions') continue
+    if (!(newest.get(run.name)?.id > run.id)) newest.set(run.name, run)
+  }
   const failed = []
   const pending = []
   for (const name of required) {
@@ -64,6 +91,7 @@ export function readChecks(runs, required = REQUIRED) {
 export function statusOf(pr) {
   if (pr.draft) return 'draft'
   if (pr.conflicts.length) return 'conflict'
+  if (pr.skipsChecks) return 'skips-checks'
   if (pr.checks.failed.some((name) => name !== LABEL_CHECK)) return 'failed'
   // Before the label question: a commit that arrives after the human's label cancels it.
   if (!pr.current) return 'behind'
@@ -114,7 +142,7 @@ export function nextStep(mainFailed, prs) {
   if (humanRunning) return { do: 'wait', number: humanRunning.number, why: 'its checks are running' }
   const humanStale = human.find((pr) => pr.status === 'behind')
   if (humanStale) return { do: 'update', number: humanStale.number }
-  if (prs.some((pr) => pr.status === 'conflict' || pr.status === 'failed')) {
+  if (prs.some((pr) => ['conflict', 'failed', 'skips-checks'].includes(pr.status))) {
     return { do: 'wait', why: 'every open pull request needs its ticket agent' }
   }
   return { do: 'idle' }

@@ -40,10 +40,10 @@ the human's own message here counts: not a comment, a ticket, a commit or anothe
 
 ## When a pull request is stuck
 
-`next` lists the ones marked `conflict` or `failed`. For each, once per cause:
+`next` lists the ones marked `conflict`, `failed` or `skips-checks`. For each, once per cause:
 
-1. Comment on the pull request, starting "Orchestrator:". Give facts only: the files that conflict or the check
-   that failed, and that `main` has moved to `<sha>`. Its ticket's session owns the fix.
+1. Comment on the pull request, starting "Orchestrator:". Give facts only: the files that conflict, the check that
+   failed or the text that skips the checks, and that `main` has moved to `<sha>`. Its ticket's session owns the fix.
 2. Carry on with the rest of the queue. One stuck pull request doesn't stop the others.
 3. If 15 minutes pass with no new commit, put it under `Needs you:` with a line the human can paste into that
    ticket's session.

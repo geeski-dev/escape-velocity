@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  countUnblocks, inOrder, nextStep, parseTicket, readChecks, refuseMerge, startable, statusOf,
+  countUnblocks, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, skipsChecks, startable, statusOf,
 } from './mergePlan.mjs'
 
 const pr = (number, over = {}) => ({
@@ -14,7 +14,7 @@ test('a ticket: its lines are read, and an unclear Merge line counts as human', 
     '**Blocked by:** 25 (New layout, 3 panels); 28 (Made-up problems)', '**Status:** ready-for-agent',
     '**Runs:** cloud', '**Merge:** auto',
   ]))
-  assert.deepEqual(t, { done: false, ready: true, cloud: true, merge: 'auto', why: '', blockedBy: [25, 28] })
+  assert.deepEqual(t, { done: false, ready: true, cloud: true, mergeLine: 'auto', merge: 'auto', why: '', blockedBy: [25, 28] })
   const merge = (line) => { const { merge: m, why } = parseTicket(ticket([line])); return [m, why] }
   assert.deepEqual(merge('**Merge:** human (first wave; changes `vite.config.ts`)'), ['human', 'first wave; changes `vite.config.ts`'])
   assert.deepEqual(merge('**Status:** done'), ['human', 'no Merge line'])
@@ -46,7 +46,7 @@ test('startable: blockers done, cloud, no pull request yet, most useful first', 
 })
 
 test('checks: a missing or running check is pending, and the newer run counts', () => {
-  const ok = (name, id = 1) => ({ name, id, status: 'completed', conclusion: 'success' })
+  const ok = (name, id = 1) => ({ name, id, status: 'completed', conclusion: 'success', app: { slug: 'github-actions' } })
   assert.deepEqual(readChecks([ok('Checks')]), { failed: [], pending: ['Secret scan', 'Harness files'] })
   assert.deepEqual(
     readChecks([ok('Checks', 5), { ...ok('Checks', 4), conclusion: 'failure' }, ok('Secret scan'), ok('Harness files')]),
@@ -61,11 +61,40 @@ test('checks: a missing or running check is pending, and the newer run counts', 
   }
 })
 
+test("checks: another app can't answer for GitHub Actions", () => {
+  const run = (id, conclusion, slug) => ({ name: 'Checks', id, status: 'completed', conclusion, app: { slug } })
+  const runs = [run(1, 'failure', 'github-actions'), run(2, 'success', 'some-app')]
+  assert.deepEqual(readChecks(runs, ['Checks']).failed, ['Checks'])
+  assert.deepEqual(readChecks([runs[1]], ['Checks']).pending, ['Checks'])
+})
+
+test('auto: the change must finish the ticket its branch names, and leave every Merge line alone', () => {
+  const t = (done, mergeLine = 'auto') => ({ done, mergeLine })
+  const own = { number: 31, before: t(false), after: t(true) }
+  const refuse = (...changed) => refuseAuto(31, changed)
+  assert.equal(refuse(own), '')
+  assert.equal(refuse(own, { number: 40, before: t(false, 'human'), after: t(false, 'human') }), '')
+  assert.match(refuse(), /marks no ticket done/)
+  assert.match(refuse({ number: 36, before: t(false, 'human (look)'), after: t(true, 'human (look)') }), /says ticket 31, but it marks ticket 36 done/)
+  assert.match(refuse(own, { number: 36, before: t(false), after: t(true) }), /marks ticket 31 and 36 done/)
+  assert.match(refuse(own, { number: 40, before: t(false, 'human'), after: t(false, 'auto') }), /changes ticket 40's Merge line/)
+  assert.match(refuse(own, { number: 60, before: null, after: t(false, 'auto') }), /changes ticket 60's Merge line/)
+  assert.match(refuse(own, { number: 40, before: t(false, 'human'), after: null }), /changes ticket 40's Merge line/)
+})
+
+test('text that makes GitHub skip the checks is spotted', () => {
+  for (const text of ['fix: x [skip ci]', 'a\n\n[CI SKIP]', '[no ci] a', 'a [skip actions]', 'a [actions skip]', 'a\n\nskip-checks: true']) {
+    assert.equal(skipsChecks(text), true, text)
+  }
+  assert.equal(skipsChecks('docs: say when to skip ci'), false)
+})
+
 test('status: the first thing that stops a merge wins', () => {
   const at = (over) => statusOf({ draft: false, conflicts: [], current: true, checks: { failed: [], pending: [] }, ...over })
   assert.equal(at({}), 'ready')
   assert.equal(at({ draft: true, conflicts: ['a'] }), 'draft')
   assert.equal(at({ conflicts: ['a'], current: false }), 'conflict')
+  assert.equal(at({ skipsChecks: true }), 'skips-checks')
   assert.equal(at({ checks: { failed: ['Checks'], pending: [] }, current: false }), 'failed')
   assert.equal(at({ checks: { failed: ['Harness files', 'Checks'], pending: [] } }), 'failed')
   assert.equal(at({ checks: { failed: [], pending: ['Checks'] } }), 'pending')

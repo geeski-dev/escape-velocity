@@ -15,7 +15,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  REQUIRED, countUnblocks, describe, inOrder, nextStep, parseTicket, readChecks, refuseMerge, startable, statusOf,
+  REQUIRED, countUnblocks, describe, inOrder, nextStep, parseTicket, readChecks, refuseAuto, refuseMerge, skipsChecks,
+  startable, statusOf,
 } from './mergePlan.mjs'
 
 const run = (file, args, options = {}) =>
@@ -38,13 +39,34 @@ function repoName() {
   return `${match[1]}/${match[2]}`
 }
 
+const ticketNumber = (path) => Number(path.match(/\/issues\/(\d+)-[^/]+\.md$/)?.[1] ?? NaN)
+
 function readTickets() {
   const tickets = new Map()
   for (const path of git('ls-tree', '-r', '--name-only', 'origin/main', '.scratch').split('\n')) {
-    const number = path.match(/\/issues\/(\d+)-[^/]+\.md$/)?.[1]
-    if (number) tickets.set(Number(number), parseTicket(git('show', `origin/main:${path}`)))
+    const number = ticketNumber(path)
+    if (!number) continue
+    const ticket = parseTicket(git('show', `origin/main:${path}`))
+    const twice = tickets.has(number) && { merge: 'human', why: `two tickets are numbered ${number}` }
+    tickets.set(number, { ...ticket, ...twice })
   }
   return tickets
+}
+
+/** The ticket files a branch changes, each as it is on main and on the branch. */
+function changedTickets(sha) {
+  const at = (ref, path) => {
+    try {
+      return parseTicket(git('show', `${ref}:${path}`))
+    } catch {
+      return null // not there: the branch adds or deletes it
+    }
+  }
+  const base = git('merge-base', 'origin/main', sha)
+  return git('diff', '--name-only', '--no-renames', base, sha, '--', '.scratch')
+    .split('\n')
+    .filter(ticketNumber)
+    .map((path) => ({ number: ticketNumber(path), before: at(base, path), after: at(sha, path) }))
 }
 
 /** The files that clash if these two are merged. Nothing is written to the working tree or to a branch. */
@@ -85,14 +107,16 @@ function readQueue() {
     const sha = git('rev-parse', ref)
     const number = Number(pr.head.ref.match(/^(\d+)-/)?.[1] ?? NaN)
     const ticket = tickets.get(number)
+    const noAuto = ticket?.merge === 'auto' ? refuseAuto(number, changedTickets(sha)) : ''
     return {
       number: pr.number,
       title: pr.title,
       sha,
       draft: pr.draft,
       ticket: ticket ? number : null,
-      merge: ticket?.merge ?? 'human',
-      why: ticket ? ticket.why : 'no ticket on main for this branch',
+      merge: noAuto ? 'human' : (ticket?.merge ?? 'human'),
+      why: noAuto || (ticket ? ticket.why : 'no ticket on main for this branch'),
+      skipsChecks: skipsChecks(`${pr.title}\n${git('log', '--format=%B', `origin/main..${sha}`)}`),
       unblocks: ticket ? countUnblocks(tickets, number) : 0,
       checks: checksOf(sha, REQUIRED),
       current: isAncestor(main, sha),
@@ -112,9 +136,9 @@ function readQueue() {
   })
   for (const pr of prs) pr.status = statusOf(pr)
   // `Harness files` runs on pull requests only, so main has the other two.
-  const mainFailed = checksOf(main, REQUIRED.filter((name) => name !== 'Harness files')).failed
+  const mainChecks = checksOf(main, REQUIRED.filter((name) => name !== 'Harness files'))
   const forks = open.length - ours.length
-  return { repo, main, tickets, prs: inOrder(prs), forks, step: nextStep(mainFailed, prs) }
+  return { repo, main, tickets, prs: inOrder(prs), forks, mainPending: mainChecks.pending, step: nextStep(mainChecks.failed, prs) }
 }
 
 /** One row in the shared log. It must never change what happened, so every failure is swallowed. */
@@ -132,11 +156,13 @@ function log(decision, pr, reason) {
   }
 }
 
-function show({ prs, forks, step }) {
+function show({ prs, forks, mainPending, step }) {
+  if (mainPending.length) console.log(`main has no result yet for: ${mainPending.join(', ')}`)
   if (!prs.length) console.log('No open pull requests.')
   for (const pr of prs) {
     const notes = []
     if (pr.merge === 'human') notes.push(`human: ${pr.why}`)
+    if (pr.skipsChecks) notes.push('its title or a commit message tells GitHub to skip the checks on main')
     if (pr.conflicts.length) notes.push(`conflicts with main in ${pr.conflicts.join(', ')}`)
     if (pr.checks.failed.length) notes.push(`failed: ${pr.checks.failed.join(', ')}`)
     for (const [other, files] of Object.entries(pr.clashFiles)) notes.push(`clashes with #${other} in ${files.join(', ')}`)
