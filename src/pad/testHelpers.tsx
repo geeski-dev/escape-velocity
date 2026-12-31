@@ -110,7 +110,7 @@ export const status = () => page.getByRole('status')
 
 // The three boxes the pad is made of, under its top row.
 export const sidePanel = () => page.getByRole('region', { name: 'Side panel' })
-export const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
+export const editorPanel = () => page.getByRole('region', { name: 'Editor' })
 export const bottomPanel = () => page.getByRole('region', { name: 'Bottom panel' })
 
 // What each tab of the side panel and the bottom panel opens. These are found while their tab is
@@ -129,6 +129,21 @@ export const tabText = (title: string) => tab(title).element().textContent
 /** What the bottom panel's open tab says: its title, then its label if it has one. */
 export const bottomTabText = () =>
   bottomPanel().getByRole('tab', { selected: true }).element().textContent
+
+/** The editor's tabs, one for each file, in the order shown. */
+export const editorTabs = () =>
+  editorPanel()
+    .getByRole('tab')
+    .elements()
+    .map((each) => ({
+      file: each.textContent,
+      open: each.getAttribute('aria-selected') === 'true',
+    }))
+
+/** Opens a file in the editor, with a real click on its tab. */
+export async function openEditorTab(fileName: string) {
+  await editorPanel().getByRole('tab', { name: fileName, exact: true }).click()
+}
 
 /** Opens a tab and returns once React has rendered it, before any Run event can arrive. */
 export function openTab(title: string) {
@@ -223,6 +238,12 @@ export async function fillEditor(code: string) {
 /** Mounts a pad and waits until its editor is there, with the starter in it or a saved draft. */
 export async function padWithEditor() {
   mountPad()
+  await expect.element(editorInput()).toBeInTheDocument()
+}
+
+/** Mounts a pad on a problem and waits until its editor is there. */
+export async function padOpenOn(problem: Problem) {
+  mountPad(runner, problem)
   await expect.element(editorInput()).toBeInTheDocument()
 }
 

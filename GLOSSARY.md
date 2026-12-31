@@ -54,6 +54,7 @@ The words this project uses, so specs, tickets, tests and code all say the same 
 |---|---|---|
 | **Pad** | The working screen: editor, Run, console, test output, preview. v0 is the pad alone. | IDE, playground |
 | **Side panel** | The panel at the left of the pad, beside the editor. Its tab, Problem, shows the problem. It can be collapsed to a thin strip. | left column, sidebar |
+| **Editor tab** | The editor's tab for one of the problem's files. Every file has one, in the order of the files list, always open and with no close button. Each file keeps its own text, undo history and draft. | file tab (the Files tab is in the side panel) |
 | **Bottom panel** | The panel under the side panel and the editor, as wide as the pad. Its tabs are Console and Test output, one open at a time, and each tab's label sums up what it holds. It can be collapsed to its tabs. | output panel, drawer |
 | **Run** | Pressing Run: the code and its tests execute once. A rep usually has many Runs. | execute, submit |
 | **Draft** | The user's current code for one file of a problem, kept in the browser so a reload doesn't lose it. Each file has its own. Not an attempt: nothing about it is logged. | autosave, saved code |
