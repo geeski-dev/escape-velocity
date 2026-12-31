@@ -63,15 +63,17 @@ export const reactTestHooks: TestHooks = {
     globals.jest = { advanceTimersByTime: (ms) => void clock.tick(ms) }
     return clock
   },
-  endTests() {
+  endTest() {
     currentUser = undefined
     delete globals.jest
+  },
+  endTests() {
     // Off, or a timer the last test left behind would log a warning about a finished test.
     globals.IS_REACT_ACT_ENVIRONMENT = false
   },
 }
 
-/** The clock's methods that run timers. */
+/** The clock's methods that run what is waiting on it: timers, frames and microtasks. */
 const MOVES = [
   'tick',
   'tickAsync',

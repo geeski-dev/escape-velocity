@@ -93,7 +93,7 @@ function isBuildFailure(error: unknown): error is esbuild.BuildFailure {
  * which the user never sees.
  */
 async function missingExportErrors(input: CompileInput): Promise<CompileError[]> {
-  const hiddenTest = await withoutTypes(input)
+  const hiddenTest = await asJavaScript(input)
   const imported = Object.keys(input.files)
     .map((file) => ({ file, names: importedNames(hiddenTest, importPathsOf(file)) }))
     .filter(({ names }) => names.length > 0)
@@ -128,7 +128,7 @@ const TARGET_ACORN_READS = 'es2022'
  * import whose names are never read, as it does in the bundle, so neither
  * treats one as imported.
  */
-async function withoutTypes({ hiddenTestSource, stack }: CompileInput): Promise<string> {
+async function asJavaScript({ hiddenTestSource, stack }: CompileInput): Promise<string> {
   const sourcefile = hiddenTestFile(stack)
   const { code } = await esbuild.transform(hiddenTestSource, {
     loader: loaderOf(sourcefile),

@@ -102,11 +102,13 @@ export interface TestHooks {
   startTests(): void
   /**
    * Before each test, on the real timers: clears away what the last test left on the page. A
-   * throw fails the test it comes before, so what went wrong is never lost.
+   * throw fails the test that was about to start, and the Run goes on to the one after it.
    */
   cleanUp(): void
   /** Before each test, after `cleanUp`. Given the test's clock, if it has one, returns the one it is to use. */
   startTest(installed: Clock | undefined): Clock | undefined
+  /** After each test, passed or failed. */
+  endTest(): void
   /** After the last test. */
   endTests(): void
 }
@@ -154,6 +156,7 @@ async function resultOf(
     const error = runError(thrown)
     return { type: 'test', name, result: 'failed', message: errorLine(error), detail: null, error }
   } finally {
+    hooks?.endTest()
     installedClock?.uninstall()
     installedClock = undefined
   }

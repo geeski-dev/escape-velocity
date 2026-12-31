@@ -122,6 +122,16 @@ export const DEFINE_GET_STUCK = `
   function getStuck() { while (realNow() < stuckUntil) {} }
 `
 
+/** What each hidden test reported: its name, then "passed" or why it failed. */
+export const results = (events: RunEvent[]) =>
+  events
+    .filter((event) => event.type === 'test')
+    .map((event) => [event.name, event.result === 'passed' ? 'passed' : event.message])
+
+/** The text of each console call, in order. */
+export const consoleTexts = (events: RunEvent[]) =>
+  events.filter((event) => event.type === 'console').map((event) => event.text)
+
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** After one of these, a Run emits nothing more that a test waits for. */
@@ -153,6 +163,14 @@ export function runUntilResultsAreIn(runner: Runner, code: string) {
 }
 
 /**
+ * The one use of Playwright's DevTools session here. Its own types come with Node's, which the
+ * app's type-check keeps out.
+ */
+interface DevToolsSession {
+  send(method: 'Page.bringToFront'): Promise<unknown>
+}
+
+/**
  * Starts Runs for one test file and keeps their handles, so the file's
  * `afterEach` can discard every Run a test made. Call it at the top of the file:
  * it also makes one Run before the file's first test, so that no test waits for
@@ -164,10 +182,12 @@ export function trackRuns(runner: Runner) {
   let handles: RunHandle[] = []
 
   beforeAll(async () => {
-    // Vitest runs file after file in one browser page, each in a frame of its own. If the frame it
-    // has just removed held a sandbox with focus, the page has none, and `focus()` in this file's
-    // sandboxes would send no event. user-event then types without React hearing it.
-    window.focus()
+    // Vitest runs file after file in one browser page. A real Tab key in an earlier file can have
+    // taken focus out of the page, to the browser's own controls. `focus()` in a sandbox then sends
+    // no event, and user-event types without React hearing it. Only this brings focus back.
+    // Imported here because a Node test uses this file too, and can't load it.
+    const { cdp } = await import('vitest/browser')
+    await (cdp() as DevToolsSession).send('Page.bringToFront')
     expect(await runUntilResultsAreIn(runner, '')).toContainEqual(TESTS_DONE)
   })
 

@@ -6,6 +6,11 @@
 declare module 'pad:test' {
   export const test: typeof import('./testApi').test
   export const expect: typeof import('./testApi').expect
+  /**
+   * The test's fake clock. For a `react-ts` problem each move runs inside `act`, so React shows what
+   * changed only once the move is over. An effect that starts the next timer needs a move of its
+   * own: tick three times by a second, not once by three.
+   */
   export const clock: typeof import('./testApi').clock
 
   // For a `react-ts` problem only: the plain runtime has none of these.

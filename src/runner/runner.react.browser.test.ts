@@ -1,7 +1,7 @@
 /** What a `react-ts` problem's files and hidden test get that a `ts` problem's don't. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { createRunner, type FileTexts, type RunEvent, type RunProblem } from './runner'
-import { frameAt, log, pollRun, trackRuns } from './testHelpers'
+import { createRunner, type FileTexts, type RunProblem } from './runner'
+import { consoleTexts, frameAt, log, pollRun, results, trackRuns } from './testHelpers'
 
 const { start, runToTestsDone, compileErrors, discardRuns } = trackRuns(createRunner())
 
@@ -18,15 +18,6 @@ const reactProblem = (tests: string, changes: Partial<RunProblem> = {}): RunProb
   stack: 'react-ts',
   ...changes,
 })
-
-/** What each hidden test reported: its name, then "passed" or why it failed. */
-const results = (events: RunEvent[]) =>
-  events
-    .filter((event) => event.type === 'test')
-    .map((event) => [event.name, event.result === 'passed' ? 'passed' : event.message])
-
-const consoleTexts = (events: RunEvent[]) =>
-  events.flatMap((event) => (event.type === 'console' ? [event.text] : []))
 
 describe('a React component in the test sandbox', () => {
   it('is rendered with its props, from `.tsx` files that import each other, and found by its role', async () => {
@@ -238,6 +229,26 @@ describe('user', () => {
     expect(consoleTexts(events)).toEqual(['Shift with Shift', 'b'])
   })
 
+  it('is gone once its test is over', async () => {
+    const problem = reactProblem(`
+      test('leaves a timer', () => {
+        setTimeout(() => {
+          try {
+            void user.click(document.body)
+            console.log('there was a user')
+          } catch (error) {
+            console.log((error as Error).message)
+          }
+        }, 100)
+      })
+    `)
+    const { events } = start('', problem)
+
+    await pollRun(() => consoleTexts(events)).toEqual([
+      'There is no user here. It is there only while a test runs.',
+    ])
+  })
+
   it('says so when it is used outside a test', async () => {
     const problem = reactProblem(`void user.click(document.body)`)
     const { events } = start('', problem)
@@ -291,6 +302,43 @@ describe('the page between tests', () => {
   })
 })
 
+describe('a component that throws as it is unmounted', () => {
+  it('fails the next test only, and the Run goes on', async () => {
+    const app = `
+      import { useEffect } from 'react'
+
+      export const door = { stuck: false }
+
+      export function App() {
+        useEffect(() => () => {
+          if (door.stuck) throw new RangeError('stuck')
+        }, [])
+        return null
+      }
+    `
+    const problem = reactProblem(`
+      import { App, door } from './App'
+
+      test('leaves it stuck', () => {
+        render(<App />)
+        door.stuck = true
+      })
+
+      test('comes next', () => {})
+
+      test('comes after that', () => {})
+    `)
+
+    const events = await runToTestsDone({ 'App.tsx': app }, problem)
+
+    expect(results(events)).toEqual([
+      ['leaves it stuck', 'passed'],
+      ['comes next', 'RangeError: stuck'],
+      ['comes after that', 'passed'],
+    ])
+  })
+})
+
 describe('a problem that requires the clock', () => {
   const requiresClock = { requires: ['clock' as const] }
 
@@ -331,7 +379,7 @@ describe('a problem that requires the clock', () => {
     expect(consoleTexts(events)).toEqual([])
   })
 
-  it('shows what a tick changed at once, with no warning from React, however the clock is moved', async () => {
+  it('shows what a tick changed at once, with no warning from React, whichever method runs the timers', async () => {
     const problem = reactProblem(`
       import { App } from './App'
 
@@ -363,6 +411,40 @@ describe('a problem that requires the clock', () => {
 
     const names = ['tick', 'tickAsync', 'jump', 'next', 'nextAsync', 'runAll', 'runAllAsync', 'runToLast', 'runToLastAsync']
     expect(results(events)).toEqual(names.map((name) => [name, 'passed']))
+    expect(consoleTexts(events)).toEqual([])
+  })
+})
+
+describe('a move to the next frame, or through the microtasks alone', () => {
+  it('shows what it changed at once too, with no warning from React', async () => {
+    const app = `
+      import { useState } from 'react'
+
+      export let show = (text: string) => {}
+
+      export function App() {
+        const [text, setText] = useState('')
+        show = setText
+        return text
+      }
+    `
+    const problem = reactProblem(`
+      import { App, show } from './App'
+
+      test('moves', () => {
+        render(<App />)
+        queueMicrotask(() => show('a microtask'))
+        clock.runMicrotasks()
+        expect(document.body.textContent).to.equal('a microtask')
+        requestAnimationFrame(() => show('a frame'))
+        clock.runToFrame()
+        expect(document.body.textContent).to.equal('a frame')
+      })
+    `, { requires: ['clock'] })
+
+    const events = await runToTestsDone({ 'App.tsx': app }, problem)
+
+    expect(results(events)).toEqual([['moves', 'passed']])
     expect(consoleTexts(events)).toEqual([])
   })
 })

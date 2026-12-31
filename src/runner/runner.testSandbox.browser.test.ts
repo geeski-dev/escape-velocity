@@ -3,24 +3,19 @@ import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import announcerPath from './fixtures/announcesItself.svg?no-inline'
 import { drawnProblem } from './fixtures/drawnProblem/problem'
-import { createRunner, type RunEvent, type RunProblem } from './runner'
+import { createRunner, type RunProblem } from './runner'
 import {
   LOADED,
   log,
   NO_TESTS,
   PLACEMENT_WINDOW_SIZES,
   pollRun,
+  results,
   sandboxes,
   trackRuns,
 } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
-
-/** What each hidden test reported: its name, then "passed" or why it failed. */
-const results = (events: RunEvent[]) =>
-  events
-    .filter((event) => event.type === 'test')
-    .map((event) => [event.name, event.result === 'passed' ? 'passed' : event.message])
 
 /** Puts a focused text box on the page, as the editor is when a Run starts. */
 function focusedTextBox() {

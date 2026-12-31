@@ -136,7 +136,10 @@ export interface RunProblem {
   requires: Capability[]
   /** The packages the problem lets the user's code and the hidden test import. */
   allowedImports: string[]
-  /** What the problem is written in. Only a `react-ts` problem's test sandbox may take focus. */
+  /**
+   * What the problem is written in. A `react-ts` problem's hidden test may hold JSX, and its Run
+   * gets the React runtime and a test sandbox that may take focus.
+   */
   stack: Stack
 }
 
