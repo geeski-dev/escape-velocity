@@ -1,0 +1,114 @@
+diff --git a/src/pad/Pad.files.browser.test.tsx b/src/pad/Pad.files.browser.test.tsx
+index 3bf6d11..2c4c92e 100644
+--- a/src/pad/Pad.files.browser.test.tsx
++++ b/src/pad/Pad.files.browser.test.tsx
+@@ -12,8 +12,10 @@ import {
+   editorPanel,
+   editorTabs,
+   editorText,
++  filesPanel,
+   mountedEditor,
+   openEditorTab,
++  openTab,
+   padWithEditor,
+   press,
+   runButton,
+@@ -154,6 +156,46 @@ describe('the arrow keys on the editor tabs', () => {
+   })
+ })
+ 
++describe('the Files tab', () => {
++  const listed = () =>
++    filesPanel()
++      .getByRole('listitem')
++      .elements()
++      .map((item) => item.textContent)
++
++  it('lists the same files in the same order, marks the open one, and has only them to press', async () => {
++    await padWithEditor(madeUpTypes1)
++    openTab('Files')
++
++    expect(listed()).toEqual(['solution.ts', 'words.ts'])
++    const buttons = filesPanel().getByRole('button').elements()
++    // One for each file and no other, so none that renames or deletes one.
++    expect(
++      buttons.map((button) => [button.textContent, button.getAttribute('aria-current')]),
++    ).toEqual([
++      ['solution.ts', 'true'],
++      ['words.ts', null],
++    ])
++  })
++
++  it('opens the editor tab of the file that is clicked, ready to type in', async () => {
++    await padWithEditor(madeUpTypes1)
++    openTab('Files')
++
++    await filesPanel().getByRole('button', { name: 'words.ts' }).click()
++
++    expect(editorTabs()).toEqual([
++      { file: 'solution.ts', open: false },
++      { file: 'words.ts', open: true },
++    ])
++    await expect
++      .element(filesPanel().getByRole('button', { name: 'words.ts' }))
++      .toHaveAttribute('aria-current', 'true')
++    await userEvent.keyboard('a')
++    expect(editorText()).toBe(`a${starter['words.ts']}`)
++  })
++})
++
+ describe('each file', () => {
+   it('keeps the place of its cursor while another is open', async () => {
+     await padWithEditor(madeUpTypes1)
+diff --git a/src/pad/Pad.tsx b/src/pad/Pad.tsx
+index fa2eecb..6e14274 100644
+--- a/src/pad/Pad.tsx
++++ b/src/pad/Pad.tsx
+@@ -8,9 +8,10 @@ import {
+   type RunHandle,
+   type Runner,
+ } from '../runner/runner'
+-import { CodeEditor } from './CodeEditor'
++import { CodeEditor, type CodeEditorHandle } from './CodeEditor'
+ import { ConsolePanel } from './ConsolePanel'
+ import { readDrafts, removeDrafts, saveDraft } from './draftStore'
++import { FilesPanel } from './FilesPanel'
+ import { ProblemPanel } from './ProblemPanel'
+ import { runShortcut } from './runShortcut'
+ import {
+@@ -72,6 +73,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
+     ),
+   )
+   const [openFile, setOpenFile] = useState(fileNames[0])
++  const editor = useRef<CodeEditorHandle>(null)
+   /** Whether every edit so far is saved as a draft, as far as the browser's storage has said. */
+   const [storageWorks, setStorageWorks] = useState(draftsAtOpen.worked)
+   /** The current text of every file. A ref: the editor holds its own text, so nothing here renders it. */
+@@ -210,10 +212,26 @@ export function Pad({ runner, problem, backLink }: PadProps) {
+             collapses="left"
+             openTab={sideTab}
+             onOpenTab={setSideTab}
+-            tabs={[{ title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> }]}
++            tabs={[
++              { title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> },
++              {
++                title: 'Files',
++                content: (
++                  <FilesPanel
++                    fileNames={fileNames}
++                    openFile={openFile}
++                    onPick={(fileName) => {
++                      setOpenFile(fileName)
++                      editor.current?.focus()
++                    }}
++                  />
++                ),
++              },
++            ]}
+             className="shrink-0 @max-wide:not-data-collapsed:w-60 @wide:not-data-collapsed:w-80"
+           />
+           <CodeEditor
++            ref={editor}
+             fileNames={fileNames}
+             readCode={() => code.current}
+             openFile={openFile}

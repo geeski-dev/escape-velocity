@@ -28,9 +28,9 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files
 **Notes:**
 
 - Adding and deleting files is ticket 48.
-- **Waiting for the human:** `Pad.tabs.browser.test.tsx`, "has one tab, Problem, which is open", asserts that the side panel's tabs are exactly `['Problem']`. The Files tab makes it fail, and this ticket doesn't name the test, so it needs approval to expect `['Problem', 'Files']`. Until then the Files tab's component is on the branch and the pad doesn't show it.
+- **Waiting for the human:** `Pad.tabs.browser.test.tsx`, "has one tab, Problem, which is open", asserts that the side panel's tabs are exactly `['Problem']`. The Files tab makes it fail, and this ticket doesn't name the test, so it needs approval to expect `['Problem', 'Files']`. Until then the Files tab's component is on the branch and the pad doesn't show it. The lines that show it, and their two tests, are in `.scratch/pad-react-preview/32-files-tab.patch`: once approved, `git apply` it, change the test and delete the patch.
 - **Decided while building:**
-  - Each pad's Monaco models get a folder of their own. Monaco's TypeScript worker tells whether a file changed by its path and version, and every new model starts at version 1, so a second pad's `solution.ts` was checked as the first one's code. `main` had this too.
+  - Each pad's Monaco models get a folder of their own. Monaco's TypeScript worker tells whether a file changed by its path and version, and every new model starts at version 1, so a second pad's `solution.ts` was checked as the first one's code. `main` gives every pad the same path, so it should have this too (read, not run).
   - Monaco checks a file when the editor shows it (`onlyVisible`), because an edit to another file can change what its imports are. Its worker is told of every file before that. Turning off any of the three settings fails a test.
   - `moduleDetection: force` is set now, though it is on ticket 30's options list: with several models, two files with no import or export would share one scope. Ticket 30 should take it into its list.
   - CSS isn't registered with Monaco. Its language already follows a file's extension, so ticket 46 only has to register CSS. Its import also makes Vite reload the first test run on a warm cache.
