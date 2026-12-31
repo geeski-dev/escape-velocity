@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
-import type { FileTexts } from '../runner/runner'
+import type { FileTexts, Stack } from '../runner/runner'
 import { createFileModels } from './fileModels'
 import { ResetButton } from './ResetButton'
 import { TabList } from './TabList'
@@ -39,6 +39,8 @@ interface CodeEditorProps {
   ref?: Ref<CodeEditorHandle>
   /** The files, in the order of their tabs. */
   fileNames: readonly string[]
+  /** What the problem is written in. Read once, when the editor mounts. */
+  stack: Stack
   /** The code each file opens with: its latest. Called when the files open, and not on a render. */
   readCode: () => FileTexts
   /** The file the editor shows. */
@@ -58,6 +60,7 @@ interface CodeEditorProps {
 export function CodeEditor({
   ref,
   fileNames,
+  stack,
   readCode,
   openFile,
   onOpenFile,
@@ -68,7 +71,7 @@ export function CodeEditor({
 }: CodeEditorProps) {
   /** Null until Monaco has loaded. */
   const [editor, setEditor] = useState<MonacoEditor | null>(null)
-  const [models] = useState(createFileModels)
+  const [models] = useState(() => createFileModels(stack))
   const contentId = useId()
   useImperativeHandle(ref, () => ({ focus: () => editor?.focus() }), [editor])
 

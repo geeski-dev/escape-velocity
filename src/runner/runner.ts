@@ -251,7 +251,8 @@ export function createRunner({
       // Beside the compile, not after it. Never settles when the problem doesn't check types.
       const typeRows = new Promise<TypeRow[]>((resolve) => {
         if (!requires.includes('typecheck')) return
-        endTypeCheck = typeCheckWorker.check({ files, hiddenTypeTestSource }, resolve)
+        const input = { files, stack: problemStack, hiddenTypeTestSource }
+        endTypeCheck = typeCheckWorker.check(input, resolve)
       })
 
       void startCompiler(wasmURL)
