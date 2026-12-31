@@ -47,11 +47,11 @@ function scriptedRunner() {
 }
 
 describe('the side panel', () => {
-  it('has one tab, Problem, which is open', () => {
+  it('has the tabs Problem and Files, and opens on Problem', () => {
     mountPad()
 
     const tabs = sidePanel().getByRole('tab').elements()
-    expect(tabs.map((each) => each.textContent)).toEqual(['Problem'])
+    expect(tabs.map((each) => each.textContent)).toEqual(['Problem', 'Files'])
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     expect(problemPanel().element()).toBeVisible()
   })

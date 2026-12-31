@@ -2,11 +2,13 @@ import { useId, useRef } from 'react'
 
 interface ResetButtonProps {
   disabled: boolean
+  /** How many files a reset puts back. */
+  fileCount: number
   onConfirm: () => void
 }
 
 /** "Reset to starter", which asks before it does anything. */
-export function ResetButton({ disabled, onConfirm }: ResetButtonProps) {
+export function ResetButton({ disabled, fileCount, onConfirm }: ResetButtonProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const headingId = useId()
 
@@ -38,7 +40,9 @@ export function ResetButton({ disabled, onConfirm }: ResetButtonProps) {
           Reset to starter?
         </h3>
         <p className="mt-2 text-sm text-muted">
-          The starter replaces your code. Cmd+Z undoes it.
+          {fileCount === 1
+            ? 'The starter replaces your code. Cmd+Z undoes it.'
+            : 'The starter replaces your code in every file. Cmd+Z in a file’s tab brings that file back.'}
         </p>
         {/* Cancel submits, which closes the dialog. It is first, so it has the focus when
             this opens. */}

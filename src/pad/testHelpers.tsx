@@ -110,13 +110,14 @@ export const status = () => page.getByRole('status')
 
 // The three boxes the pad is made of, under its top row.
 export const sidePanel = () => page.getByRole('region', { name: 'Side panel' })
-export const editorPanel = () => page.getByRole('region', { name: 'solution.ts' })
+export const editorPanel = () => page.getByRole('region', { name: 'Editor' })
 export const bottomPanel = () => page.getByRole('region', { name: 'Bottom panel' })
 
 // What each tab of the side panel and the bottom panel opens. These are found while their tab is
 // closed too, so that a test can read what one holds. Only `toBeVisible` says that it shows.
 const tabContent = (title: string) => page.getByRole('tabpanel', { name: title, includeHidden: true })
 export const problemPanel = () => tabContent('Problem')
+export const filesPanel = () => tabContent('Files')
 export const consolePanel = () => tabContent('Console')
 export const testOutputPanel = () => tabContent('Test output')
 
@@ -129,6 +130,21 @@ export const tabText = (title: string) => tab(title).element().textContent
 /** What the bottom panel's open tab says: its title, then its label if it has one. */
 export const bottomTabText = () =>
   bottomPanel().getByRole('tab', { selected: true }).element().textContent
+
+/** The editor's tabs, one for each file, in the order shown. */
+export const editorTabs = () =>
+  editorPanel()
+    .getByRole('tab')
+    .elements()
+    .map((each) => ({
+      file: each.textContent,
+      open: each.getAttribute('aria-selected') === 'true',
+    }))
+
+/** Opens a file in the editor, with a real click on its tab. */
+export async function openEditorTab(fileName: string) {
+  await editorPanel().getByRole('tab', { name: fileName, exact: true }).click()
+}
 
 /** Opens a tab and returns once React has rendered it, before any Run event can arrive. */
 export function openTab(title: string) {
@@ -189,6 +205,9 @@ export function themeColour(className: string) {
   return colour
 }
 
+/** Monaco's undo: Cmd+Z on a Mac and Ctrl+Z elsewhere, such as CI's Linux. */
+export const UNDO = '{ControlOrMeta>}z{/ControlOrMeta}'
+
 /** The mounted pad's editor, through Monaco's own API. */
 export const mountedEditor = () => monaco.editor.getEditors()[0]
 
@@ -214,15 +233,12 @@ export async function clickFirstLine() {
 export async function fillEditor(code: string) {
   // Not `toBeVisible`: the element Monaco takes its input from can have no width.
   await expect.element(editorInput()).toBeInTheDocument()
-  // The editor's React wrapper starts listening for edits in an effect that runs just after
-  // the editor appears. Rendering again runs any effect still waiting, so this edit is heard.
-  renderPad()
   mountedEditor().setValue(code)
 }
 
-/** Mounts a pad and waits until its editor is there, with the starter in it or a saved draft. */
-export async function padWithEditor() {
-  mountPad()
+/** Mounts a pad, on JSU-1 unless given another problem, and waits until its editor is there. */
+export async function padWithEditor(problem: Problem = jsu1) {
+  mountPad(runner, problem)
   await expect.element(editorInput()).toBeInTheDocument()
 }
 

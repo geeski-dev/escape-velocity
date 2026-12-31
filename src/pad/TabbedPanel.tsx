@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { TabList } from './TabList'
 
 /** Where a collapsed panel goes: to a thin strip at its left, or down to its row of tabs. */
 type CollapseDirection = 'left' | 'down'
@@ -44,23 +45,6 @@ export function TabbedPanel<Title extends string>({
   const contentId = (index: number) => `${id}-${index}`
   const isStrip = collapsed && collapses === 'left'
 
-  /** The arrow keys, Home and End move between tabs and open the one they reach. */
-  function moveByKey(event: KeyboardEvent<HTMLDivElement>) {
-    // With another key held it is the browser's: Alt or Cmd and an arrow go back a page.
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const from = tabs.findIndex(({ title }) => title === openTab)
-    const target = {
-      ArrowLeft: (from - 1 + tabs.length) % tabs.length,
-      ArrowRight: (from + 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key]
-    if (target === undefined) return
-    event.preventDefault()
-    onOpenTab(tabs[target].title)
-    event.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')[target].focus()
-  }
-
   return (
     <section
       aria-label={name}
@@ -70,30 +54,18 @@ export function TabbedPanel<Title extends string>({
       <div
         className={`flex items-center gap-3 px-3 ${collapsed ? '' : 'border-b border-border'}`}
       >
-        <div
-          role="tablist"
-          aria-label={name}
-          onKeyDown={moveByKey}
-          className={`flex gap-4 ${isStrip ? 'hidden' : ''}`}
-        >
-          {tabs.map(({ title, label }, index) => (
-            <button
-              key={title}
-              type="button"
-              role="tab"
-              aria-selected={title === openTab}
-              aria-controls={contentId(index)}
-              // One stop for the Tab key; the arrow keys reach the others.
-              tabIndex={title === openTab ? 0 : -1}
-              onClick={() => onOpenTab(title)}
-              className="border-b-2 border-transparent pt-2 pb-1.5 text-xs text-muted hover:text-accent aria-selected:border-accent aria-selected:text-text"
-            >
-              <span className="tracking-wide uppercase">{title}</span>
-              {/* The space is for the tab's name, which would otherwise run the two together. */}
-              {label && <span className="ml-1"> {label}</span>}
-            </button>
-          ))}
-        </div>
+        <TabList
+          name={name}
+          tabs={tabs.map(({ title, label }, index) => ({
+            title,
+            label,
+            contentId: contentId(index),
+          }))}
+          openTab={openTab}
+          onOpenTab={onOpenTab}
+          titleClassName="tracking-wide uppercase"
+          className={isStrip ? 'hidden' : ''}
+        />
         <div className="ml-auto flex items-center gap-3 py-2">
           {tabs.find(({ title }) => title === openTab)?.controls}
           <button
