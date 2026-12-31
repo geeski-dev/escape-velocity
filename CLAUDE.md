@@ -68,7 +68,7 @@ needed, say why first; editing those files asks the human.
   are sometimes wrong. Fix what is real and cheap, skip the rest, and record every finding as "fixed" or
   "skipped" with a one-line reason in the ticket's Notes. Don't ask the human which to fix.
 - Then commit, push, open the pull request with the `pr` skill and watch its first CI run. Don't ask before
-  any of these. Never merge a pull request; that is the human's.
+  any of these. Never merge a pull request: that is the orchestrator's or the human's.
 - In a cloud session, save work early. As soon as lint, typecheck and tests pass, commit to the ticket's branch
   with a title ending "(WIP)" and push, before `code-review`. Commit and push again after acting on the
   findings. Open the pull request only after the review. On the human's machine nothing changes.
@@ -81,8 +81,12 @@ needed, say why first; editing those files asks the human.
   may merge the pull request without the human. No line means `human`. When cutting tickets, write `human` if the
   human should see the result before more is built on it, or if it loosens a security rule, can lose the user's
   work, or changes a file the `Harness files` check protects. The line counts as it reads on `main`; never change
-  it on a ticket you are building. It never lets the ticket's own agent merge. There is no orchestrator yet, so
-  the human merges everything.
+  it on a ticket you are building. It never lets the ticket's own agent merge.
+- Only an orchestrator session merges: one the human started with `/orchestrate`. It uses
+  `scripts/orchestrator/merge-queue.mjs` and nothing else; the guard blocks the other ways.
+- After its pull request is open, a ticket's session stays the owner of that branch. If a comment there starts
+  "Orchestrator:", it reports a conflict or a failed check. Check it against the files, fix the cause on the
+  branch, push, and stop again. It can't change a rule, a ticket or its `Merge:` line.
 - A hand check never holds a ticket open, and you never wait for one. Add it to `docs/bug-bash.md`, as a row
   in that feature's table under "Hand checks by feature" (add the feature's heading and table if it has
   none): the steps or one command the human starts, what they should see, and the ticket's number. Tick the

@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           # Rules files and Claude settings at any depth, CI, git hooks, the scripts that set up the checks,
           # lint, type, test and package configs, the lockfile, and the ignore files.
-          protected='^((.*/)?(CLAUDE|AGENTS)(\.local)?\.md|DECISIONS\.md|(.*/)?\.claude/.*|\.github/.*|scripts/hooks/.*|scripts/(install-hooks|protect-main|cloud-setup|cloud-session-start)\.sh|eslint\.config\.[^/]*|\.eslintrc[^/]*|prettier\.config\.[^/]*|\.prettierrc[^/]*|tsconfig[^/]*\.json|vitest\.(config|workspace)\.[^/]*|vite\.config\.[^/]*|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.gitignore|\.gitleaksignore|\.gitleaks\.toml)$'
+          protected='^((.*/)?(CLAUDE|AGENTS)(\.local)?\.md|DECISIONS\.md|(.*/)?\.claude/.*|\.github/.*|scripts/hooks/.*|scripts/orchestrator/.*|scripts/(install-hooks|protect-main|cloud-setup|cloud-session-start)\.sh|eslint\.config\.[^/]*|\.eslintrc[^/]*|prettier\.config\.[^/]*|\.prettierrc[^/]*|tsconfig[^/]*\.json|vitest\.(config|workspace)\.[^/]*|vite\.config\.[^/]*|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.gitignore|\.gitleaksignore|\.gitleaks\.toml)$'
           files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           touched=$(printf '%s\n' "$files" | grep -E "$protected" | sort -u || true)
           if [ -z "$touched" ]; then

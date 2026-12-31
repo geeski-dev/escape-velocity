@@ -62,6 +62,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # The merge queue decides what an agent may merge, so it is tested like the hooks. It has no dependencies.
+      - name: Merge queue tests
+        run: node --test scripts/orchestrator/*.test.mjs
       # Corepack ships with Node 22 and installs the pnpm version that package.json pins, hash checked.
       - name: Enable pnpm through Corepack
         run: corepack enable

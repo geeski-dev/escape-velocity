@@ -66,4 +66,14 @@ if printf '%s' "$cmd" | grep -Eq '(^|[;&|(][[:space:]]*)(pnpm|npm|yarn|bun|turbo
   deny 'starting a dev server is not allowed; the human runs `pnpm dev`. Verify with tests, or give the human the exact command to run'
 fi
 
+# 7. Merging a pull request any way but the queue, which reads the ticket's Merge line, the checks and the order.
+#    Only when `gh` starts a command (after any `NAME=value`, `env` or a path), so a commit message or a grep that
+#    mentions one is allowed. It matches text, so it stops the easy ways, not a determined one.
+gh_start='(^|[;&|({][[:space:]]*)([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+|(env|command)[[:space:]]+)*([^[:space:]]*/)?gh[[:space:]]'
+gh_flags='([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*'
+if printf '%s' "$cmd" | grep -Eiq "${gh_start}[^|;&]*(pulls/[^/[:space:]]+/merge([^[:alnum:]_-]|\$)|/merges([^[:alnum:]_-]|\$)|auto_merge|mergePullRequest|enablePullRequestAutoMerge)" \
+  || printf '%s' "$cmd" | grep -Eiq "${gh_start%\[\[:space:\]\]}${gh_flags}[[:space:]]+pr${gh_flags}[[:space:]]+merge([[:space:]]|\$)"; then
+  deny 'merge a pull request only with `node scripts/orchestrator/merge-queue.mjs merge <number>`'
+fi
+
 exit 0
