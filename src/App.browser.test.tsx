@@ -14,7 +14,9 @@ import {
 } from './menu/testHelpers'
 import { monaco } from './pad/monaco'
 import { jsu1 } from './problems/JSU-1/problem'
+import { madeUpReact1 } from './problems/MADE-UP-REACT-1/problem'
 import { madeUpTypes1 } from './problems/MADE-UP-TYPES-1/problem'
+import { MADE_UP_PROBLEMS } from './problems/madeUpProblems'
 import { MADE_UP_ORBIT, madeUpAscension } from './problems/madeUpManifests'
 import type { Problem } from './problems/problem'
 import type { Runner } from './runner/runner'
@@ -52,13 +54,14 @@ const mountApp = (
   path: string,
   problems: readonly Problem[] = WITH_MADE_UP,
   isDevBuild = true,
+  madeUpProblems: readonly Problem[] = [madeUpTypes1],
 ) =>
   mountAt(
     path,
     <App
       runner={idleRunner}
       problems={problems}
-      madeUpProblems={[madeUpTypes1]}
+      madeUpProblems={madeUpProblems}
       isDevBuild={isDevBuild}
     />,
   )
@@ -221,6 +224,13 @@ describe('the made-up route', () => {
     expect(currentPath()).toBe('/made-up/MADE-UP-TYPES-1')
     expect(heading('Made-up: say it loudly').element()).toBeVisible()
     await editorText().toBe(madeUpTypes1.starter['solution.ts'])
+  })
+
+  it('opens the made-up React problem by its URL', async () => {
+    mountApp('/made-up/MADE-UP-REACT-1', WITH_MADE_UP, true, MADE_UP_PROBLEMS)
+
+    expect(heading('Made-up: teach a parrot').element()).toBeVisible()
+    await editorText().toBe(madeUpReact1.starter['App.tsx'])
   })
 
   it('has a way back from the pad to its list, and from its list to the main menu', async () => {

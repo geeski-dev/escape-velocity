@@ -3,24 +3,19 @@ import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import announcerPath from './fixtures/announcesItself.svg?no-inline'
 import { drawnProblem } from './fixtures/drawnProblem/problem'
-import { createRunner, type RunEvent, type RunProblem } from './runner'
+import { createRunner, type RunProblem } from './runner'
 import {
   LOADED,
   log,
   NO_TESTS,
   PLACEMENT_WINDOW_SIZES,
   pollRun,
+  results,
   sandboxes,
   trackRuns,
 } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
-
-/** What each hidden test reported: its name, then "passed" or why it failed. */
-const results = (events: RunEvent[]) =>
-  events
-    .filter((event) => event.type === 'test')
-    .map((event) => [event.name, event.result === 'passed' ? 'passed' : event.message])
 
 /** Puts a focused text box on the page, as the editor is when a Run starts. */
 function focusedTextBox() {
@@ -63,6 +58,36 @@ describe('the test sandbox', () => {
       ['an observer with a root reports an element scrolled into it', 'passed'],
       ['an observer with no root reports an element scrolled into the window', 'passed'],
     ])
+  })
+
+  // Each stack has its own runtime, and each has to hide them (DECISIONS.md D25). The test
+  // browser shows scrollbars, so one that isn't hidden takes some of the width.
+  it.each(['ts', 'react-ts'] as const)('has no scrollbars for a `%s` problem', async (stack) => {
+    const events = await runToTestsDone('', {
+      hiddenTestSource: `
+        import { expect, test } from 'pad:test'
+
+        test('scrolls', () => {
+          const box = document.createElement('div')
+          box.style.cssText = 'width: 300px; height: 200px; overflow: auto'
+          const tall = document.createElement('div')
+          tall.style.height = '3000px'
+          box.append(tall)
+          document.body.append(box, tall.cloneNode())
+
+          const page = document.documentElement
+          expect(box.scrollHeight, 'the box does not scroll').to.equal(3000)
+          expect(box.clientWidth, 'the box has a scrollbar').to.equal(300)
+          expect(page.scrollHeight, 'the page does not scroll').to.be.above(3000)
+          expect(page.clientWidth, 'the page has a scrollbar').to.equal(1280)
+        })
+      `,
+      requires: [],
+      allowedImports: [],
+      stack,
+    })
+
+    expect(results(events)).toEqual([['scrolls', 'passed']])
   })
 
   it('may take focus for a `react-ts` problem only', async () => {
@@ -161,6 +186,51 @@ describe('a form in the test sandbox', () => {
 
     await userEvent.keyboard('{Enter}')
     await ended
+
+    expect(results(events)).toEqual([['submits', 'passed']])
+  })
+
+  it("runs a React form's submit handler on a click and on Enter, through `user`", async () => {
+    const app = `
+      import { useState } from 'react'
+
+      export function App() {
+        const [sent, setSent] = useState<string[]>([])
+        return (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              setSent([...sent, String(new FormData(event.currentTarget).get('q'))])
+            }}
+          >
+            <label>Question <input name="q" /></label>
+            <button>Send</button>
+            <output>{sent.join(', ')}</output>
+          </form>
+        )
+      }
+    `
+    const events = await runToTestsDone(
+      { 'App.tsx': app },
+      {
+        hiddenTestSource: `
+          import { expect, render, screen, test, user } from 'pad:test'
+          import { App } from './App'
+
+          test('submits', async () => {
+            render(<App />)
+            await user.type(screen.getByLabelText('Question'), 'one')
+            await user.click(screen.getByRole('button', { name: 'Send' }))
+            expect(screen.getByRole('status').textContent).to.equal('one')
+            await user.type(screen.getByLabelText('Question'), ' two{Enter}')
+            expect(screen.getByRole('status').textContent).to.equal('one, one two')
+          })
+        `,
+        requires: [],
+        allowedImports: ['react'],
+        stack: 'react-ts',
+      },
+    )
 
     expect(results(events)).toEqual([['submits', 'passed']])
   })

@@ -4,17 +4,13 @@ import awaitingSolution from './fixtures/awaitingProblem/solution.ts?raw'
 import { oneTestProblem } from './fixtures/oneTestProblem/problem'
 import oneTestSolution from './fixtures/oneTestProblem/solution.ts?raw'
 import { createRunner, type Frame, type RunEvent, type RunProblem, type TestEvent } from './runner'
-import { DEFINE_GET_STUCK, frameAt, log, pollRun, trackRuns, wait } from './testHelpers'
+import { consoleTexts, DEFINE_GET_STUCK, frameAt, log, pollRun, trackRuns, wait } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
 
 const plan = (...tests: string[]): RunEvent => ({ type: 'plan', tests })
 
 const passed = (name: string): RunEvent => ({ type: 'test', name, result: 'passed' })
-
-/** The text of each console call, in order. */
-const consoleTexts = (events: RunEvent[]) =>
-  events.filter((event) => event.type === 'console').map((event) => event.text)
 
 /** The name of the one-test problem's test. */
 const REMINDS = 'reminds once, an hour later'
