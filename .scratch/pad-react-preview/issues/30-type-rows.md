@@ -62,11 +62,13 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 
   That adds 6.75 s. `main` run twice more, later the same day, took 46.84 and 46.52 s, so part of it may be the
   machine. Against the median of all five runs of `main` (46.18 s) it adds 6.1 s: over the limit either way.
-- After merging ticket 32: one full run, 55.30 s, 849 tests.
+- After merging ticket 32: one full run, 55.30 s, 849 tests. After ticket 34 too: one full run, 64.23 s, 886 tests, so
+  about 9 s more came with ticket 34. Both are cloud times, where only the 5 s rule applies. The suite-speed ticket
+  should be the next one, once the time on the human's Mac is known.
 - **Test changes, approved by the human on Dec 31 2026:** in `Pad.files.browser.test.tsx`, "runs the current text of
   every file, whichever is open" now expects 6 passed rows, not 3, because MADE-UP-TYPES-1 has 3 type rows. For this
   ticket only, any other test that fails just because of those rows, or because the list of made-up problems got
-  longer, may be updated to the exact new value. None has needed it so far.
+  longer, may be updated to the exact new value. None needed it, after ticket 34's merge either.
 - The first whole version took 56.19 s (one run, in the commit hook). What brought it down: no source map on the type
   libraries in dev (a cold Worker went from about 1.0 to 0.7 s), Monaco's TypeScript loaded by Node and not by Vite in
   one test (5 s under load, now 7 ms), and fewer cold Workers in this ticket's own new tests.
