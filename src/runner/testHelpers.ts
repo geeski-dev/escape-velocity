@@ -209,20 +209,6 @@ export function trackRuns(runner: Runner) {
     },
 
     /**
-     * Starts a Run of a problem that checks types, and waits for both its tests and its types.
-     * Returns the type rows, and apart from them, because they can come at any point among the
-     * others, the rest of what it emitted.
-     */
-    async runToTypeRows(files: string | FileTexts, problem: RunProblem) {
-      const { events, ended } = start(files, problem)
-      const typeRows = () => events.flatMap((event) => (event.type === 'types' ? [event.rows] : []))
-      await Promise.race([ended, wait(RUN_WAIT_MS)])
-      expect(events).toContainEqual(TESTS_DONE)
-      await pollRun(typeRows).toHaveLength(1)
-      return { events: events.filter(({ type }) => type !== 'types'), rows: typeRows()[0] }
-    },
-
-    /**
      * Runs the user's files against a problem that must not compile. Returns the
      * compile errors, having checked that they are all the Run emitted and that no
      * sandbox was made.

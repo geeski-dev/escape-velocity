@@ -71,7 +71,8 @@ function typeLibraries(): Plugin {
         const references = texts[name].matchAll(/^\/\/\/ <reference lib="(.+)" \/>/gm)
         waiting.push(...Array.from(references, ([, library]) => fileName(library)))
       }
-      return `export default ${JSON.stringify(texts)}`
+      // An empty map, or Vite makes one that is four times the size of the text it is for.
+      return { code: `export default ${JSON.stringify(texts)}`, map: { mappings: '' } }
     },
   }
 }
