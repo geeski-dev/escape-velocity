@@ -58,7 +58,8 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Compiler; Runtimes; The te
   - React shows what a move of the clock changed only when the move ends. An effect that starts the next timer needs a move of its own: tick three times by a second, not once by three. `testApiModule.d.ts` says so for whoever writes hidden tests.
   - React's `act` warning is on only while the tests run, so a late timer logs nothing about a finished test.
   - `react-dom/client` can't be imported by a user's file yet. That is ticket 36's.
-- **Known limits, waiting on other tickets:** the pad shows every file as plain TypeScript and edits only the first, so MADE-UP-REACT-1 opens and runs but can't be solved by hand (tickets 32 and 35).
+- **Known limit, waiting on ticket 35:** the editor doesn't have React's types yet, so it probably marks errors in the `.tsx` files that aren't real. Not checked by eye. Run isn't affected.
+- **Merged with ticket 32** (PR 54, which landed during this ticket), with no conflicts. The full suite, lint and typecheck pass on the two together: 801 tests, 49.81 s, one run. The times above are from before that merge.
 - **Not checked:** whether MADE-UP-REACT-1 resembles a sprint block. That content is private. Nothing in the question bank resembles it. The real-window focus check in the bug bash ("Focus") asks to be run again before this ticket: it needs a hand on a mouse, so it is still open.
 - **Existing tests changed:** none of their assertions. Two test files now import `results` and `consoleTexts` from `testHelpers.ts`, and `App.browser.test.tsx`'s `mountApp` takes the made-up problems as an option.
 - **Code review findings, decided by the agent:**
