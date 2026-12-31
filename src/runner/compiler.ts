@@ -2,7 +2,7 @@
 // (docs/runner-spike-notes.md, "What broke along the way", item 1).
 import * as esbuild from 'esbuild-wasm/esm/browser.js'
 import { compileError } from './compileError'
-import { HIDDEN_TEST_FILE, importPathsOf, resolveImport, TEST_API_MODULE } from './fileRules'
+import { hiddenTestFile, importPathsOf, resolveImport, TEST_API_MODULE } from './fileRules'
 import {
   exportedNames,
   importedNames,
@@ -12,7 +12,14 @@ import {
   packageName,
 } from './importsAndExports'
 import type { CompileError, FileTexts, RunInput } from './runner'
-import { BUILD_NAMESPACE, buildName, SCRIPT_URL, TEST_API_PARAMETER } from './sandbox/protocol'
+import {
+  BUILD_NAMESPACE,
+  buildName,
+  PACKAGES_PARAMETER,
+  REACT_PACKAGE_PATHS,
+  SCRIPT_URL,
+  TEST_API_PARAMETER,
+} from './sandbox/protocol'
 
 let started: Promise<void> | undefined
 
@@ -26,7 +33,10 @@ export function startCompiler(wasmURL: string): Promise<void> {
 }
 
 /** The part of a Run's input that the compiler needs. */
-export type CompileInput = Pick<RunInput, 'files' | 'hiddenTestSource' | 'allowedImports'>
+export type CompileInput = Pick<
+  RunInput,
+  'files' | 'hiddenTestSource' | 'allowedImports' | 'stack'
+>
 
 /**
  * The compiled script and its source map, as JSON. The map leads from a place
@@ -40,15 +50,17 @@ export type Compiled = { script: string; sourceMap: string } | { errors: Compile
  * evaluate, or reports why it can't be.
  */
 export async function compile(input: CompileInput): Promise<Compiled> {
+  const hiddenTest = hiddenTestFile(input.stack)
   try {
     // Before the bundle, which would build a file esbuild reads as CommonJS without a word.
     const missingExports = await missingExportErrors(input)
     if (missingExports.length > 0) return { errors: missingExports }
     const result = await esbuild.build({
-      entryPoints: [HIDDEN_TEST_FILE],
+      entryPoints: [hiddenTest],
       bundle: true,
       write: false,
       format: 'iife',
+      jsx: 'automatic',
       // esbuild's own log would print the hidden test's lines to DevTools.
       logLevel: 'silent',
       // A source map, so the page can map a stack frame's place in the script back to the
@@ -57,14 +69,14 @@ export async function compile(input: CompileInput): Promise<Compiled> {
       outfile: SCRIPT_URL,
       sourcemap: 'external',
       sourcesContent: false,
-      plugins: [buildFiles(input)],
+      plugins: [buildFiles(input, { packages: 'from the sandbox' })],
     })
     const output = (extension: string) =>
       result.outputFiles.find(({ path }) => path.endsWith(`${SCRIPT_URL}${extension}`))!.text
     return { script: output(''), sourceMap: output('.map') }
   } catch (error) {
     if (!isBuildFailure(error)) throw error
-    const files = [...Object.keys(input.files), HIDDEN_TEST_FILE]
+    const files = [...Object.keys(input.files), hiddenTest]
     return { errors: error.errors.map((message) => compileError(message, files)) }
   }
 }
@@ -81,7 +93,7 @@ function isBuildFailure(error: unknown): error is esbuild.BuildFailure {
  * which the user never sees.
  */
 async function missingExportErrors(input: CompileInput): Promise<CompileError[]> {
-  const hiddenTest = await withoutTypes(input.hiddenTestSource)
+  const hiddenTest = await asJavaScript(input)
   const imported = Object.keys(input.files)
     .map((file) => ({ file, names: importedNames(hiddenTest, importPathsOf(file)) }))
     .filter(({ names }) => names.length > 0)
@@ -102,6 +114,9 @@ async function missingExportErrors(input: CompileInput): Promise<CompileError[]>
   })
 }
 
+/** How esbuild reads a file of the build: JSX is for a `.tsx` file only. */
+const loaderOf = (file: string): esbuild.Loader => (file.endsWith('.tsx') ? 'tsx' : 'ts')
+
 /**
  * The newest syntax acorn is given. esbuild lowers what is newer, and acorn
  * 8.19.2 can't read some of that: a decorator, or an `accessor` field.
@@ -109,15 +124,17 @@ async function missingExportErrors(input: CompileInput): Promise<CompileError[]>
 const TARGET_ACORN_READS = 'es2022'
 
 /**
- * The hidden test as JavaScript that acorn can read. esbuild also drops an
+ * The hidden test as JavaScript that acorn can read, its JSX as plain calls. esbuild also drops an
  * import whose names are never read, as it does in the bundle, so neither
  * treats one as imported.
  */
-async function withoutTypes(hiddenTestSource: string): Promise<string> {
+async function asJavaScript({ hiddenTestSource, stack }: CompileInput): Promise<string> {
+  const sourcefile = hiddenTestFile(stack)
   const { code } = await esbuild.transform(hiddenTestSource, {
-    loader: 'ts',
+    loader: loaderOf(sourcefile),
+    jsx: 'automatic',
     target: TARGET_ACORN_READS,
-    sourcefile: HIDDEN_TEST_FILE,
+    sourcefile,
     logLevel: 'silent',
   })
   return code
@@ -146,7 +163,8 @@ async function exportsOf(input: CompileInput, files: string[]): Promise<Record<s
     format: 'esm',
     logLevel: 'silent',
     metafile: true,
-    plugins: [buildFiles(input)],
+    // A package's code is not needed to list the file's own exports.
+    plugins: [buildFiles(input, { packages: 'external' })],
   })
   const outputs = Object.entries(metafile.outputs)
   return Object.fromEntries(
@@ -170,15 +188,25 @@ async function exportsOf(input: CompileInput, files: string[]): Promise<Record<s
  * 2. An import of a URL is refused.
  * 3. The import rule: a package that is not on the problem's allowed list is a compile
  *    error that names the package. That refuses the test API for a user's file.
- * 4. Anything else names a file, and finds a user's file by the file rules, from a
+ * 4. An allowed package is left as an import when `packages` is `external`. Otherwise it is read
+ *    from the sandbox, if the problem's runtime has it.
+ * 5. Anything else names a file, and finds a user's file by the file rules, from a
  *    user's file and from the hidden test alike.
  */
-function buildFiles({ files, hiddenTestSource, allowedImports }: CompileInput): esbuild.Plugin {
+function buildFiles(
+  { files, hiddenTestSource, allowedImports, stack }: CompileInput,
+  { packages }: { packages: 'external' | 'from the sandbox' },
+): esbuild.Plugin {
+  const hiddenTest = hiddenTestFile(stack)
+  const providedPaths: readonly string[] = stack === 'react-ts' ? REACT_PACKAGE_PATHS : []
   const contents: FileTexts = {
     ...files,
-    [HIDDEN_TEST_FILE]: hiddenTestSource,
-    // The test API is already in the sandbox, which hands it to the script.
+    [hiddenTest]: hiddenTestSource,
+    // The test API and the packages are already in the sandbox, which hands them to the script.
     [TEST_API_MODULE]: `module.exports = ${TEST_API_PARAMETER}`,
+    ...Object.fromEntries(
+      providedPaths.map((path) => [path, `module.exports = ${PACKAGES_PARAMETER}['${path}']`]),
+    ),
   }
   const names = Object.keys(files)
   const inMemory = (file: string) => ({ path: file, namespace: BUILD_NAMESPACE })
@@ -189,23 +217,25 @@ function buildFiles({ files, hiddenTestSource, allowedImports }: CompileInput): 
     setup(build) {
       build.onResolve({ filter: /.*/ }, ({ path, importer, kind }) => {
         if (kind === 'entry-point') return inMemory(path)
-        if (path === TEST_API_MODULE && importer === HIDDEN_TEST_FILE) return inMemory(path)
+        if (path === TEST_API_MODULE && importer === hiddenTest) return inMemory(path)
         // Before the package check: `//…` would pass it as a file path, and `https://…` would
         // be named as the package `https:`.
         if (isURLImport(path)) return refused(`Imports from a URL are not allowed: ${path}`)
         if (isPackageImport(path)) {
           const importedPackage = packageName(path)
-          // Left to esbuild, which reports that it can't find it: nothing provides a problem's
-          // packages yet.
-          if (allowedImports.includes(importedPackage)) return undefined
-          return refused(`This problem does not provide the package ${importedPackage}.`)
+          if (!allowedImports.includes(importedPackage)) {
+            return refused(`This problem does not provide the package ${importedPackage}.`)
+          }
+          if (packages === 'external') return { path, external: true }
+          // One no runtime has is left to esbuild, which reports that it can't find it.
+          return providedPaths.includes(path) ? inMemory(path) : undefined
         }
         const found = resolveImport(path, names)
         return 'file' in found ? inMemory(found.file) : refused(found.error)
       })
       build.onLoad({ filter: /.*/, namespace: BUILD_NAMESPACE }, ({ path }) => ({
         contents: contents[path],
-        loader: 'ts',
+        loader: loaderOf(path),
       }))
     },
   }

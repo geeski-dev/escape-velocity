@@ -1,16 +1,18 @@
 /** Which names a user's file may have, and what a relative import may name. */
+import type { Stack } from './runner'
 
-/** The hidden test's name in the build: where the build starts. */
-export const HIDDEN_TEST_FILE = 'hidden-test.ts'
+/**
+ * The hidden test's name in the build: where the build starts. A `react-ts` problem's may hold
+ * JSX, and its name says so.
+ */
+export const hiddenTestFile = (stack: Stack) =>
+  stack === 'react-ts' ? 'hidden-test.tsx' : 'hidden-test.ts'
 
 /** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
 export const TEST_API_MODULE = 'pad:test'
 
-/**
- * The names kept for the build, in lower case. It doesn't use `hidden-test.tsx` yet: that is for
- * the hidden test of a `react-ts` problem.
- */
-const RESERVED_NAMES = [HIDDEN_TEST_FILE, 'hidden-test.tsx', TEST_API_MODULE]
+/** The names kept for the build, in lower case, whichever stack the problem is written in. */
+const RESERVED_NAMES = [hiddenTestFile('ts'), hiddenTestFile('react-ts'), TEST_API_MODULE]
 
 /** The names an import may find a file by: its own, and a script's without its extension. */
 const foundAs = (name: string) => [name, name.replace(/\.tsx?$/, '')]
