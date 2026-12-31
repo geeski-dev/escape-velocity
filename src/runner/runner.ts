@@ -92,7 +92,7 @@ export interface TypeRow {
 }
 
 /**
- * What a Run emits. Either "compile error" alone, or "did not start" alone, or
+ * What a Run emits, "types" apart. Either "compile error" alone, or "did not start" alone, or
  * "started", then "console" and "uncaught" as they happen and one of "load
  * error" and "loaded". "started" is the sandbox's sign of life, sent before any
  * user code runs; only the first is passed on. "output capped" comes in place
@@ -131,7 +131,7 @@ export type RunEvent =
   /** Every test has reported. The sandbox stays alive. */
   | { type: 'tests done' }
   | { type: 'stopped' }
-  /** The sandbox did not say it was alive within the start limit. Sent alone; nothing follows it. */
+  /** The sandbox did not say it was alive within the start limit. Sent alone, but for "types". */
   | { type: 'did not start' }
   /** The type check finished: "Types check", then a row for each block of the hidden type test. */
   | { type: 'types'; rows: TypeRow[] }

@@ -73,6 +73,8 @@ describe('a check that has finished', () => {
 
     first.handle.discard()
     const second = start(LAMP, TYPED)
+    // Late, and again: the Worker is the second Run's by now.
+    first.handle.discard()
 
     await pollRun(() => typeEvents(second.events)).toEqual([LAMP_ROWS])
     expect(workers).not.toHaveBeenCalled()

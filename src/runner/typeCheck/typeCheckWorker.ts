@@ -6,7 +6,7 @@ import CheckerWorker from './worker?worker'
 export interface TypeCheckWorker {
   /**
    * Starts a check, and passes its rows to `onRows`. Returns the function that ends it, after which
-   * `onRows` is not called. End a check before starting the next, or the next waits for it.
+   * `onRows` is not called. Ending a check that is over does nothing. End a check before starting the next, or the next waits for it.
    */
   check(input: TypeCheckInput, onRows: (rows: TypeRow[]) => void): () => void
 }
@@ -29,10 +29,11 @@ export function createTypeCheckWorker(): TypeCheckWorker {
       worker.postMessage(input)
 
       return () => {
-        worker.onmessage = null
-        // It has done its work, so it is kept: its TypeScript and libraries are loaded.
+        // Its work is done, so the Worker is kept: its TypeScript and libraries are loaded. A later
+        // check may be using it by now.
         if (!isChecking) return
         isChecking = false
+        worker.onmessage = null
         // Nothing else stops a check part way. The new Worker loads while the user is still typing.
         worker.terminate()
         current = new CheckerWorker()

@@ -1,8 +1,9 @@
 /**
  * The type check options: the one list of compiler options that the user's code is held to, written
  * as in a `tsconfig.json` (`.scratch/pad-react-preview/spec.md`, "Type checker"). The type checker
- * uses all of it, and `src/pad/monacoTypeOptions.ts` gives it to the editor, so the type rows and
- * the editor can't disagree. Every other option keeps TypeScript's default.
+ * uses all of it, and `src/pad/monacoTypeOptions.ts` gives it to the editor. The two can still differ
+ * on a rare case, because the editor's TypeScript is older (DECISIONS.md D18). Every other option
+ * keeps TypeScript's default.
  */
 export const TYPE_CHECK_OPTIONS = {
   // Set outright: it is TypeScript 6's default, but not that of Monaco's 5.9.3.

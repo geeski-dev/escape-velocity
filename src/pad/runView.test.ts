@@ -713,12 +713,21 @@ describe('the type rows', () => {
     })
   })
 
-  it('are not shown while there are no runtime rows, nor when the tests did not run', () => {
+  it('are not shown while there are no runtime rows', () => {
     expect(typedViewAfter(STARTED, LOADED).testOutput).toMatchObject({ type: 'message', text: '' })
-    expect(typedViewAfter(STARTED, TYPES, LOAD_ERROR).testOutput).toMatchObject({
-      type: 'message',
-      summary: 'Did not run',
-    })
+  })
+
+  it.each<[string, RunEvent[]]>([
+    ['the code did not compile', [{ type: 'compile error', errors: [] }]],
+    ['the file threw while loading', [STARTED, TYPES, LOAD_ERROR]],
+    ['the types came after such a throw', [STARTED, LOAD_ERROR, TYPES]],
+    ['the file never finished loading', [STARTED, STOPPED, TYPES]],
+    ['the sandbox did not start', [DID_NOT_START, TYPES]],
+  ])('are not shown when %s, so the tests did not run', (_, events) => {
+    const view = typedViewAfter(...events)
+
+    expect(view.testOutput).toMatchObject({ type: 'message', summary: 'Did not run' })
+    expect(statusNote(view)).toBe('')
   })
 
   it('are none on a problem that does not check types', () => {
@@ -760,6 +769,7 @@ describe('the type rows', () => {
       [' · checking types', 'the tests are done', typedViewAfter(...EIGHT_DONE)],
       [' · checking types', "a Debug Run's tests are done", typedDebugViewAfter(...EIGHT_DONE)],
       [' · checking types', 'the cutoff has come too', typedViewAfter(...EIGHT_DONE, STOPPED)],
+      [' · checking types', 'the cutoff has cut a test off', typedViewAfter(...EIGHT_PLANNED, STOPPED)],
       ['nothing', "a Debug Run's tests run", typedDebugViewAfter(...EIGHT_PLANNED)],
       ['nothing', 'the types have arrived too', typedViewAfter(...EIGHT_DONE, TYPES)],
       ['nothing', 'the user pressed Stop', afterStop(typedDebugViewAfter(...EIGHT_DONE))],

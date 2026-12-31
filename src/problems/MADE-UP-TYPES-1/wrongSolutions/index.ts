@@ -1,7 +1,7 @@
 /**
  * MADE-UP-TYPES-1's wrong solutions. Each makes one mistake and changes only one of the two files,
- * and between them they prove that every hidden test and every type row can fail. Only tests import this; the pad
- * never shows it.
+ * and between them they prove that every hidden test and every type row can fail. Only tests import
+ * this; the pad never shows it.
  */
 import type { WrongSolution } from '../../wrongSolution'
 import type { TestName } from '../testNames'

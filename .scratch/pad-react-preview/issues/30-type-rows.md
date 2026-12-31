@@ -73,7 +73,8 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Type checker; What the pan
 - To save those cold Workers, the runner's eight new type tests became four, with most of their cases merged. The
   made-up problems' browser tests run with the type check off; Node tests check their type rows. No test that was on
   `main` was removed.
-- One full run failed before that fix: the new test that Monaco agrees timed out at 5 s. Every full run since passed.
+- One full run failed before that fix: the new test that Monaco agrees timed out at 5 s. The only later failure was the count of 3
+  rows above, after ticket 32's merge.
 - Tried and dropped: taking the source map off TypeScript itself. The first try had no effect.
 - Not done: one file for both made-up problems' type rows, so that TypeScript loads once. The cloud hook refused the
   command. Their two files took about 1 s each, side by side, so it would not be enough alone.
@@ -88,3 +89,25 @@ Decided while building:
   decide".
 - An error outside every block of a hidden type test fails all its blocks, until ticket 31.
 - A wrong solution lists its type rows in a field of its own, `failsTypeRows`, so existing assertions stay as they were.
+
+**Code review.** Fixed:
+
+- Discarding an old Run a second time silenced the check of the Run after it, so its rows stayed on "checking…". Both
+  reviewers found it. The pad never does this today. A runner test now does, and failed before the fix.
+- Comments that were no longer true: who imports MADE-UP-TYPES-1's `solution.ts` and `words.ts`, that nothing follows
+  "did not start", that the editor and the type rows can't disagree, whose capabilities the sandbox is sent, and how
+  long loading TypeScript takes.
+- The glossary's "Capability" now covers `typecheck`. An overlong comment line is wrapped.
+- New Node tests: no type rows after each way the tests can fail to run, and the status note when the cutoff cuts a
+  test off.
+- These Notes said that every later full run passed.
+
+Skipped:
+
+- The two made-up problems' type row tests are alike: ticket 52 changes how wrong solutions are checked, so the shared
+  shape is better settled there.
+- `fileRules.ts` has the same small pattern for a script's extension twice: one tests a name, the other cuts it.
+- `Pad.types.browser.test.tsx` is in the made-up problems' commit: already pushed.
+- One "checking…" row, not one for each block: decided above, and in "Try it and decide".
+
+For ticket 52: its list of re-exports to remove doesn't have MADE-UP-TYPES-2's `solution.ts`, which is new here.
