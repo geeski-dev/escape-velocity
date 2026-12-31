@@ -9,12 +9,16 @@ import 'monaco-editor/features/register.all'
 import 'monaco-editor/languages/definitions/typescript/register'
 import { typescriptDefaults } from 'monaco-editor/languages/features/typescript/register'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
+import { MONACO_TYPE_OPTIONS } from './monacoTypeOptions'
 
 self.MonacoEnvironment = {
   getWorker: (_, label) => (label === 'typescript' ? new TypeScriptWorker() : new EditorWorker()),
 }
 
-typescriptDefaults.setCompilerOptions({ ...typescriptDefaults.getCompilerOptions(), strict: true })
+typescriptDefaults.setCompilerOptions({
+  ...typescriptDefaults.getCompilerOptions(),
+  ...MONACO_TYPE_OPTIONS,
+})
 
 loader.config({ monaco })
 

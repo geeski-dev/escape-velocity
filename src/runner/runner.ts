@@ -52,7 +52,7 @@ export interface RunError {
 }
 
 /** A helper the runner supplies to hidden tests, named by its code. */
-export type Capability = 'clock'
+export type Capability = 'clock' | 'typecheck'
 
 /** What a problem is written in. */
 export type Stack = 'react-ts' | 'ts' | 'vanilla'
@@ -69,6 +69,26 @@ export type TestOutcome =
       /** What the test threw. Null when an assertion failed. */
       error: RunError | null
     }
+
+/** One line under a type row. */
+export interface TypeMessage {
+  /** The user's file the type error is in. Null for a hint, which its hidden type test wrote. */
+  file: string | null
+  /** Both counted from 1, as an editor shows them. Null for a hint. */
+  position: { line: number; column: number } | null
+  text: string
+}
+
+/** One result of the type check: "Types check", or a block of the hidden type test. */
+export interface TypeRow {
+  name: string
+  passed: boolean
+  /**
+   * Why it failed. "Types check" lists each error. A block has its hint, or nothing: TypeScript's
+   * own text would repeat what the hidden type test says.
+   */
+  messages: TypeMessage[]
+}
 
 /**
  * What a Run emits. Either "compile error" alone, or "did not start" alone, or

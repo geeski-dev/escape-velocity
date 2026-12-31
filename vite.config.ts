@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { build, defineConfig, type Plugin } from 'vite'
+import { TYPE_CHECK_OPTIONS } from './src/runner/typeCheck/typeCheckOptions.ts'
 
 const sandboxRuntimeEntry = fileURLToPath(
   new URL('./src/runner/sandbox/runtime.ts', import.meta.url),
@@ -46,11 +48,47 @@ function sandboxRuntime(): Plugin {
   }
 }
 
+/**
+ * Serves the text of TypeScript's own library files as the module `virtual:type-libraries`: the
+ * ones the type check options name, and every one those refer to. The type checker runs in the
+ * page, where there is no disk to read them from (DECISIONS.md D18).
+ */
+function typeLibraries(): Plugin {
+  const virtualId = 'virtual:type-libraries'
+  const resolvedId = '\0' + virtualId
+  const fileName = (library: string) => `lib.${library.toLowerCase()}.d.ts`
+  return {
+    name: 'type-libraries',
+    resolveId: (id) => (id === virtualId ? resolvedId : undefined),
+    async load(id) {
+      if (id !== resolvedId) return
+      const texts: Record<string, string> = {}
+      const waiting = TYPE_CHECK_OPTIONS.lib.map(fileName)
+      for (const name of waiting) {
+        if (name in texts) continue
+        const file = fileURLToPath(import.meta.resolve(`typescript/lib/${name}`))
+        texts[name] = await readFile(file, 'utf8')
+        const references = texts[name].matchAll(/^\/\/\/ <reference lib="(.+)" \/>/gm)
+        waiting.push(...Array.from(references, ([, library]) => fileName(library)))
+      }
+      return `export default ${JSON.stringify(texts)}`
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), sandboxRuntime()],
+  plugins: [react(), tailwindcss(), sandboxRuntime(), typeLibraries()],
+  // The type checker's Worker is built on its own, without the plugins above.
+  worker: { plugins: () => [typeLibraries()] },
   // Named up front so Vitest's browser project doesn't find them mid-run and reload the test page.
   optimizeDeps: {
-    include: ['esbuild-wasm/esm/browser.js', '@jridgewell/trace-mapping', 'react-router'],
+    include: [
+      'esbuild-wasm/esm/browser.js',
+      '@jridgewell/trace-mapping',
+      'react-router',
+      // Only the type checker's Worker imports it.
+      'typescript',
+    ],
   },
 })
