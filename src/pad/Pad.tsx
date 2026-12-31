@@ -8,9 +8,10 @@ import {
   type RunHandle,
   type Runner,
 } from '../runner/runner'
-import { CodeEditor } from './CodeEditor'
+import { CodeEditor, type CodeEditorHandle } from './CodeEditor'
 import { ConsolePanel } from './ConsolePanel'
 import { readDrafts, removeDrafts, saveDraft } from './draftStore'
+import { FilesPanel } from './FilesPanel'
 import { ProblemPanel } from './ProblemPanel'
 import { runShortcut } from './runShortcut'
 import {
@@ -72,6 +73,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
     ),
   )
   const [openFile, setOpenFile] = useState(fileNames[0])
+  const editor = useRef<CodeEditorHandle>(null)
   /** Whether every edit so far is saved as a draft, as far as the browser's storage has said. */
   const [storageWorks, setStorageWorks] = useState(draftsAtOpen.worked)
   /** The current text of every file. A ref: the editor holds its own text, so nothing here renders it. */
@@ -210,10 +212,26 @@ export function Pad({ runner, problem, backLink }: PadProps) {
             collapses="left"
             openTab={sideTab}
             onOpenTab={setSideTab}
-            tabs={[{ title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> }]}
+            tabs={[
+              { title: 'Problem', content: <ProblemPanel manifest={problem.manifest} /> },
+              {
+                title: 'Files',
+                content: (
+                  <FilesPanel
+                    fileNames={fileNames}
+                    openFile={openFile}
+                    onPick={(fileName) => {
+                      setOpenFile(fileName)
+                      editor.current?.focus()
+                    }}
+                  />
+                ),
+              },
+            ]}
             className="shrink-0 @max-wide:not-data-collapsed:w-60 @wide:not-data-collapsed:w-80"
           />
           <CodeEditor
+            ref={editor}
             fileNames={fileNames}
             readCode={() => code.current}
             openFile={openFile}

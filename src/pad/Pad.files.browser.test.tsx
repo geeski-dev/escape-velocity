@@ -12,8 +12,10 @@ import {
   editorPanel,
   editorTabs,
   editorText,
+  filesPanel,
   mountedEditor,
   openEditorTab,
+  openTab,
   padWithEditor,
   press,
   runButton,
@@ -151,6 +153,46 @@ describe('the arrow keys on the editor tabs', () => {
     expect(document.activeElement).toBe(
       editorPanel().getByRole('tab', { name: 'solution.ts' }).element(),
     )
+  })
+})
+
+describe('the Files tab', () => {
+  const listed = () =>
+    filesPanel()
+      .getByRole('listitem')
+      .elements()
+      .map((item) => item.textContent)
+
+  it('lists the same files in the same order, marks the open one, and has only them to press', async () => {
+    await padWithEditor(madeUpTypes1)
+    openTab('Files')
+
+    expect(listed()).toEqual(['solution.ts', 'words.ts'])
+    const buttons = filesPanel().getByRole('button').elements()
+    // One for each file and no other, so none that renames or deletes one.
+    expect(
+      buttons.map((button) => [button.textContent, button.getAttribute('aria-current')]),
+    ).toEqual([
+      ['solution.ts', 'true'],
+      ['words.ts', null],
+    ])
+  })
+
+  it('opens the editor tab of the file that is clicked, ready to type in', async () => {
+    await padWithEditor(madeUpTypes1)
+    openTab('Files')
+
+    await filesPanel().getByRole('button', { name: 'words.ts' }).click()
+
+    expect(editorTabs()).toEqual([
+      { file: 'solution.ts', open: false },
+      { file: 'words.ts', open: true },
+    ])
+    await expect
+      .element(filesPanel().getByRole('button', { name: 'words.ts' }))
+      .toHaveAttribute('aria-current', 'true')
+    await userEvent.keyboard('a')
+    expect(editorText()).toBe(`a${starter['words.ts']}`)
   })
 })
 
