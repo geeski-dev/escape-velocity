@@ -1,20 +1,30 @@
 /**
- * The sandbox runtime: everything the runner puts inside a Run's iframe.
- * Built into one script by the `sandbox-runtime` plugin in `vite.config.ts`
- * and inlined in the iframe's `srcdoc`. Nothing here may fetch.
+ * The sandbox runtime: everything the runner puts inside a Run's iframe. There are two, the plain
+ * runtime (`plainRuntime.ts`) and the React runtime (`reactRuntime.ts`), and this is what they
+ * share. The `sandbox-runtime` plugin in `vite.config.ts` builds each into one script, which is
+ * inlined in the iframe's `srcdoc`. Nothing here may fetch.
  */
 import { consoleEntryText, loneError } from '../../console/consoleEntryText'
 import { CONSOLE_CALL_CAP, OUTPUT_CAPPED_NOTICE } from '../../console/outputCap'
 import { runError } from '../runError'
 import type { ConsoleLevel } from '../runner'
 import {
+  PACKAGES_PARAMETER,
   SCRIPT_URL,
   TEST_API_PARAMETER,
   type RunRequest,
   type SandboxEvent,
   type SandboxMessage,
 } from './protocol'
-import { clock, expect, nameOfTestInProgress, registeredTests, runTests, test } from './testApi'
+import {
+  clock,
+  expect,
+  nameOfTestInProgress,
+  registeredTests,
+  runTests,
+  test,
+  type TestHooks,
+} from './testApi'
 
 /**
  * The console methods the pad's console shows, and the level each is shown at.
@@ -33,6 +43,16 @@ const SHOWN_AS = {
 } satisfies Partial<Record<keyof Console, ConsoleLevel>>
 
 type ShownMethod = keyof typeof SHOWN_AS
+
+/** What a runtime gives a problem that the plain one doesn't. */
+export interface RuntimeExtras {
+  /** The packages the problem's code can import, keyed by the path each is imported by. */
+  packages: Record<string, unknown>
+  /** What `pad:test` has beside `test`, `expect` and `clock`. */
+  testApi: Record<string, unknown>
+  /** What it does around the tests. */
+  hooks?: TestHooks
+}
 
 // The only window the request is taken from. Events go back on the port it carries.
 const page = window.parent
@@ -55,9 +75,21 @@ function hideScrollbars() {
   document.adoptedStyleSheets.push(sheet)
 }
 
-function onRequest(request: MessageEvent<RunRequest>) {
-  if (request.source !== page) return
-  window.removeEventListener('message', onRequest)
+/** Waits for the page's request, and carries it out. Each runtime calls it once, as it loads. */
+export function startRuntime(extras: RuntimeExtras) {
+  // The runtime's own script has run, but its text would still be part of the page's: a hidden test
+  // that reads `document.body.textContent` would find it there.
+  document.currentScript?.remove()
+
+  const onRequest = (request: MessageEvent<RunRequest>) => {
+    if (request.source !== page) return
+    window.removeEventListener('message', onRequest)
+    runRequest(request, extras)
+  }
+  window.addEventListener('message', onRequest)
+}
+
+function runRequest(request: MessageEvent<RunRequest>, { packages, testApi, hooks }: RuntimeExtras) {
   const { runId, script, requires } = request.data
   const [toPage] = request.ports
   // Bound before any user code runs, so replacing `MessagePort.prototype.postMessage` can't
@@ -118,14 +150,13 @@ function onRequest(request: MessageEvent<RunRequest>) {
   try {
     // Named, so that Chromium names the script in the stack frames that are in it.
     const named = `${script}\n//# sourceURL=${SCRIPT_URL}`
-    new Function(TEST_API_PARAMETER, named)({ test, expect, clock })
+    const evaluate = new Function(TEST_API_PARAMETER, PACKAGES_PARAMETER, named)
+    evaluate({ test, expect, clock, ...testApi }, packages)
   } catch (thrown) {
     send({ type: 'load error', error: runError(thrown) })
     return
   }
   send({ type: 'loaded' })
   send({ type: 'plan', tests: registeredTests() })
-  void runTests(requires, send).then(() => send({ type: 'tests done' }))
+  void runTests(requires, send, hooks).then(() => send({ type: 'tests done' }))
 }
-
-window.addEventListener('message', onRequest)

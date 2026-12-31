@@ -1,5 +1,6 @@
 import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
-import sandboxRuntimeSource from 'virtual:sandbox-runtime'
+import reactRuntimeSource from 'virtual:react-sandbox-runtime'
+import plainRuntimeSource from 'virtual:sandbox-runtime'
 import { compile, startCompiler, type Compiled } from './compiler'
 import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
 import { buildSandboxDocument } from './sandbox/sandboxDocument'
@@ -167,7 +168,10 @@ export interface Runner {
 export interface RunnerOptions {
   /** Where to fetch the compiler from. Defaults to the copy bundled with the app. */
   wasmURL?: string
-  /** The document each Run's sandbox loads. Defaults to the real one; tests supply others. */
+  /**
+   * The document each Run's sandbox loads. Defaults to the real one for the problem's stack;
+   * tests supply others.
+   */
   sandboxDocument?: string
 }
 
@@ -176,7 +180,7 @@ export interface RunnerOptions {
  */
 export function createRunner({
   wasmURL = esbuildWasmURL,
-  sandboxDocument = SANDBOX_DOCUMENT,
+  sandboxDocument,
 }: RunnerOptions = {}): Runner {
   let discardCurrentRun = () => {}
 
@@ -209,7 +213,7 @@ export function createRunner({
       discardCurrentRun = discard
 
       void startCompiler(wasmURL)
-        .then(() => compile({ files, hiddenTestSource, allowedImports }))
+        .then(() => compile({ files, hiddenTestSource, allowedImports, stack: problemStack }))
         // Before the step that calls the listener, so only the compiler's failures are caught.
         .catch(compilerFailure)
         .then((compiled) => {
@@ -228,7 +232,8 @@ export function createRunner({
           }, startLimitMs)
           const request = { script, requires }
           const framesOf = stackFrames(sourceMap, Object.keys(files))
-          const removeSandbox = startSandbox(sandboxDocument, problemStack, request, framesOf, (event) => {
+          const ownDocument = sandboxDocument ?? sandboxDocumentFor(problemStack)
+          const removeSandbox = startSandbox(ownDocument, problemStack, request, framesOf, (event) => {
             if (event.type === 'started') {
               // Only the first counts. A later one can only be from user code, which can reach
               // its Run's port while it loads (O11), and it must not restart the cutoff.
@@ -272,7 +277,12 @@ function compilerFailure(error: unknown): Compiled {
   return { errors: [{ file: null, position: null, text, missingExport: false }] }
 }
 
-const SANDBOX_DOCUMENT = buildSandboxDocument(sandboxRuntimeSource)
+const PLAIN_DOCUMENT = buildSandboxDocument(plainRuntimeSource)
+const REACT_DOCUMENT = buildSandboxDocument(reactRuntimeSource)
+
+/** The sandbox document for a problem: only a `react-ts` one pays for React (DECISIONS.md D20). */
+const sandboxDocumentFor = (stack: Stack) =>
+  stack === 'react-ts' ? REACT_DOCUMENT : PLAIN_DOCUMENT
 
 /**
  * The test sandbox's opacity. Not 0: Chromium would never draw it, and would slow its animation

@@ -96,6 +96,21 @@ function untilThePageHasHeard(): Promise<void> {
   })
 }
 
+/** What a runtime does around the tests. The plain runtime has none of these. */
+export interface TestHooks {
+  /** Before the first test. */
+  startTests(): void
+  /**
+   * Before each test, on the real timers: clears away what the last test left on the page. A
+   * throw fails the test it comes before, so what went wrong is never lost.
+   */
+  cleanUp(): void
+  /** Before each test, after `cleanUp`. Given the test's clock, if it has one, returns the one it is to use. */
+  startTest(installed: Clock | undefined): Clock | undefined
+  /** After the last test. */
+  endTests(): void
+}
+
 /** The names of the registered tests, in the order they will run. */
 export function registeredTests(): string[] {
   return registered.map(({ name }) => name)
@@ -108,22 +123,28 @@ export function registeredTests(): string[] {
 export async function runTests(
   requires: Capability[],
   report: (event: SandboxTestEvent) => void,
+  hooks?: TestHooks,
 ): Promise<void> {
+  hooks?.startTests()
   for (const registeredTest of [...registered]) {
     await untilThePageHasHeard()
-    report(await resultOf(registeredTest, requires.includes('clock')))
+    report(await resultOf(registeredTest, requires.includes('clock'), hooks))
   }
+  hooks?.endTests()
 }
 
 /** Runs one test, under a fake clock of its own when the problem requires one. */
 async function resultOf(
   registeredTest: RegisteredTest,
   withClock: boolean,
+  hooks: TestHooks | undefined,
 ): Promise<SandboxTestEvent> {
   const { name } = registeredTest
   notedMessage = undefined
   try {
+    hooks?.cleanUp()
     if (withClock) installedClock = install({ now: CLOCK_START })
+    if (hooks) installedClock = hooks.startTest(installedClock)
     await untilSettled(registeredTest)
   } catch (thrown) {
     if (isInstance(thrown, AssertionError)) {

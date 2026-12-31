@@ -164,6 +164,10 @@ export function trackRuns(runner: Runner) {
   let handles: RunHandle[] = []
 
   beforeAll(async () => {
+    // Vitest runs file after file in one browser page, each in a frame of its own. If the frame it
+    // has just removed held a sandbox with focus, the page has none, and `focus()` in this file's
+    // sandboxes would send no event. user-event then types without React hearing it.
+    window.focus()
     expect(await runUntilResultsAreIn(runner, '')).toContainEqual(TESTS_DONE)
   })
 
