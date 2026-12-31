@@ -7,10 +7,10 @@ const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label)
 
 test('the heading names the parrot', () => {
   const { rerender } = render(<App name="Polly" />)
-  expect(screen.getByRole('heading').textContent).to.equal('Polly the parrot')
+  expect(screen.getByRole('heading').textContent, 'the first name was wrong').to.equal('Polly the parrot')
 
   rerender(<App name="Kiwi" />)
-  expect(screen.getByRole('heading').textContent).to.equal('Kiwi the parrot')
+  expect(screen.getByRole('heading').textContent, 'the second name was wrong').to.equal('Kiwi the parrot')
 })
 
 test('Tab goes from `Word` to `How`, and each keeps what is typed in it', async () => {
@@ -43,7 +43,7 @@ test('Enter teaches the parrot too', async () => {
   await user.type(field('How'), 'softly{Enter}')
   await clock.tickAsync(1_000)
 
-  expect(saying()).to.equal('Goodbye, softly')
+  expect(saying(), 'a second after Enter').to.equal('Goodbye, softly')
 })
 
 // The app mounts twice under StrictMode, so a listener nobody removes hears each key twice.

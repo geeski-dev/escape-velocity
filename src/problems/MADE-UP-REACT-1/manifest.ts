@@ -25,7 +25,7 @@ export const manifest: Manifest = {
     'A heading names the parrot, as `Polly the parrot`.',
     'Tab goes from `Word` to `How`, and each keeps what is typed in it.',
     'A click on `Teach` makes the parrot say the lesson **one second** later, and no sooner.',
-    'Enter in either text box teaches it too.',
+    'Enter in the `How` box teaches it too.',
     'Each press of Escape startles the parrot once, and it shows how often, as `Startled: 1`.',
   ],
   requires: ['clock'],
