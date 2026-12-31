@@ -14,8 +14,8 @@ import typeTestDeclaration from './typeTest.d.ts?raw'
 export interface TypeCheckInput {
   /** The user's files. "Types check" lists their errors in this order. */
   files: FileTexts
-  /** The source of the problem's hidden type test, or null when it has none. */
-  hiddenTypeTestSource: string | null
+  /** The source of the problem's hidden type test, if it has one. */
+  hiddenTypeTestSource?: string
 }
 
 /** Returns the type rows: "Types check", then one for each block of the hidden type test. */
@@ -36,7 +36,7 @@ export function createTypeChecker(libraries: FileTexts): TypeChecker {
   return ({ files, hiddenTypeTestSource }) => {
     const scripts = Object.keys(files).filter(isScript)
     const texts: FileTexts = { ...files }
-    if (hiddenTypeTestSource !== null) {
+    if (hiddenTypeTestSource !== undefined) {
       // The declaration goes in the file itself, so that the user's files can't see `typeTest`.
       texts[HIDDEN_TYPE_TEST_FILE] = `${typeTestDeclaration}\n${hiddenTypeTestSource}`
     }
@@ -87,7 +87,7 @@ export function createTypeChecker(libraries: FileTexts): TypeChecker {
       errorsIn(program, name).map((error) => messageFor(name, error)),
     )
     const typesCheck: TypeRow = { name: TYPES_CHECK, passed: messages.length === 0, messages }
-    if (hiddenTypeTestSource === null) return [typesCheck]
+    if (hiddenTypeTestSource === undefined) return [typesCheck]
     return [typesCheck, ...blockRows(program)]
   }
 }

@@ -7,7 +7,7 @@ import '../theme.css'
 import { jsu1 } from '../problems/JSU-1/problem'
 import { TEST_NAMES } from '../problems/JSU-1/testNames'
 import type { Problem } from '../problems/problem'
-import { createRunner, type Runner } from '../runner/runner'
+import { createRunner, type RunEvent, type Runner } from '../runner/runner'
 import { NEVER_ALIVE_DOCUMENT, SHORT_START_LIMIT_MS, TEST_START_LIMIT_MS } from '../runner/testHelpers'
 import { monaco } from './monaco'
 import { Pad } from './Pad'
@@ -43,6 +43,19 @@ const neverAlive = createRunner({ sandboxDocument: NEVER_ALIVE_DOCUMENT })
 export const neverStartingRunner: Runner = {
   prepare: () => neverAlive.prepare(),
   run: (input, listener) => neverAlive.run({ ...input, startLimitMs: SHORT_START_LIMIT_MS }, listener),
+}
+
+/** A runner that sends only the events a test tells it to, so that a test can stop between two. */
+export function scriptedRunner() {
+  let heard: (event: RunEvent) => void = () => {}
+  const runner: Runner = {
+    prepare: () => Promise.resolve({ status: 'ready' }),
+    run: (_, listener) => {
+      heard = listener
+      return { discard: () => {} }
+    },
+  }
+  return { runner, send: (event: RunEvent) => flushSync(() => heard(event)) }
 }
 
 /** Text as the pad shows it: its code and bold spans without their marks. */

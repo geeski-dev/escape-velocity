@@ -6,7 +6,16 @@
  */
 import { OUTPUT_CAPPED_NOTICE } from '../console/outputCap'
 import { errorLine } from '../runner/errorLine'
-import type { CompileError, ConsoleLevel, RunError, RunEvent, TestEvent } from '../runner/runner'
+import type {
+  CompileError,
+  ConsoleLevel,
+  RunError,
+  RunEvent,
+  TestEvent,
+  TypeMessage,
+  TypeRow,
+} from '../runner/runner'
+import { TYPES_CHECK } from '../runner/typeCheck/typesCheckRow'
 
 export type RunStatus =
   | 'idle'
@@ -34,7 +43,14 @@ export interface ConsoleGroup {
   entries: ConsoleEntry[]
 }
 
-export type TestLabel = 'passed' | 'failed' | 'running' | 'cut off' | 'stopped' | 'not run'
+export type TestLabel =
+  | 'passed'
+  | 'failed'
+  | 'running'
+  | 'checking…'
+  | 'cut off'
+  | 'stopped'
+  | 'not run'
 
 /** One hidden test, as a row of the test output panel. */
 export interface TestRow {
@@ -52,15 +68,37 @@ export interface TestRow {
   frames: string[]
 }
 
+/** One type row of the test output panel. */
+export interface TypeRowView {
+  name: string
+  label: TestLabel
+  /** The hidden type test's own words on a failed block. */
+  hint: string | null
+  /** The type errors in the user's files, each as `solution.ts:3:9: ` and TypeScript's text. */
+  errors: string[]
+}
+
+/** The type rows of a problem that checks types. */
+export interface TypeRowsView {
+  /** Whether the check is still going. Its one row then stands for them all, and counts for none. */
+  pending: boolean
+  rows: TypeRowView[]
+}
+
 /** What the test output panel shows. */
 export type TestOutputView =
   /**
    * Why there are no rows. Empty while the Run hasn't got as far as its tests. The summary is
-   * "Did not run" when the tests did not, and empty otherwise.
+   * "Did not run" when the tests did not, and empty otherwise. `types` is not shown yet: it is
+   * kept for the results.
    */
-  | { type: 'message'; text: string; summary: string }
-  /** The rows are in the plan's order. The summary reads "5 of 8 passed". */
-  | { type: 'results'; summary: string; rows: TestRow[] }
+  | { type: 'message'; text: string; summary: string; types?: TypeRowsView }
+  /**
+   * The rows are in the plan's order, and the type rows, if the problem checks types, go after
+   * them. The summary reads "5 of 8 passed", and "5 of 8 passed · checking types" until the type
+   * rows arrive.
+   */
+  | { type: 'results'; summary: string; rows: TestRow[]; types?: TypeRowsView }
 
 /** The bottom panel's tabs, by the title each one shows. */
 export type BottomTab = 'Console' | 'Test output'
@@ -93,15 +131,33 @@ export const RUN_PRESSED: RunView = {
 /** From the moment Debug is pressed until the Debug Run's first event. */
 export const DEBUG_RUN_PRESSED: RunView = { ...RUN_PRESSED, debug: true }
 
+/** The view of a Run just pressed, on a problem that checks types: its type rows are to come. */
+export function checkingTypes(pressed: RunView): RunView {
+  const types = { pending: true, rows: [typeRow(TYPES_CHECK, 'checking…')] }
+  return { ...pressed, testOutput: { ...pressed.testOutput, types } }
+}
+
+/** What the status adds to its text while the type check is all the Run is waiting for. */
+export function statusNote({ status, testOutput }: RunView): string {
+  if (status === 'testing' || testOutput.type === 'message' || !testOutput.types?.pending) return ''
+  // A Debug Run's status is the same throughout, so its rows say whether its tests are done.
+  const testsDone = testOutput.rows.every(({ label }) => label !== null && label !== 'running')
+  return testsDone ? ' · checking types' : ''
+}
+
 /**
  * What the pad shows once the user has pressed Stop, which only a Debug Run has.
  * The panel gets no line of its own: only its unfinished rows change.
  */
 export function afterStop(view: RunView): RunView {
+  const testOutput = withRows(view.testOutput, (rows) => labelUnfinished(rows, 'stopped'))
   return {
     ...view,
     status: 'stoppedByYou',
-    testOutput: withRows(view.testOutput, (rows) => labelUnfinished(rows, 'stopped')),
+    // The type check ended with its Run.
+    testOutput: testOutput.types?.pending
+      ? withTypeRows(testOutput, [typeRow('Types not checked: you stopped the Run', 'stopped')])
+      : testOutput,
   }
 }
 
@@ -143,7 +199,10 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'plan':
       return {
         ...view,
-        testOutput: results(withTestInProgress(event.tests.map((name) => testRow(name, null)))),
+        testOutput: results(
+          withTestInProgress(event.tests.map((name) => testRow(name, null))),
+          view.testOutput.types,
+        ),
       }
     case 'test':
       return {
@@ -178,6 +237,8 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'did not start':
       // Not the user's file: its sandbox never came up, so none of it ran.
       return { ...view, status: 'didNotStart', testOutput: didNotRun('the sandbox did not start.') }
+    case 'types':
+      return { ...view, testOutput: withTypeRows(view.testOutput, event.rows.map(arrivedTypeRow)) }
   }
 }
 
@@ -201,15 +262,46 @@ function didNotRun(reason: string): TestOutputView {
   return { type: 'message', text: `Tests did not run: ${reason}`, summary: 'Did not run' }
 }
 
-function results(rows: TestRow[]): TestOutputView {
-  return { type: 'results', summary: `${passedCount(rows)} of ${rows.length} passed`, rows }
+function results(rows: TestRow[], types?: TypeRowsView): TestOutputView {
+  const { passed, all, pending } = counts(rows, types)
+  const summary = `${passed} of ${all} passed${pending ? ' · checking types' : ''}`
+  return { type: 'results', summary, rows, types }
 }
 
-const passedCount = (rows: TestRow[]) => rows.filter((row) => row.label === 'passed').length
+/** How many rows passed, and out of how many. Type rows count once they arrive. */
+function counts(rows: TestRow[], types?: TypeRowsView) {
+  const pending = types?.pending ?? false
+  const counted = [...rows, ...(types && !pending ? types.rows : [])]
+  return {
+    passed: counted.filter(({ label }) => label === 'passed').length,
+    all: counted.length,
+    pending,
+  }
+}
 
 /** The panel with its rows changed. A panel that shows a message has none to change. */
 function withRows(panel: TestOutputView, change: (rows: TestRow[]) => TestRow[]): TestOutputView {
-  return panel.type === 'results' ? results(change(panel.rows)) : panel
+  return panel.type === 'results' ? results(change(panel.rows), panel.types) : panel
+}
+
+/** The panel once the type check is over. It keeps the rows for later if it shows no results yet. */
+function withTypeRows(panel: TestOutputView, rows: TypeRowView[]): TestOutputView {
+  const types = { pending: false, rows }
+  return panel.type === 'results' ? results(panel.rows, types) : { ...panel, types }
+}
+
+function typeRow(name: string, label: TestLabel): TypeRowView {
+  return { name, label, hint: null, errors: [] }
+}
+
+function arrivedTypeRow({ name, passed, messages }: TypeRow): TypeRowView {
+  return {
+    name,
+    label: passed ? 'passed' : 'failed',
+    // A message with no file is a hint: an error always names its file.
+    hint: messages.find(({ file }) => file === null)?.text ?? null,
+    errors: messages.filter(({ file }) => file !== null).map(placedText),
+  }
 }
 
 function testRow(name: string, label: TestLabel | null): TestRow {
@@ -237,13 +329,13 @@ export function hasNotedMessage({ message, detail }: TestRow): boolean {
 }
 
 /**
- * What Test output's tab says beside its title: the passed count, as "5/8", or "Did not run".
- * Empty while there is neither.
+ * What Test output's tab says beside its title: the passed count, as "5/8", with "· checking"
+ * after it until the type rows arrive, or "Did not run". Empty while there is neither.
  */
 export function testOutputLabel(panel: TestOutputView): string {
-  return panel.type === 'results'
-    ? `${passedCount(panel.rows)}/${panel.rows.length}`
-    : panel.summary
+  if (panel.type === 'message') return panel.summary
+  const { passed, all, pending } = counts(panel.rows, panel.types)
+  return `${passed}/${all}${pending ? ' · checking' : ''}`
 }
 
 /**
@@ -306,16 +398,22 @@ function frameLines(error: RunError | null): string[] {
   return error?.frames.map((frame) => placeText(frame.file, frame)) ?? []
 }
 
-/** A place in a file as the pad shows it, a frame or a compile error's: `solution.ts:3:9`. */
+/** A place in a file as the pad shows it, a frame's or an error's: `solution.ts:3:9`. */
 function placeText(file: string, { line, column }: { line: number; column: number }): string {
   return `${file}:${line}:${column}`
 }
 
+const compileErrorEntry = (error: CompileError): ConsoleEntry => ({
+  level: 'error',
+  text: placedText(error),
+  frames: [],
+})
+
 /**
- * A compile error as the console shows it: `solution.ts:2:16: Unexpected "="`,
+ * A compile error or a type error as the pad shows it: `solution.ts:2:16: Unexpected "="`,
  * with as much of the place as the error has.
  */
-function compileErrorEntry({ file, position, text }: CompileError): ConsoleEntry {
+function placedText({ file, position, text }: CompileError | TypeMessage): string {
   const place = file && position ? placeText(file, position) : file
-  return { level: 'error', text: place ? `${place}: ${text}` : text, frames: [] }
+  return place ? `${place}: ${text}` : text
 }

@@ -1,5 +1,6 @@
 import { fileNameError } from '../runner/fileRules'
 import type { FileTexts } from '../runner/runner'
+import { typeTestNames } from '../runner/typeCheck/typeChecker'
 import type { Manifest } from './problem'
 
 /** The packages that only the React runtime provides, so only a `react-ts` problem may allow them. */
@@ -22,15 +23,16 @@ export interface ProblemFolder {
   testedWrongSolutions: readonly FileTexts[]
   /** The names of its hidden tests, in order. */
   testNames: readonly string[]
+  /** The source of its hidden type test, if it has one. */
+  hiddenTypeTestSource?: string
 }
 
 /**
- * The rules every problem keeps (`.scratch/pad-react-preview/spec.md`, "Problem data"), less those
- * about hidden type tests, which no problem can have yet. Returns one line for each way this one
- * breaks them.
+ * The rules every problem keeps (`.scratch/pad-react-preview/spec.md`, "Problem data"). Returns one
+ * line for each way this one breaks them.
  */
 export function problemDataErrors(folder: ProblemFolder): string[] {
-  const { files, contract, entryFile, tailwind, stack, allowedImports } = folder.manifest
+  const { files, contract, entryFile, tailwind, stack, allowedImports, requires } = folder.manifest
   const found: string[] = []
 
   if (files.length === 0) found.push('The files list is empty.')
@@ -87,11 +89,23 @@ export function problemDataErrors(folder: ProblemFolder): string[] {
     }
   }
 
-  const { testNames } = folder
-  const repeated = testNames.filter((name, index) => testNames.indexOf(name) !== index)
-  for (const name of new Set(repeated)) found.push(`More than one hidden test is named "${name}".`)
+  const { testNames, hiddenTypeTestSource } = folder
+  if (testNames.length === 0) found.push('The problem has no hidden runtime test.')
+  for (const name of repeated(testNames)) found.push(`More than one hidden test is named "${name}".`)
+  if (hiddenTypeTestSource !== undefined) {
+    if (!requires.includes('typecheck')) {
+      found.push('The problem has a hidden type test, but it does not require typecheck.')
+    }
+    for (const name of repeated(typeTestNames(hiddenTypeTestSource))) {
+      found.push(`More than one \`typeTest\` is named "${name}".`)
+    }
+  }
   return found
 }
+
+/** The names that appear more than once, each of them once. */
+const repeated = (names: readonly string[]) =>
+  new Set(names.filter((name, index) => names.indexOf(name) !== index))
 
 const withoutWhitespace = (text: string) => text.replace(/\s/g, '')
 

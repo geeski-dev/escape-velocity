@@ -15,10 +15,12 @@ import { runShortcut } from './runShortcut'
 import {
   afterEvent,
   afterStop,
+  checkingTypes,
   consoleErrorSummary,
   DEBUG_RUN_PRESSED,
   NO_RUN,
   RUN_PRESSED,
+  statusNote,
   tabAfterEvent,
   testOutputLabel,
   type BottomTab,
@@ -92,7 +94,8 @@ export function Pad({ runner, problem, backLink }: PadProps) {
 
   /** Starts a Run, or a Debug Run when the view pressed is one: that has no cutoff. */
   function start(pressed: RunView) {
-    setView(pressed)
+    const checksTypes = problem.manifest.requires.includes('typecheck')
+    setView(checksTypes ? checkingTypes(pressed) : pressed)
     const cutoffMs = pressed.debug ? null : CUTOFF_MS
     // Every file of the problem, in the order of its files list: the editor's, and the others
     // as their starters have them.
@@ -175,7 +178,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
                 the page to try again.
               </>
             ) : (
-              RUN_STATUS_TEXT[view.status]
+              RUN_STATUS_TEXT[view.status] + statusNote(view)
             )}
           </p>
           {!storageWorks && (

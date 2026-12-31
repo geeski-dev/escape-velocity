@@ -1,8 +1,6 @@
-import { flushSync } from 'react-dom'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { pollRun } from '../runner/testHelpers'
-import type { RunEvent, Runner } from '../runner/runner'
 import referenceSolution from '../problems/JSU-1/reference/solution.ts?raw'
 import {
   bottomPanel,
@@ -17,6 +15,7 @@ import {
   press,
   problemPanel,
   runButton,
+  scriptedRunner,
   setUpPadTests,
   sidePanel,
   tab,
@@ -32,19 +31,6 @@ import {
 setUpPadTests()
 
 const clearButton = () => page.getByRole('button', { name: 'Clear' })
-
-/** A runner that sends only the events a test tells it to, so that a test can stop between two. */
-function scriptedRunner() {
-  let heard: (event: RunEvent) => void = () => {}
-  const runner: Runner = {
-    prepare: () => Promise.resolve({ status: 'ready' }),
-    run: (_, listener) => {
-      heard = listener
-      return { discard: () => {} }
-    },
-  }
-  return { runner, send: (event: RunEvent) => flushSync(() => heard(event)) }
-}
 
 describe('the side panel', () => {
   it('has one tab, Problem, which is open', () => {

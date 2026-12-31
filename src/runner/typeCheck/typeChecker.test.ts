@@ -6,7 +6,7 @@ import { createTypeChecker, typeTestNames } from './typeChecker'
 // The checker's core on the repo's own TypeScript. MADE UP FOR TESTS: every file here.
 const checkTypes = createTypeChecker(libraries)
 
-const check = (files: FileTexts, hiddenTypeTestSource: string | null = null) =>
+const check = (files: FileTexts, hiddenTypeTestSource?: string) =>
   checkTypes({ files, hiddenTypeTestSource })
 
 const PASSED = { name: 'Types check', passed: true, messages: [] }
@@ -182,7 +182,7 @@ describe('checks one after another', () => {
 })
 
 it('throws when it lacks the libraries, and does not blame the user', () => {
-  const input = { files: { 'solution.ts': '' }, hiddenTypeTestSource: null }
+  const input = { files: { 'solution.ts': '' } }
 
   expect(() => createTypeChecker({})(input)).toThrow(/set up wrong: .*\/lib\..+ not found/)
 })

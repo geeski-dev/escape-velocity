@@ -15,6 +15,11 @@ const testNames = import.meta.glob<readonly string[]>('./*/testNames.ts', {
   import: 'TEST_NAMES',
   eager: true,
 })
+const hiddenTypeTests = import.meta.glob<string>('./*/hiddenTypeTest.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 const wrongSolutionLists = import.meta.glob<readonly { changed: FileTexts }[]>(
   './*/wrongSolutions/index.ts',
   { import: 'wrongSolutions', eager: true },
@@ -69,6 +74,7 @@ function readFolder(name: string): ProblemFolder {
       ({ changed }) => changed,
     ),
     testNames: testNames[`./${name}/testNames.ts`] ?? [],
+    hiddenTypeTestSource: hiddenTypeTests[`./${name}/hiddenTypeTest.ts`],
   }
 }
 

@@ -4,6 +4,7 @@ import { compile, startCompiler, type Compiled } from './compiler'
 import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
 import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import { stackFrames } from './stackFrames'
+import { createTypeCheckWorker } from './typeCheck/typeCheckWorker'
 
 /** What "prepare" reports once the compiler has stopped preparing. */
 export type PrepareResult = { status: 'ready' } | { status: 'failed'; error: string }
@@ -51,7 +52,7 @@ export interface RunError {
   frames: Frame[]
 }
 
-/** A helper the runner supplies to hidden tests, named by its code. */
+/** What the runner does for a problem that requires it, named by its code (bank §0.2). */
 export type Capability = 'clock' | 'typecheck'
 
 /** What a problem is written in. */
@@ -99,6 +100,10 @@ export interface TypeRow {
  * "test" for each test in the plan, and "tests done". "stopped" comes at the
  * cutoff, wherever the Run has got to. Nothing follows "stopped". A Run with no
  * cutoff never emits it.
+ *
+ * "types" keeps no place among these. A Run of a problem that requires `typecheck` emits it
+ * once, as soon as the types are checked: before "started", after "stopped" or "did not start",
+ * or anywhere between. No other event waits for it. A Run that did not compile never emits it.
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -128,6 +133,8 @@ export type RunEvent =
   | { type: 'stopped' }
   /** The sandbox did not say it was alive within the start limit. Sent alone; nothing follows it. */
   | { type: 'did not start' }
+  /** The type check finished: "Types check", then a row for each block of the hidden type test. */
+  | { type: 'types'; rows: TypeRow[] }
 
 /** The "test" event: one hidden test's name and how it ended. */
 export type TestEvent = Extract<RunEvent, { type: 'test' }>
@@ -151,7 +158,9 @@ export const START_LIMIT_MS = 10_000
 export interface RunProblem {
   /** The source of the problem's hidden test, which imports the user's files as `./Name`. */
   hiddenTestSource: string
-  /** The capabilities the hidden test needs. */
+  /** The source of its hidden type test, if it has one. */
+  hiddenTypeTestSource?: string
+  /** The capabilities the problem needs. Its types are checked only if `typecheck` is one. */
   requires: Capability[]
   /** The packages the problem lets the user's code and the hidden test import. */
   allowedImports: string[]
@@ -175,7 +184,7 @@ export interface RunInput extends RunProblem {
 }
 
 export interface RunHandle {
-  /** Removes the Run's sandbox. Its listener hears nothing from then on. */
+  /** Removes the Run's sandbox and ends its type check. Its listener hears nothing from then on. */
   discard(): void
 }
 
@@ -199,6 +208,7 @@ export function createRunner({
   sandboxDocument = SANDBOX_DOCUMENT,
 }: RunnerOptions = {}): Runner {
   let discardCurrentRun = () => {}
+  const typeCheckWorker = createTypeCheckWorker()
 
   return {
     prepare: () =>
@@ -211,6 +221,7 @@ export function createRunner({
       {
         files,
         hiddenTestSource,
+        hiddenTypeTestSource,
         requires,
         allowedImports,
         stack: problemStack,
@@ -222,11 +233,19 @@ export function createRunner({
       discardCurrentRun()
       let discarded = false
       let removeSandboxAndTimers = () => {}
+      let endTypeCheck = () => {}
       const discard = () => {
         discarded = true
         removeSandboxAndTimers()
+        endTypeCheck()
       }
       discardCurrentRun = discard
+
+      // Beside the compile, not after it. Never settles when the problem doesn't check types.
+      const typeRows = new Promise<TypeRow[]>((resolve) => {
+        if (!requires.includes('typecheck')) return
+        endTypeCheck = typeCheckWorker.check({ files, hiddenTypeTestSource }, resolve)
+      })
 
       void startCompiler(wasmURL)
         .then(() => compile({ files, hiddenTestSource, allowedImports }))
@@ -235,9 +254,14 @@ export function createRunner({
         .then((compiled) => {
           if (discarded) return
           if ('errors' in compiled) {
+            endTypeCheck()
             listener({ type: 'compile error', errors: compiled.errors })
             return
           }
+          // Not before the compile is known to have worked: a Run that didn't compile has no rows.
+          void typeRows.then((rows) => {
+            if (!discarded) listener({ type: 'types', rows })
+          })
           const { script, sourceMap } = compiled
           let alive = false
           let cutoff: ReturnType<typeof setTimeout> | undefined
