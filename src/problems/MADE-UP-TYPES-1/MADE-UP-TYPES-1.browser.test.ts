@@ -11,7 +11,9 @@ import { wrongSolutions } from './wrongSolutions'
 
 const { runToTestsDone, discardRuns } = trackRuns(createRunner())
 
-const problem = toRunProblem(madeUpTypes1)
+// Without its type check, which has nothing to do with the hidden tests: MADE-UP-TYPES-1.test.ts has
+// the type rows, and loading TypeScript here would cost every suite run a second or more.
+const problem = { ...toRunProblem(madeUpTypes1), requires: [] }
 
 const reference = { 'solution.ts': referenceSolution, 'words.ts': referenceWords }
 
