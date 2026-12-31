@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type { FileTexts } from '../runner/runner'
 import { createFileModels } from './fileModels'
@@ -15,13 +23,24 @@ const OPTIONS = {
 }
 
 type MonacoEditor = Parameters<OnMount>[0]
-type ViewState = ReturnType<MonacoEditor['saveViewState']>
+
+/** Where the user was in a file: its cursor and scroll, and the cursor in the form an undo takes. */
+interface Place {
+  view: ReturnType<MonacoEditor['saveViewState']>
+  selections: ReturnType<MonacoEditor['getSelections']>
+}
+
+export interface CodeEditorHandle {
+  /** Puts the focus in the open file. Before Monaco has loaded it does nothing. */
+  focus: () => void
+}
 
 interface CodeEditorProps {
+  ref?: Ref<CodeEditorHandle>
   /** The files, in the order of their tabs. */
   fileNames: readonly string[]
-  /** The code each file opens with. A later change to this prop does nothing. */
-  initialCode: FileTexts
+  /** The code each file opens with: its latest. Called when the files open, and not on a render. */
+  readCode: () => FileTexts
   /** The file the editor shows. */
   openFile: string
   onOpenFile: (fileName: string) => void
@@ -37,8 +56,9 @@ interface CodeEditorProps {
 
 /** The pad's editor: a tab for each of the problem's files, always there, and the open one's code. */
 export function CodeEditor({
+  ref,
   fileNames,
-  initialCode,
+  readCode,
   openFile,
   onOpenFile,
   onChange,
@@ -50,26 +70,34 @@ export function CodeEditor({
   const [editor, setEditor] = useState<MonacoEditor | null>(null)
   const [models] = useState(createFileModels)
   const contentId = useId()
+  useImperativeHandle(ref, () => ({ focus: () => editor?.focus() }), [editor])
 
   const hearEdit = useEffectEvent(onChange)
-  const openInitialCode = useEffectEvent(() =>
-    models.open(initialCode, (fileName, code) => hearEdit(fileName, code)),
+  const openFiles = useEffectEvent(() =>
+    models.open(readCode(), (fileName, code) => hearEdit(fileName, code)),
   )
   // Monaco's React wrapper makes its editor later than this, so it finds the first file's model.
-  useEffect(() => openInitialCode(), [])
+  // A hot reload under `pnpm dev` runs it again, which is why it reads the latest code.
+  useEffect(() => openFiles(), [])
 
-  /** Where the cursor and the scroll were in each file when the editor last left it. */
-  const viewStates = useRef(new Map<string, ViewState>())
+  /** Where the user was in each file when the editor last left it. */
+  const places = useRef(new Map<string, Place>())
   useEffect(() => {
     if (!editor) return
-    const views = viewStates.current
+    const left = places.current
     editor.setModel(models.modelOf(openFile))
-    editor.restoreViewState(views.get(openFile) ?? null)
-    return () => void views.set(openFile, editor.saveViewState())
+    editor.restoreViewState(left.get(openFile)?.view ?? null)
+    return () => {
+      left.set(openFile, { view: editor.saveViewState(), selections: editor.getSelections() })
+    }
   }, [editor, models, openFile])
 
   function reset() {
-    models.replaceCode(starter)
+    models.replaceCode(starter, (fileName) =>
+      fileName === openFile
+        ? (editor?.getSelections() ?? null)
+        : (places.current.get(fileName)?.selections ?? null),
+    )
     onReset()
     // So that Cmd+Z works at once.
     editor?.focus()

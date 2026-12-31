@@ -38,21 +38,21 @@ typescriptDefaults.setDiagnosticsOptions({
 // any other isn't found. This has the worker told of every model there is when it starts.
 typescriptDefaults.setEagerModelSync(true)
 
-type WorkerOfModels = Awaited<ReturnType<typeof getTypeScriptWorker>>
+type SyncToWorker = Awaited<ReturnType<typeof getTypeScriptWorker>>
 
-/** Null until the first TypeScript model has made Monaco load its TypeScript support. */
-let workerOf: WorkerOfModels | null = null
+/** Tells the worker of the models it is given. Null until the first TypeScript model has made Monaco load its TypeScript support. */
+let syncToWorker: SyncToWorker | null = null
 
-function keepWorker() {
+function keepSyncToWorker() {
   getTypeScriptWorker().then(
     (loaded) => {
-      workerOf = loaded
+      syncToWorker = loaded
     },
     // Refused while the support has loaded and is not set up yet, which comes right after.
-    () => setTimeout(keepWorker),
+    () => setTimeout(keepSyncToWorker),
   )
 }
-monaco.languages.onLanguage('typescript', keepWorker)
+monaco.languages.onLanguage('typescript', keepSyncToWorker)
 
 /**
  * Tells the TypeScript worker of models made after it started. Call it before an editor shows any
@@ -60,7 +60,7 @@ monaco.languages.onLanguage('typescript', keepWorker)
  */
 export function shareWithTypeScript(uris: monaco.Uri[]) {
   // With no worker yet there is nothing to do: it hears of these models as it starts.
-  void workerOf?.(...uris)
+  void syncToWorker?.(...uris)
 }
 
 loader.config({ monaco })

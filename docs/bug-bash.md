@@ -248,6 +248,7 @@ Its checks are the table under "Other things to check" above.
 | Draft | Copy your JSU-1 code somewhere first. Run `pnpm dev` and open JSU-1 in the browser that holds your real draft: your code is there, not the starter. Reload: it is still there. Opening it moves the draft to a new storage key, so an older build would show the starter afterwards. | Ticket 29 |
 | Made-up route | **Production build:** run `pnpm build`, then `pnpm preview`, and open the address it prints with `/made-up` at the end: the not-found screen. The same for `/made-up/MADE-UP-TYPES-1`. The main menu offers Orbit and Ascension only. **Dev:** under `pnpm dev`, `/made-up` lists one made-up problem. Enter opens it in the pad, and Run reports three hidden tests, all failing on the starter. | Ticket 28 |
 | Layout | Run `pnpm dev`, open JSU-1 and make the window 1,182 px wide. The problem is at the left, the editor beside it, and Console and Test output are tabs in one panel along the bottom. Press Run: Test output opens and its tab counts what passed. Break the code and press Run: Console opens and its tab says "1 error". Collapse the side panel, then the bottom panel, and do both Runs again: neither panel opens, and both tabs' labels still change. Nothing scrolls sideways, and your code is still there. Is the bottom panel's height (30%) right? | Ticket 25 |
+| Files | Run `pnpm dev` and open `/made-up/MADE-UP-TYPES-1`. The editor has two tabs, `solution.ts` and `words.ts`, and the side panel's Files tab lists both. Type in each file and reload: both edits are there. Press Reset to starter and confirm: both files are back to their starters. Press Cmd+Z, then click the other tab and press Cmd+Z: each brings back its own file. Add `export` in front of a new constant in `words.ts` and import it in `solution.ts`: no red underline. | Ticket 32 |
 
 ## Try it and decide
 
@@ -256,6 +257,8 @@ How the app feels to use, and choices better made by trying the app than by read
 | Area | Try | Decide | From |
 |---|---|---|---|
 | Collapsed bottom panel | Run `pnpm dev` and open JSU-1. Collapse the bottom panel, then press Console and Test output. | Should pressing a tab open the panel? Built: it picks the tab, and only the arrow opens the panel. The other way: pressing a tab opens it too. | Ticket 25 |
+| Clicking a file | Run `pnpm dev` and open `/made-up/MADE-UP-TYPES-1`. Click an editor tab, then a file in the Files tab, and type each time. | Should a click put the cursor in the file at once? Built: yes, so typing and Cmd+Z go to that file. With the arrow keys the focus stays on the tabs. The other way: a click only shows the file, and a second click in the code is needed to type. | Ticket 32 |
+| Reset's question | On the same problem, press Reset to starter and read the question. | Is the wording right for several files? Built: "The starter replaces your code in every file. Cmd+Z in a file's tab brings that file back." A problem with one file keeps its old wording. | Ticket 32 |
 
 ---
 

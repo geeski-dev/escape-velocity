@@ -17,8 +17,14 @@ export interface FileModels {
    * them.
    */
   open: (files: FileTexts, onEdit: (fileName: string, code: string) => void) => () => void
-  /** Replaces each open file's code with the text given for it, as one undo step in that file. */
-  replaceCode: (files: FileTexts) => void
+  /**
+   * Replaces each file's code with the text given for it, as one undo step in that file. The undo
+   * puts the cursor back where `selectionsIn` says it was in the file, if it knows.
+   */
+  replaceCode: (
+    files: FileTexts,
+    selectionsIn: (fileName: string) => monaco.Selection[] | null,
+  ) => void
 }
 
 let foldersMade = 0
@@ -46,7 +52,7 @@ export function createFileModels(): FileModels {
       shareWithTypeScript(models.map(({ uri }) => uri))
       return () => models.forEach((model) => model.dispose())
     },
-    replaceCode(files) {
+    replaceCode(files, selectionsIn) {
       for (const [fileName, text] of Object.entries(files)) {
         const model = modelOf(fileName)
         // A file that has the text already gets no step, which would be an undo that does nothing.
@@ -54,7 +60,8 @@ export function createFileModels(): FileModels {
         // An edit and not `setValue`, which would clear the undo history. The stops on each side
         // keep it apart from what was typed before and after.
         model.pushStackElement()
-        model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null)
+        const wholeFile = { range: model.getFullModelRange(), text }
+        model.pushEditOperations(selectionsIn(fileName), [wholeFile], () => null)
         model.pushStackElement()
       }
     },

@@ -17,7 +17,6 @@ import {
   mountedEditor,
   mountPad,
   openEditorTab,
-  padOpenOn,
   padReadyToRun,
   padWithEditor,
   press,
@@ -28,6 +27,7 @@ import {
   status,
   testOutputLine,
   testRows,
+  UNDO,
   unmountPad,
 } from './testHelpers'
 
@@ -119,7 +119,7 @@ describe('the draft', () => {
 describe('the drafts of two files', () => {
   it('are saved apart as each is typed in, and both are there when the pad is opened again', async () => {
     const { starter } = madeUpTypes1
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     await clickFirstLine()
     await userEvent.keyboard('{Home}a')
     // Only a file that was typed in has a draft.
@@ -134,7 +134,7 @@ describe('the drafts of two files', () => {
       [TWO_DRAFT_KEYS['words.ts']]: `b${starter['words.ts']}`,
     })
     unmountPad()
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
 
     expect(await textOfBoth()).toEqual({
       'solution.ts': `a${starter['solution.ts']}`,
@@ -214,30 +214,62 @@ describe('Reset to starter', () => {
   })
 
   it('asks once for two files, puts both back, and Cmd+Z in each tab brings that file back', async () => {
-    const mine = { 'solution.ts': 'const mine = 1', 'words.ts': 'const word = 2' }
-    localStorage.setItem(TWO_DRAFT_KEYS['solution.ts'], mine['solution.ts'])
-    localStorage.setItem(TWO_DRAFT_KEYS['words.ts'], mine['words.ts'])
-    await padOpenOn(madeUpTypes1)
+    localStorage.setItem(TWO_DRAFT_KEYS['solution.ts'], 'const mine = 1')
+    localStorage.setItem(TWO_DRAFT_KEYS['words.ts'], 'const word = 2')
+    await padWithEditor(madeUpTypes1)
+    // An edit to each just before the Reset, which the undo must not take back as well.
+    await openEditorTab('words.ts')
+    await userEvent.keyboard('{End}2')
+    await openEditorTab('solution.ts')
+    await userEvent.keyboard('{End}1')
+    const mine = { 'solution.ts': 'const mine = 11', 'words.ts': 'const word = 22' }
+    const mineSaved = {
+      [TWO_DRAFT_KEYS['solution.ts']]: mine['solution.ts'],
+      [TWO_DRAFT_KEYS['words.ts']]: mine['words.ts'],
+    }
+
     await resetButton().click()
     expect(dialog().element().textContent).toContain('every file')
-    await answer('Reset').click()
+    await answer('Cancel').click()
+    expect(await textOfBoth()).toEqual(mine)
+    expect({ ...localStorage }).toEqual(mineSaved)
 
+    await resetButton().click()
+    await answer('Reset').click()
     await expect.element(dialog()).not.toBeInTheDocument()
     expect({ ...localStorage }).toEqual({})
     expect(await textOfBoth()).toEqual(madeUpTypes1.starter)
 
-    // Monaco's undo is Cmd+Z on a Mac and Ctrl+Z elsewhere, such as CI's Linux.
-    await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}')
+    await userEvent.keyboard(UNDO)
     expect({ ...localStorage }).toEqual({ [TWO_DRAFT_KEYS['solution.ts']]: mine['solution.ts'] })
     await openEditorTab('words.ts')
     expect(editorText()).toBe(madeUpTypes1.starter['words.ts'])
-    await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}')
+    await userEvent.keyboard(UNDO)
 
     expect(await textOfBoth()).toEqual(mine)
-    expect({ ...localStorage }).toEqual({
-      [TWO_DRAFT_KEYS['solution.ts']]: mine['solution.ts'],
-      [TWO_DRAFT_KEYS['words.ts']]: mine['words.ts'],
-    })
+    expect({ ...localStorage }).toEqual(mineSaved)
+  })
+
+  it('is undone with the cursor back where it was, in the open file and in another', async () => {
+    const lines = 'one\ntwo\nthree\nfour\n'
+    localStorage.setItem(TWO_DRAFT_KEYS['solution.ts'], lines)
+    localStorage.setItem(TWO_DRAFT_KEYS['words.ts'], lines)
+    await padWithEditor(madeUpTypes1)
+    await openEditorTab('words.ts')
+    mountedEditor().setPosition({ lineNumber: 3, column: 2 })
+    await openEditorTab('solution.ts')
+    mountedEditor().setPosition({ lineNumber: 2, column: 3 })
+    await resetButton().click()
+    await answer('Reset').click()
+
+    await userEvent.keyboard(UNDO)
+    expect(editorText()).toBe(lines)
+    expect(mountedEditor().getPosition()).toMatchObject({ lineNumber: 2, column: 3 })
+    await openEditorTab('words.ts')
+    await userEvent.keyboard(UNDO)
+
+    expect(editorText()).toBe(lines)
+    expect(mountedEditor().getPosition()).toMatchObject({ lineNumber: 3, column: 2 })
   })
 
   it('makes the next Run run the starter', async () => {
@@ -349,7 +381,7 @@ describe('storage that fails', () => {
   })
 
   it('keeps the notice while one file is not saved, though another is', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     // Really full, as above.
     mountedEditor().setValue('x'.repeat(5 * 1024 * 1024 + 1))
     await expect.element(notice()).toBeVisible()

@@ -72,7 +72,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
     ),
   )
   const [openFile, setOpenFile] = useState(fileNames[0])
-  /** Whether the browser's storage worked when last used. */
+  /** Whether every edit so far is saved as a draft, as far as the browser's storage has said. */
   const [storageWorks, setStorageWorks] = useState(draftsAtOpen.worked)
   /** The current text of every file. A ref: the editor holds its own text, so nothing here renders it. */
   const code = useRef(initialCode)
@@ -215,7 +215,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
           />
           <CodeEditor
             fileNames={fileNames}
-            initialCode={initialCode}
+            readCode={() => code.current}
             openFile={openFile}
             onOpenFile={setOpenFile}
             onChange={edit}

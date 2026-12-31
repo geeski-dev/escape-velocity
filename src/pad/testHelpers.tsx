@@ -117,6 +117,7 @@ export const bottomPanel = () => page.getByRole('region', { name: 'Bottom panel'
 // closed too, so that a test can read what one holds. Only `toBeVisible` says that it shows.
 const tabContent = (title: string) => page.getByRole('tabpanel', { name: title, includeHidden: true })
 export const problemPanel = () => tabContent('Problem')
+export const filesPanel = () => tabContent('Files')
 export const consolePanel = () => tabContent('Console')
 export const testOutputPanel = () => tabContent('Test output')
 
@@ -204,6 +205,9 @@ export function themeColour(className: string) {
   return colour
 }
 
+/** Monaco's undo: Cmd+Z on a Mac and Ctrl+Z elsewhere, such as CI's Linux. */
+export const UNDO = '{ControlOrMeta>}z{/ControlOrMeta}'
+
 /** The mounted pad's editor, through Monaco's own API. */
 export const mountedEditor = () => monaco.editor.getEditors()[0]
 
@@ -229,20 +233,11 @@ export async function clickFirstLine() {
 export async function fillEditor(code: string) {
   // Not `toBeVisible`: the element Monaco takes its input from can have no width.
   await expect.element(editorInput()).toBeInTheDocument()
-  // The editor's React wrapper starts listening for edits in an effect that runs just after
-  // the editor appears. Rendering again runs any effect still waiting, so this edit is heard.
-  renderPad()
   mountedEditor().setValue(code)
 }
 
-/** Mounts a pad and waits until its editor is there, with the starter in it or a saved draft. */
-export async function padWithEditor() {
-  mountPad()
-  await expect.element(editorInput()).toBeInTheDocument()
-}
-
-/** Mounts a pad on a problem and waits until its editor is there. */
-export async function padOpenOn(problem: Problem) {
+/** Mounts a pad, on JSU-1 unless given another problem, and waits until its editor is there. */
+export async function padWithEditor(problem: Problem = jsu1) {
   mountPad(runner, problem)
   await expect.element(editorInput()).toBeInTheDocument()
 }

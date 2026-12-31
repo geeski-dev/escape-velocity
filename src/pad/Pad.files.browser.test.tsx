@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { jsu1 } from '../problems/JSU-1/problem'
 import { madeUpTypes1 } from '../problems/MADE-UP-TYPES-1/problem'
 import referenceCheer from '../problems/MADE-UP-TYPES-1/reference/solution.ts?raw'
 import referenceWords from '../problems/MADE-UP-TYPES-1/reference/words.ts?raw'
@@ -15,21 +14,20 @@ import {
   editorText,
   mountedEditor,
   openEditorTab,
-  padOpenOn,
+  padWithEditor,
   press,
   runButton,
   setUpPadTests,
   testRows,
+  UNDO,
   unmountPad,
 } from './testHelpers'
 
-// A problem's files in the pad: a tab each in the editor, with its own text and undo history.
+// A problem's files in the pad: a tab each in the editor, with its own text and undo history, and
+// the list of them in the side panel's Files tab.
 // MADE-UP-TYPES-1 has two files, `solution.ts` and `words.ts`, and the first imports the second.
 
 setUpPadTests()
-
-/** Monaco's undo is Cmd+Z on a Mac and Ctrl+Z elsewhere, such as CI's Linux. */
-const UNDO = '{ControlOrMeta>}z{/ControlOrMeta}'
 
 const { starter } = madeUpTypes1
 
@@ -43,9 +41,71 @@ function saveDrafts(drafts: Record<string, string>) {
   }
 }
 
+// First in the file, because the first pad of a page is a case of its own: only later ones find
+// Monaco's TypeScript worker already running.
+describe('an import of one file from another', () => {
+  /** A model's path without the folder that the pad gives its files. */
+  const fileOf = (uri: monaco.Uri) => uri.path.replace(/^\/pad-\d+\//, '')
+
+  /** The file and line of every type error the editor underlines. */
+  const underlined = () =>
+    monaco.editor
+      .getModelMarkers({})
+      .filter(({ severity }) => severity === monaco.MarkerSeverity.Error)
+      .map(({ resource, startLineNumber }) => [fileOf(resource), startLineNumber])
+
+  // The second line is wrong only for an editor that has found `loud` and knows what it returns.
+  // So its error shows that Monaco has checked the file, and that the import above it is fine.
+  const WRONG_TYPE = `import { loud } from './words'\nexport const word: number = loud('go')\n`
+
+  it('is found, in the first pad and in one opened after it', async () => {
+    saveDrafts({ 'solution.ts': WRONG_TYPE, 'words.ts': referenceWords })
+    await padWithEditor(madeUpTypes1)
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
+
+    unmountPad()
+    await padWithEditor(madeUpTypes1)
+
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
+  })
+
+  it('is checked again after an edit to the other file', async () => {
+    saveDrafts({ 'solution.ts': WRONG_TYPE, 'words.ts': referenceWords })
+    await padWithEditor(madeUpTypes1)
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
+
+    await openEditorTab('words.ts')
+    mountedEditor().setValue('export const quiet = 1\n')
+    await openEditorTab('solution.ts')
+
+    // The import's own line now has the error, and the call of what it no longer finds has none.
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 1]])
+  })
+
+  it('is the only way that one file sees another', async () => {
+    // Neither file has an import or an export yet. The error in the second line shows that Monaco
+    // has checked the file, and the first line has none though both files declare the name.
+    saveDrafts({
+      'solution.ts': `const word = 'go'\nconst wrong: number = 'go'\n`,
+      'words.ts': `const word = 'stop'\n`,
+    })
+
+    await padWithEditor(madeUpTypes1)
+
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
+  })
+
+  it('gives Monaco the files on the list and no other, so never a hidden one', async () => {
+    await padWithEditor(madeUpTypes1)
+
+    const files = monaco.editor.getModels().map(({ uri }) => fileOf(uri))
+    expect(files).toEqual(['solution.ts', 'words.ts'])
+  })
+})
+
 describe('the editor tabs', () => {
   it("are the problem's files, in the files list's order, open on the first, with no close button", async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
 
     expect(editorTabs()).toEqual([
       { file: 'solution.ts', open: true },
@@ -57,13 +117,13 @@ describe('the editor tabs', () => {
   })
 
   it('are one tab for a problem with one file', async () => {
-    await padOpenOn(jsu1)
+    await padWithEditor()
 
     expect(editorTabs()).toEqual([{ file: 'solution.ts', open: true }])
   })
 
   it('show the file that is clicked, ready to type in, as TypeScript', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
 
     await openEditorTab('words.ts')
 
@@ -80,7 +140,7 @@ describe('the editor tabs', () => {
 
 describe('the arrow keys on the editor tabs', () => {
   it('switch the file and stay on the tabs, so that the next one switches again', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     ;(editorPanel().getByRole('tab', { selected: true }).element() as HTMLElement).focus()
 
     await userEvent.keyboard('{ArrowRight}')
@@ -96,7 +156,7 @@ describe('the arrow keys on the editor tabs', () => {
 
 describe('each file', () => {
   it('keeps the place of its cursor while another is open', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     await clickFirstLine()
     await userEvent.keyboard('{Home}{ArrowDown}{ArrowDown}{End}')
     const place = mountedEditor().getPosition()!
@@ -110,7 +170,7 @@ describe('each file', () => {
   })
 
   it('has an undo history of its own', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     await clickFirstLine()
     await userEvent.keyboard('{Home}a')
     await openEditorTab('words.ts')
@@ -132,7 +192,7 @@ describe('a file', () => {
   it('is in the language its extension names', async () => {
     // MADE UP FOR TESTS. Not a problem. Monaco has no CSS until ticket 46, so shows it as text.
     const files = { 'solution.ts': '', 'Card.tsx': '', 'Card.css': '' }
-    await padOpenOn({
+    await padWithEditor({
       manifest: { ...MADE_UP_ORBIT, id: 'MADE-UP-LANGUAGES', files: Object.keys(files) },
       starter: files,
       hiddenTestSource: '',
@@ -145,7 +205,7 @@ describe('a file', () => {
 
 describe('a Run', () => {
   it('runs the current text of every file, whichever is open', async () => {
-    await padOpenOn(madeUpTypes1)
+    await padWithEditor(madeUpTypes1)
     await expect.element(runButton()).toBeEnabled()
     for (const [file, code] of Object.entries(REFERENCE)) {
       await openEditorTab(file)
@@ -156,64 +216,5 @@ describe('a Run', () => {
 
     await pollRun(() => testRows().map(([, result]) => result)).toEqual(Array(3).fill('passed'))
     expect(consoleLines().sort()).toEqual(['from solution.ts', 'from words.ts'])
-  })
-})
-
-describe('an import of one file from another', () => {
-  /** A model's path without the folder that the pad gives its files. */
-  const fileOf = (uri: monaco.Uri) => uri.path.replace(/^\/pad-\d+\//, '')
-
-  /** The file and line of every type error the editor underlines. */
-  const underlined = () =>
-    monaco.editor
-      .getModelMarkers({})
-      .filter(({ severity }) => severity === monaco.MarkerSeverity.Error)
-      .map(({ resource, startLineNumber }) => [fileOf(resource), startLineNumber])
-
-  // The second line is wrong only for an editor that has found `loud` and knows what it returns.
-  // So its error shows that Monaco has checked the file, and that the import above it is fine.
-  const WRONG_TYPE = `import { loud } from './words'\nexport const word: number = loud('go')\n`
-
-  it('is found, in the first pad and in one opened after it', async () => {
-    saveDrafts({ 'solution.ts': WRONG_TYPE, 'words.ts': referenceWords })
-    await padOpenOn(madeUpTypes1)
-    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
-
-    unmountPad()
-    await padOpenOn(madeUpTypes1)
-
-    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
-  })
-
-  it('is checked again after an edit to the other file', async () => {
-    saveDrafts({ 'solution.ts': WRONG_TYPE, 'words.ts': referenceWords })
-    await padOpenOn(madeUpTypes1)
-    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
-
-    await openEditorTab('words.ts')
-    mountedEditor().setValue('export const loud = (word: string) => word.length\n')
-    await openEditorTab('solution.ts')
-
-    await expect.poll(underlined, { timeout: 5000 }).toEqual([])
-  })
-
-  it('is the only way that one file sees another', async () => {
-    // Neither file has an import or an export yet. The error in the second line shows that Monaco
-    // has checked the file, and the first line has none though both files declare the name.
-    saveDrafts({
-      'solution.ts': `const word = 'go'\nconst wrong: number = 'go'\n`,
-      'words.ts': `const word = 'stop'\n`,
-    })
-
-    await padOpenOn(madeUpTypes1)
-
-    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 2]])
-  })
-
-  it('gives Monaco the files on the list and no other, so never a hidden one', async () => {
-    await padOpenOn(madeUpTypes1)
-
-    const files = monaco.editor.getModels().map(({ uri }) => fileOf(uri))
-    expect(files).toEqual(['solution.ts', 'words.ts'])
   })
 })
