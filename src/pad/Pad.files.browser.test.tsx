@@ -110,8 +110,8 @@ describe('an import of one file from another', () => {
 })
 
 describe("a React problem's files", () => {
-  // Wrong only for an editor that has React's types and csstype's. So its error shows that Monaco
-  // has checked the file, and that everything above it is fine.
+  // Without React's types the lines above it have errors too, and without csstype's it has none. So
+  // when it is the only line with an error, Monaco has checked the file and has both.
   const WRONG_STYLE = `export const Wrong = () => <p style={{ position: 'sideways' }} />\n`
 
   const withWrongStyle = Object.fromEntries(
@@ -135,10 +135,17 @@ describe("a React problem's files", () => {
     }
   })
 
-  it("leave no React types behind for a `ts` problem's", async () => {
+  it("leave no React types behind for a `ts` problem's, even after a look at one", async () => {
     saveDrafts(withWrongStyle, 'MADE-UP-REACT-1')
     await padWithEditor(madeUpReact1)
     await expect.poll(underlined, { timeout: 5000 }).toEqual([['App.tsx', wrongLine('App.tsx')]])
+    // Peek Definition on `useState`, in the first line. Monaco makes a model of the type file it
+    // shows, which stays when the pad goes.
+    mountedEditor().setPosition({ lineNumber: 1, column: 'import { use'.length })
+    mountedEditor().trigger('test', 'editor.action.peekDefinition', null)
+    await expect
+      .poll(() => monaco.editor.getModels().map(({ uri }) => uri.path), { timeout: 5000 })
+      .toContain('/node_modules/@types/react/index.d.ts')
 
     unmountPad()
     saveDrafts({ 'solution.ts': `import { useState } from 'react'\nexport const state = useState\n` })

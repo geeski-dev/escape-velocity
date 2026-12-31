@@ -54,6 +54,12 @@ export function provideTypesFor(stack: Stack) {
   if (needsReactTypes === hasReactTypes) return
   hasReactTypes = needsReactTypes
   typescriptDefaults.setExtraLibs(needsReactTypes ? REACT_LIBRARIES : [])
+  if (needsReactTypes) return
+  // Monaco makes a model of a type file that the user looks at, as Peek Definition does, and keeps
+  // it. Its TypeScript would go on finding React there.
+  for (const { filePath } of REACT_LIBRARIES) {
+    monaco.editor.getModel(monaco.Uri.parse(filePath))?.dispose()
+  }
 }
 
 type SyncToWorker = Awaited<ReturnType<typeof getTypeScriptWorker>>

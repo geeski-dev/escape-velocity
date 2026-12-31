@@ -1,7 +1,7 @@
 /**
  * The problem's files as Monaco has them: a model each, which holds the file's text and its undo
  * history. They are all there whichever file the editor shows, so an import of one from another
- * is found. Only the user's files are given to Monaco, never a hidden one.
+ * is found. Of the problem's files Monaco gets only the user's, never a hidden one.
  */
 import type { FileTexts, Stack } from '../runner/runner'
 import { monaco, provideTypesFor, shareWithTypeScript } from './monaco'

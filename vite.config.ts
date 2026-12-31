@@ -95,8 +95,8 @@ function reactTypes(): Plugin {
   const virtualId = 'virtual:react-types'
   const resolvedId = '\0' + virtualId
   const reactPackage = import.meta.resolve('@types/react/package.json')
-  // Named one by one, because the editor loads every file it is given. The others in these
-  // packages declare what the installed React has not got, or what only a server has.
+  // Named one by one, because the editor loads every file it is given, and `canary.d.ts` would then
+  // add to React what the installed one lacks. A user's file has no use for the others left out.
   const packages = [
     {
       name: '@types/react',
