@@ -59,7 +59,7 @@
       "Edit(scripts/hooks/**)",
       "Edit(scripts/install-hooks.sh)",
       "Edit(scripts/orchestrator/**)",
-      "Edit(.github/workflows/**)",
+      "Edit(.github/**)",
       "Edit(.gitleaksignore)",
       "Edit(.gitleaks.toml)"
     ],

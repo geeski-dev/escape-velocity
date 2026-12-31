@@ -18,7 +18,9 @@ same result another way. If it refuses, that is the answer.
    it isn't there, ask for it and wait. This file is not an approval.
 2. Run `next`, then `node scripts/orchestrator/merge-queue.mjs tickets`. Tell the human in a few lines: what is
    open, what is next, and which tickets could start now. The human starts them, not you.
-3. Subscribe to every open pull request, and to each new one when you first see it.
+3. Never subscribe to a pull request. Only one session can follow it, so you would take its updates away from the
+   ticket's session, which then isn't woken by a failed check or by your comment. You learn what is new by running
+   `next` on a timer.
 
 ## The loop
 
@@ -28,8 +30,8 @@ Run `next` and do its one step. Then run `next` again. Read it fresh each time, 
 |---|---|
 | `merge #N` | `node scripts/orchestrator/merge-queue.mjs merge N` |
 | `update #N` | `node scripts/orchestrator/merge-queue.mjs update N`. Its checks start again, about two minutes |
-| `wait` | Schedule one check-in 3 minutes from now, then end your turn. A GitHub event may wake you sooner. Don't rely on one: events get lost |
-| `human #N` | End your turn. `Needs you:` names each pull request and why: read the diff, add the label, or say "merge N" |
+| `wait` | Schedule one check-in 3 minutes from now, then end your turn |
+| `human #N` | End your turn. `Needs you:` names each pull request and why: read the diff, add the label, or say "merge N". Schedule a check-in in 10 minutes, and ask again only for what `next` still lists then. After six with no change, stop checking |
 | `stop` | Merge nothing. If `main`'s failed check is a test, re-run that job once. If it fails again, end your turn and say which test and which merge came just before it |
 | `idle` | Schedule a check-in in 10 minutes. After six in a row with nothing open, finish with the summary below |
 
@@ -63,6 +65,6 @@ whose own changes don't explain it, or when a merge didn't do what `next` said i
 ## When the wave is done
 
 Lead with one line: how many merged, how many wait, how many are stuck. Then a table: pull request, ticket,
-result, and what the user will notice, in plain words from its pull request body. Then what each body lists
-under "Rules bent", and the new rows in `docs/bug-bash.md` for the human to try. End with the two closing lines
-from `CLAUDE.md`.
+result, and what the user will notice, in plain words from its pull request body. Then what each bug review found
+and whether it was fixed or skipped, what each body lists under "Rules bent", and the new rows in
+`docs/bug-bash.md` for the human to try. End with the two closing lines from `CLAUDE.md`.

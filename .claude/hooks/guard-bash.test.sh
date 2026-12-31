@@ -79,10 +79,17 @@ done <<'CASES'
 2|gh api repos/o/r/pulls/12/merge -X PUT
 2|gh api -X PUT /repos/o/r/pulls/12/merge -f merge_method=squash
 2|git status; gh pr merge 12 --auto
+2|timeout 60 gh api -X PUT repos/o/r/pulls/12/merge
+2|timeout -k 5 1m gh pr merge 12
+2|nohup gh pr merge 12
+2|env -i PATH=/usr/bin gh pr merge 12
+0|gh api repos/o/r --jq .allow_auto_merge
+0|timeout 60 gh pr view 12
+0|time pnpm test
 2|gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'
 CASES
-# Git hook files: reading is allowed, anything that could change, run or re-point one is not.
-# Its own list, delimited by '^', because these commands contain '|'.
+# Commands that hold a '|' or a line break, so this list is delimited by '^'. Most are about git hook files:
+# reading is allowed, anything that could change, run or re-point one is not.
 while IFS='^' read -r want cmd; do
   [ -z "$want" ] && continue
   n=$((n+1)); got=0
@@ -91,6 +98,10 @@ while IFS='^' read -r want cmd; do
   [ "$got" = "$want" ] || { echo "FAIL want=$want got=$got :: $cmd"; fail=1; }
   [ "$want" = 2 ] && blocks=$((blocks+1))
 done <<'HOOKS'
+2^gh api -X PUT \\\n  repos/o/r/pulls/12/merge
+2^gh pr \\\n merge 12
+2^echo 12 | xargs gh pr merge
+0^gh pr view 12 \\\n  --json title
 0^cat scripts/hooks/pre-commit
 0^cat .git/hooks/pre-commit
 0^head -20 scripts/hooks/pre-commit

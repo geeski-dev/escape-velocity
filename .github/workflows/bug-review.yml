@@ -1,0 +1,112 @@
+# Claude reads each pull request once, looking only for bugs, and leaves one comment.
+#
+# On trial: the comment never blocks a merge. This check goes red only when the review couldn't run.
+#
+# It runs on pull_request_target, so GitHub takes this file, the prompt and the comment script from main. A pull
+# request can't rewrite its own reviewer. That trigger also hands over secrets, so:
+#   - only branches of this repository are reviewed, never a fork's
+#   - nothing from the pull request is run: no install, no build, no tests
+#   - the reviewer gets Read, Grep and Glob in two folders. It has no shell, no network tool, no GitHub token,
+#     and doesn't load the pull request's CLAUDE.md, settings, hooks or skills
+#   - its token (CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`) is given to that one step
+# Limit: anyone who can push a branch here can write another workflow that reads the secret. So can an agent.
+#
+# It uses the Claude plan behind the token. A push that leaves the change itself as it was, such as an update from
+# main, isn't reviewed again.
+name: Bug review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+
+concurrency:
+  group: bug-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bug-review:
+    name: Bug review
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLAUDE_CODE_VERSION: 2.1.358
+      REVIEW_MODEL: opus
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out main, for the prompt and the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+      - name: Check out the pull request, to read
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect the change, and see if it was reviewed already
+        id: change
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir brief
+          git -C pr diff origin/main...HEAD -- . ':(exclude)pnpm-lock.yaml' > brief/change.diff
+          patch=$(git patch-id --stable < brief/change.diff | cut -d' ' -f1)
+          last=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- bug-review ")))
+            | "\(.id) \(.body | split("\n")[0])"' | tail -n 1)
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
+          echo "comment=${last%% *}" >> "$GITHUB_OUTPUT"
+          if [ -z "$patch" ]; then
+            echo "Nothing to review."
+          elif [[ "$last" == *" patch:$patch "* ]]; then
+            echo "The change is the same as the one already reviewed."
+          else
+            echo "review=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.change.outputs.review == 'yes'
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        if: steps.change.outputs.review == 'yes'
+        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Review
+        if: steps.change.outputs.review == 'yes'
+        working-directory: pr
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        # A failure here is reported by the next step, which reads what was printed.
+        run: |
+          timeout 900 claude -p --restricted --safe-mode --strict-mcp-config --no-session-persistence \
+            --tools "Read,Grep,Glob" --add-dir ../brief --permission-mode dontAsk --permission-prompts none \
+            --model "$REVIEW_MODEL" --output-format json \
+            --json-schema "$(cat ../main/.github/bug-review/schema.json)" \
+            < ../main/.github/bug-review/prompt.md > ../result.json || echo "claude exited with $?"
+      - name: Comment
+        if: steps.change.outputs.review == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ steps.change.outputs.patch }}
+          COMMENT: ${{ steps.change.outputs.comment }}
+        run: |
+          set -uo pipefail
+          ran=0
+          node main/.github/bug-review/comment.mjs result.json "$PATCH" "$HEAD_SHA" "$REPO" > body.md || ran=$?
+          if [ -n "$COMMENT" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT" -F body=@body.md --silent || exit 1
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@body.md --silent || exit 1
+          fi
+          cat body.md
+          exit "$ran"

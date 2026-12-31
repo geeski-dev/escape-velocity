@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "file", "line", "title", "steps", "fix"],
+        "properties": {
+          "severity": { "enum": ["serious", "minor"] },
+          "file": { "type": "string", "description": "Path from the top of the repository" },
+          "line": { "type": "integer", "description": "Line in the pull request's version of the file" },
+          "title": { "type": "string", "description": "The bug in one short sentence" },
+          "steps": { "type": "string", "description": "What someone does, where it goes wrong, and what they see" },
+          "fix": { "type": "string", "description": "The smallest fix, in a sentence or two" }
+        }
+      }
+    }
+  }
+}
