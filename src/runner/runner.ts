@@ -105,8 +105,8 @@ export interface TypeRow {
  * (`endsAtTestsDone`).
  *
  * "types" keeps no place among these. A Run of a problem that requires `typecheck` emits it
- * once, as soon as the types are checked: before "started", after "stopped" or "did not start",
- * or anywhere between. No other event waits for it. A Run that did not compile never emits it.
+ * once, as soon as the types are checked: before "started", after the sandbox's last event, or
+ * anywhere between. No other event waits for it. A Run that did not compile never emits it.
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -410,7 +410,7 @@ interface RunningSandbox {
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
  * each error's stack turned into frames by `framesOf`. If the sandbox has focus when it
- * is removed or its tests end, `focusedBefore` gets it.
+ * is removed, its tests end or the script throws as it loads, `focusedBefore` gets it.
  */
 function startSandbox(
   sandboxDocument: string,

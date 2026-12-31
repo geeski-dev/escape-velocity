@@ -14,6 +14,8 @@ import {
   runButton,
   setUpPadTests,
   status,
+  stopButton,
+  testRows,
 } from './testHelpers'
 
 // Where the keyboard focus is during and after a Run. Every click and key here is a real one.
@@ -24,32 +26,32 @@ const RUN_KEYS = '{Control>}{Enter}{/Control}'
 
 /**
  * A component that tries each way to take the focus from a late timer, one after another, and then
- * logs "late". It does so 100 ms after it is shown, and again whenever the page sends it a message.
+ * logs "late". It does so 100 ms after a click on its text box, and again whenever the page sends it
+ * a message.
  */
 const TAKES_FOCUS_LATE = `import { useEffect, useRef } from 'react'
 
 export function App() {
   const box = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const takeFocus = () => {
+    box.current?.focus()
+    setTimeout(() => dialog.current?.showModal(), 20)
+    setTimeout(() => window.focus(), 40)
+    setTimeout(() => console.log('late'), 100)
+  }
   useEffect(() => {
-    const takeFocus = () => {
-      box.current?.focus()
-      setTimeout(() => dialog.current?.showModal(), 20)
-      setTimeout(() => window.focus(), 40)
-      setTimeout(() => console.log('late'), 100)
-    }
-    const timer = setTimeout(takeFocus, 100)
     window.addEventListener('message', takeFocus)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('message', takeFocus)
-    }
+    return () => window.removeEventListener('message', takeFocus)
   }, [])
-  return <main><input ref={box} /><dialog ref={dialog}><button>Close</button></dialog></main>
+  return <main><input ref={box} onClick={() => setTimeout(takeFocus, 100)} /><dialog ref={dialog}><button>Close</button></dialog></main>
 }
 `
 
-/** MADE UP FOR TESTS. A React problem whose one hidden test leaves the focus in a text box. */
+/**
+ * MADE UP FOR TESTS. A React problem whose one hidden test leaves the focus in a text box. It
+ * passes only if the box did get it.
+ */
 const focusProblem: Problem = {
   manifest: { ...madeUpReact1.manifest, files: ['App.tsx'], requires: [] },
   starter: { 'App.tsx': '' },
@@ -65,6 +67,17 @@ const focusProblem: Problem = {
   `,
 }
 
+/** The same problem, but its test never ends. */
+const neverEndingProblem: Problem = {
+  ...focusProblem,
+  hiddenTestSource: focusProblem.hiddenTestSource.replace(
+    '.to.equal(true)',
+    '.to.equal(true)\n      await new Promise(() => {})',
+  ),
+}
+
+const FOCUS_TEST_PASSED = [['focuses the box', 'passed']]
+
 /** Types into whatever has the focus, and says whether the editor got it. */
 async function typingReachesTheEditor(text: string) {
   await userEvent.keyboard(text)
@@ -79,6 +92,7 @@ describe('after an ordinary Run of a React problem', () => {
     await userEvent.keyboard(RUN_KEYS)
     await expect.element(status()).toHaveTextContent('Tests finished')
 
+    expect(testRows()).toEqual(FOCUS_TEST_PASSED)
     await expect.element(editorInput()).toHaveFocus()
     // Past the time the component's timers would have taken it.
     await wait(300)
@@ -94,6 +108,7 @@ describe('after an ordinary Run of a React problem', () => {
     await runButton().click()
     await expect.element(status()).toHaveTextContent('Tests finished')
 
+    expect(testRows()).toEqual(FOCUS_TEST_PASSED)
     await expect.element(runButton()).toHaveFocus()
   })
 })
@@ -104,6 +119,7 @@ describe('after the tests of a Debug Run of a React problem', () => {
 
     await debugButton().click()
     await pollRun(consoleLines).toEqual(['late'])
+    expect(testRows()).toEqual(FOCUS_TEST_PASSED)
     await expect.element(debugButton()).toHaveFocus()
 
     await clickFirstLine()
@@ -114,6 +130,31 @@ describe('after the tests of a Debug Run of a React problem', () => {
     await expect.element(editorInput()).toHaveFocus()
     expect(await typingReachesTheEditor('zz')).toBe(true)
     expect(getComputedStyle(sandbox).display).toBe('none')
+  })
+})
+
+describe('a click on Stop', () => {
+  it('gives focus back to where it was, when a test had it', async () => {
+    await padOnProblem(neverEndingProblem, TAKES_FOCUS_LATE)
+
+    await debugButton().click()
+    await pollRun(() => document.activeElement === sandboxes()[0]).toBe(true)
+    await stopButton().click()
+
+    await expect.element(status()).toHaveTextContent('Stopped by you')
+    await expect.element(debugButton()).toHaveFocus()
+  })
+
+  it('leaves focus in the editor, when the user had gone back there', async () => {
+    await padOnProblem(focusProblem, TAKES_FOCUS_LATE)
+
+    await debugButton().click()
+    await pollRun(testRows).toEqual(FOCUS_TEST_PASSED)
+    await clickFirstLine()
+    await stopButton().click()
+
+    await expect.element(status()).toHaveTextContent('Stopped by you')
+    expect(await typingReachesTheEditor('zz')).toBe(true)
   })
 })
 

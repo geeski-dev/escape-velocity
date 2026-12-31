@@ -294,12 +294,15 @@ describe('focus that a test took', () => {
     stack: 'react-ts',
   })
 
-  const neverEnds = takesFocus('await new Promise(() => {})')
-
-  it.each([
+  /** Each kind of Run, and the cutoff it is started with. */
+  const RUN_KINDS = [
     ['an ordinary Run', undefined],
     ['a Debug Run', null],
-  ])('goes back to where it was once the tests are done, in %s', async (_, cutoffMs) => {
+  ] as const
+
+  const neverEnds = takesFocus('await new Promise(() => {})')
+
+  it.each(RUN_KINDS)('goes back to where it was once the tests are done, in %s', async (_, cutoffMs) => {
     const textBox = focusedTextBox()
 
     // The test goes on until the page has seen it take the focus.
@@ -314,6 +317,19 @@ describe('focus that a test took', () => {
 
     expect(events.at(-1)).toEqual(TESTS_DONE)
     expect(document.activeElement).toBe(textBox)
+  })
+
+  it.each(RUN_KINDS)('is no trouble when the test took it as its last act, in %s', async (_, cutoffMs) => {
+    const textBox = focusedTextBox()
+
+    // "Tests done" may now reach the page before the news that the sandbox has focus.
+    const { ended } = start('', takesFocus(), cutoffMs)
+    await ended
+    await wait(50)
+    await userEvent.keyboard('a')
+
+    expect(document.activeElement).toBe(textBox)
+    expect(textBox.value).toBe('a')
   })
 
   it('goes back when the Run is cut off', async () => {
@@ -364,10 +380,7 @@ describe('focus that a test took', () => {
     expect(document.activeElement).toBe(other)
   })
 
-  it.each([
-    ['an ordinary Run', undefined],
-    ['a Debug Run', null],
-  ])('leaves the page hearing keys when nothing had it before, in %s', async (_, cutoffMs) => {
+  it.each(RUN_KINDS)('leaves the page hearing keys when nothing had it before, in %s', async (_, cutoffMs) => {
     const keys: string[] = []
     const onKey = ({ key }: KeyboardEvent) => keys.push(key)
     window.addEventListener('keydown', onKey)

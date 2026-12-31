@@ -185,9 +185,16 @@ export function Pad({ runner, problem, backLink }: PadProps) {
           <button type="button" disabled={!canRun} onClick={startDebugRun} className={BUTTON_CLASS}>
             Debug
           </button>
-          {/* Only while a Debug Run's sandbox is alive. An ordinary Run ends itself at the cutoff. */}
+          {/* Only while a Debug Run's sandbox is alive. An ordinary Run ends by itself. */}
           {view.status === 'debugging' && (
-            <button type="button" onClick={stopDebugRun} className={BUTTON_CLASS}>
+            <button
+              type="button"
+              // Keeps the click from taking focus. The button goes once it is pressed, and focus
+              // would go with it: this way it is in the editor still, or is handed back there.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={stopDebugRun}
+              className={BUTTON_CLASS}
+            >
               Stop
             </button>
           )}

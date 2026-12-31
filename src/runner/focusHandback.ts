@@ -1,6 +1,7 @@
 /**
- * Gives keyboard focus back to the page once a Run's tests are over, and keeps their sandbox from
- * taking it again (spec, "Focus during a Run"). To the page, focus anywhere in a sandbox is focus
+ * Gives keyboard focus back to the page once a Run's tests are over, or can't start because the
+ * file threw while loading, and keeps their sandbox from taking it again (spec, "Focus during a
+ * Run"). To the page, focus anywhere in a sandbox is focus
  * on its iframe.
  */
 
@@ -23,12 +24,12 @@ export const focusOn = (place: HTMLElement | null) => place?.focus({ preventScro
  * function that stops watching the iframe.
  */
 export function lockOutOfFocus(iframe: HTMLIFrameElement, place: HTMLElement | null): () => void {
-  const takeFrom = (to: HTMLElement | null) => {
+  const handBackTo = (owner: HTMLElement | null) => {
     if (!hasFocus(iframe)) return
-    if (to) focusOn(to)
+    if (owner) focusOn(owner)
     else iframe.blur()
   }
-  takeFrom(place)
+  handBackTo(place)
 
   // Nothing in an iframe that isn't drawn can be focused. Its window still can, by a script's
   // `window.focus()`, so the rest of this gives that back at once. `inert` and
@@ -47,10 +48,10 @@ export function lockOutOfFocus(iframe: HTMLIFrameElement, place: HTMLElement | n
     })
   }
   const onWindowBlur = () => {
-    const from = leaving
+    const owner = leaving
     // In a task of its own. Given back in this one, the element looks focused but no key reaches
     // it: the browser still sends them to the iframe (measured Dec 31 2026, Chromium).
-    if (hasFocus(iframe)) setTimeout(() => takeFrom(from))
+    if (hasFocus(iframe)) setTimeout(() => handBackTo(owner))
   }
   window.addEventListener('focusout', onFocusOut)
   window.addEventListener('blur', onWindowBlur)
