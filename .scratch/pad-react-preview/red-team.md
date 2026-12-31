@@ -79,7 +79,7 @@
    - **Change:** List what each focus-moving control does while the tests hold focus (Reset, error locations, New file, Delete, editor tabs), say whether the shield covers the editor's header and tabs, and add a real-input test for Reset and for a location click.
    - **Spec line 114:** "I want every button and tab on show to keep working during a Run"
 
-   Verdict: accepted. In an ordinary React Run, Reset, New file, Delete and error locations are ignored with a busy cursor from the start of the Run until its tests end, and a dialog already open is closed. Story 60 says so. Tickets 44 and 48.
+   Verdict: accepted. In an ordinary React Run, Reset, New file, Delete and error locations are ignored with a busy cursor from the start of the Run until its tests end. Story 60 says so. Tickets 44 and 48.
 
 4. **S2 — "One stylesheet" doesn't say whose imports count**
    - **Problem:** The test sandbox never loads the entry file, so CSS imported only by `main.tsx` (where a normal project puts its global stylesheet) either misses the tests, breaking story 71, or needs a combined import order the spec never defines. The planned tests only cover `App.css` imported by `App.tsx`.

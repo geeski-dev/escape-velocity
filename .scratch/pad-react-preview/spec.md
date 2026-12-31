@@ -580,8 +580,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 - **Controls that take the focus themselves, ordinary `react-ts` Runs only:** Reset, New file and Delete open a dialog,
   and error locations focus the editor. Cancelling `mousedown` doesn't stop those, and either would blur the tests. So
   they are ignored, with the busy cursor, from the start of the Run until its tests end, are cut off or never start.
-  They don't wait for a test to take focus: a dialog opened just before that would still be open when it does. A dialog
-  already open when any Run starts is closed first, as Cancel does. A `ts` problem's Run and a Debug Run block none.
+  They don't wait for a test to take focus: a dialog opened just before that would still be open when it does. No Run
+  starts while a dialog is open, as today (ticket 12). A `ts` problem's Run and a Debug Run block none.
 - **Focus left:** when the test sandbox's window gets a trusted `blur` between the plan and "tests done",
   the Run reports it. A notice sits above the rows in Test output. It never says what took the focus,
   because the sandbox only knows it left.
@@ -634,7 +634,7 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
 
 - **Stop shows whenever a sandbox with no cutoff is alive:** a Debug Run's test sandbox, from its
   "started" until the Run is discarded, or any Run's preview sandbox, from "preview started" until it is
-  removed (by Stop, the next Run, Reload, the watchdog or the pad going away). A `ts` problem has no
+  removed (by Stop, the next Run, Reset, Reload, the watchdog or the pad going away). A `ts` problem has no
   preview, so its ordinary Run still has no Stop. This changes feature 1's rule that Stop shows only in a
   Debug Run; D15 records the change to D12.
 - **Pressing Stop** discards the Run: every sandbox it has alive is removed at once, the test in progress becomes
@@ -1025,7 +1025,6 @@ point.
   - a real click on a bottom-panel tab switches it;
   - a real click on Reset opens nothing, and one on an error location moves nothing: the tests keep focus and pass.
     The same click on Reset before any test has taken focus opens nothing too;
-  - with Reset's dialog open, a Run that starts closes it, resets nothing, and its tests keep focus;
   - a real drag in the side panel selects no text.
 - During a Debug Run, a real click on the editor focuses it, and the Debug notice shows the test's name.
 - During a Debug Run's tests, a real click on Stop ends the Run: the test in progress reads "stopped", the status

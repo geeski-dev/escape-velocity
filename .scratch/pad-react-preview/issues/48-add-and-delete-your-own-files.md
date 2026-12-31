@@ -22,5 +22,6 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Pad (Editor tabs and Files
 - [ ] An added file that `App.tsx` imports reaches the tests, the Preview, the type rows and Monaco.
 - [ ] A hidden test that imports a name the starter doesn't have still fails the missing-export rule.
 - [ ] Mounted-pad tests cover adding, each kind of refusal, deleting, a remount and Reset.
-- [ ] If ticket 44 is built, New file and Delete follow its rule for Reset: ignored, with the busy cursor, from the start of an ordinary React Run until its tests end, and an open dialog of theirs is closed when a Run starts. If it isn't, ticket 44 adds them.
+- [ ] If ticket 44 is built, New file and Delete follow its rule for Reset: ignored, with the busy cursor, from the start of an ordinary React Run until its tests end. If it isn't, ticket 44 adds them.
+- [ ] While a New file or Delete dialog is open, no Run starts, as with Reset's dialog (ticket 12).
 - [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
