@@ -70,8 +70,9 @@ export const clock = new Proxy({} as Clock, {
   },
 })
 
-// Held before any user code runs, so a file that replaces `MessageChannel` can't stall the tests.
+// Held before any user code runs, so a file that replaces either can't stall the tests.
 const RealMessageChannel = window.MessageChannel
+const realPostMessage = MessagePort.prototype.postMessage
 
 /**
  * Lets what the sandbox has posted reach the page. Chromium hands the page a
@@ -85,14 +86,14 @@ const RealMessageChannel = window.MessageChannel
  * could carry a Run past the cutoff. That risk is an inference: nobody measured
  * it here.
  */
-function untilThePageHasHeard(): Promise<void> {
+export function untilThePageHasHeard(): Promise<void> {
   return new Promise((resolve) => {
     const { port1, port2 } = new RealMessageChannel()
     port1.onmessage = () => {
       port1.close()
       resolve()
     }
-    port2.postMessage(null)
+    realPostMessage.call(port2, null)
   })
 }
 

@@ -12,7 +12,10 @@ import {
   pollRun,
   results,
   sandboxes,
+  STOPPED,
+  TESTS_DONE,
   trackRuns,
+  wait,
 } from './testHelpers'
 
 const { start, runToTestsDone, discardRuns } = trackRuns(createRunner())
@@ -24,6 +27,9 @@ function focusedTextBox() {
   textBox.focus()
   return textBox
 }
+
+/** Whether the page knows that focus is somewhere in the sandbox. */
+const sandboxHasFocus = () => document.activeElement === sandboxes()[0]
 
 /** Collects what `announcesItself.svg` says, for as long as the test lasts. */
 function hearAnnouncer() {
@@ -91,7 +97,8 @@ describe('the test sandbox', () => {
   })
 
   it('may take focus for a `react-ts` problem only', async () => {
-    const reactRun = start('', { ...NO_TESTS, stack: 'react-ts' })
+    // A Debug Run, whose sandbox is still there when its tests are done.
+    const reactRun = start('', { ...NO_TESTS, stack: 'react-ts' }, null)
     await pollRun(() => reactRun.events).toContainEqual(LOADED)
     expect(sandboxes()[0].getAttribute('allow')).toBe('focus-without-user-activation')
 
@@ -181,6 +188,9 @@ describe('a form in the test sandbox', () => {
           await submitted
         })
       `),
+      // A Debug Run. An ordinary one's sandbox is removed as the test ends, which is while Enter is
+      // still down, and Playwright then waits for ever to hear that the key came up.
+      null,
     )
     await pollRun(() => events).toContainEqual(log('waiting for Enter', 'submits'))
 
@@ -258,9 +268,119 @@ describe('a form in the test sandbox', () => {
           setTimeout(() => console.log('still the same document'), 500)
         })
       `),
+      // A Debug Run, whose sandbox outlives its tests.
+      null,
     )
 
     await pollRun(() => events).toContainEqual(log('still the same document'))
     expect(heard).toEqual([])
+  })
+})
+
+describe('focus that a test took', () => {
+  /** Its one test focuses a text box, says so, and then does `next`. */
+  const takesFocus = (next = ''): RunProblem => ({
+    hiddenTestSource: `
+      import { test } from 'pad:test'
+
+      test('focuses', async () => {
+        document.body.append(document.createElement('input'))
+        document.querySelector('input')!.focus()
+        ${next}
+      })
+    `,
+    requires: [],
+    allowedImports: [],
+    stack: 'react-ts',
+  })
+
+  const neverEnds = takesFocus('await new Promise(() => {})')
+
+  it.each([
+    ['an ordinary Run', undefined],
+    ['a Debug Run', null],
+  ])('goes back to where it was once the tests are done, in %s', async (_, cutoffMs) => {
+    const textBox = focusedTextBox()
+
+    // The test goes on until the page has seen it take the focus.
+    const { events, ended } = start(
+      '',
+      takesFocus(`await new Promise((resolve) => window.addEventListener('message', resolve))`),
+      cutoffMs,
+    )
+    await pollRun(sandboxHasFocus).toBe(true)
+    sandboxes()[0].contentWindow!.postMessage('go on', '*')
+    await ended
+
+    expect(events.at(-1)).toEqual(TESTS_DONE)
+    expect(document.activeElement).toBe(textBox)
+  })
+
+  it('goes back when the Run is cut off', async () => {
+    const textBox = focusedTextBox()
+
+    const { events, ended } = start('', neverEnds, 500)
+    await pollRun(sandboxHasFocus).toBe(true)
+    await ended
+
+    expect(events.at(-1)).toEqual(STOPPED)
+    expect(document.activeElement).toBe(textBox)
+  })
+
+  it('goes back when the Run is discarded, as Stop does', async () => {
+    const textBox = focusedTextBox()
+
+    const { handle } = start('', neverEnds, null)
+    await pollRun(sandboxHasFocus).toBe(true)
+    handle.discard()
+
+    expect(document.activeElement).toBe(textBox)
+  })
+
+  it('goes back when the file focuses something and then throws while loading', async () => {
+    const textBox = focusedTextBox()
+    const throwsLater = `
+      document.body.append(document.createElement('input'))
+      document.querySelector('input')!.focus()
+      const start = performance.now()
+      while (performance.now() - start < 100) {}
+      throw new Error('broken')
+    `
+
+    const { events } = start(throwsLater, { ...NO_TESTS, stack: 'react-ts' })
+    await pollRun(() => events.at(-1)?.type).toBe('load error')
+
+    expect(document.activeElement).toBe(textBox)
+  })
+
+  it('stays where the user moved it during the tests', async () => {
+    focusedTextBox()
+
+    const { ended } = start('', neverEnds, 500)
+    await pollRun(sandboxHasFocus).toBe(true)
+    const other = focusedTextBox()
+    await ended
+
+    expect(document.activeElement).toBe(other)
+  })
+
+  it.each([
+    ['an ordinary Run', undefined],
+    ['a Debug Run', null],
+  ])('leaves the page hearing keys when nothing had it before, in %s', async (_, cutoffMs) => {
+    const keys: string[] = []
+    const onKey = ({ key }: KeyboardEvent) => keys.push(key)
+    window.addEventListener('keydown', onKey)
+    onTestFinished(() => window.removeEventListener('keydown', onKey))
+    expect(document.activeElement).toBe(document.body)
+
+    const { ended } = start('', takesFocus(), cutoffMs)
+    await ended
+    // Long enough for the page to hear of the focus that the test took last.
+    await wait(50)
+    await userEvent.keyboard('a')
+
+    expect(document.activeElement).toBe(document.body)
+    expect(keys).toEqual(['a'])
   })
 })

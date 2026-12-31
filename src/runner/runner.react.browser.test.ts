@@ -1,7 +1,17 @@
 /** What a `react-ts` problem's files and hidden test get that a `ts` problem's don't. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { createRunner, type FileTexts, type RunProblem } from './runner'
-import { consoleTexts, frameAt, log, pollRun, results, trackRuns } from './testHelpers'
+import {
+  consoleTexts,
+  frameAt,
+  log,
+  pollRun,
+  results,
+  sandboxes,
+  TESTS_DONE,
+  trackRuns,
+  wait,
+} from './testHelpers'
 
 const { start, runToTestsDone, compileErrors, discardRuns } = trackRuns(createRunner())
 
@@ -242,7 +252,8 @@ describe('user', () => {
         }, 100)
       })
     `)
-    const { events } = start('', problem)
+    // A Debug Run, whose sandbox outlives its tests.
+    const { events } = start('', problem, null)
 
     await pollRun(() => consoleTexts(events)).toEqual([
       'There is no user here. It is there only while a test runs.',
@@ -474,7 +485,8 @@ describe("React's warning about an update outside `act`", () => {
         }, 100)
       })
     `)
-    const { events } = start({ 'App.tsx': app }, problem)
+    // A Debug Run, whose sandbox outlives its tests.
+    const { events } = start({ 'App.tsx': app }, problem, null)
     await pollRun(() => events).toContainEqual(log('late'))
 
     const warning = expect.stringContaining('not wrapped in act')
@@ -517,5 +529,69 @@ describe('a component that throws as it renders', () => {
       { type: 'test', name: 'runs after it', result: 'passed' },
       { type: 'tests done' },
     ])
+  })
+})
+
+describe('the end of the tests', () => {
+  /** Its one test leaves timers that log, and throw, after it is over. */
+  const leavesTimers = reactProblem(`
+    test('leaves timers', () => {
+      setTimeout(() => console.log('late'), 50)
+      setTimeout(() => { throw new RangeError('later') }, 60)
+    })
+  `)
+
+  it('removes the sandbox in an ordinary Run: no late output comes, and no "stopped"', async () => {
+    const { events, ended } = start('', leavesTimers, 300)
+    await ended
+
+    expect(events.at(-1)).toEqual(TESTS_DONE)
+    expect(sandboxes()).toHaveLength(0)
+    const atTheEnd = [...events]
+    await wait(400)
+    expect(events).toEqual(atTheEnd)
+  })
+
+  it('leaves the sandbox in a Debug Run, and its late output still arrives', async () => {
+    const { events, ended } = start('', leavesTimers, null)
+    await ended
+
+    expect(sandboxes()).toHaveLength(1)
+    await pollRun(() => events.slice(events.findIndex(({ type }) => type === 'tests done'))).toEqual([
+      TESTS_DONE,
+      log('late'),
+      { type: 'uncaught', error: expect.objectContaining({ message: 'later' }) },
+    ])
+  })
+
+  it.each([
+    ['at once', `void Promise.reject(new RangeError('lost'))`],
+    [
+      'after a few steps of its own',
+      `void (async () => {
+        for (let step = 0; step < 20; step += 1) await null
+        throw new RangeError('lost')
+      })()`,
+    ],
+  ])('waits for a rejection the last test left unhandled, %s', async (_, rejects) => {
+    const events = await runToTestsDone('', reactProblem(`test('rejects', () => { ${rejects} })`))
+
+    expect(events.slice(-3)).toEqual([
+      { type: 'test', name: 'rejects', result: 'passed' },
+      { type: 'uncaught', error: expect.objectContaining({ name: 'RangeError', message: 'lost' }) },
+      TESTS_DONE,
+    ])
+  })
+
+  it("keeps the wait to itself: the user's own listener hears its own rejections only", async () => {
+    const events = await runToTestsDone(
+      '',
+      reactProblem(`
+        window.addEventListener('unhandledrejection', ({ reason }) => console.log(String(reason)), true)
+        test('rejects', () => { void Promise.reject('mine') })
+      `),
+    )
+
+    expect(consoleTexts(events)).toEqual(['mine'])
   })
 })

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'rea
 import { toRunProblem, type Problem } from '../problems/problem'
 import {
   CUTOFF_MS,
+  endsAtTestsDone,
   UNCOVERED_STRIP_PX,
   type FileTexts,
   type PrepareResult,
@@ -20,6 +21,7 @@ import {
   checkingTypes,
   consoleErrorSummary,
   DEBUG_RUN_PRESSED,
+  endingWithTests,
   NO_RUN,
   RUN_PRESSED,
   statusNote,
@@ -42,6 +44,8 @@ const RUN_STATUS_TEXT: Record<RunStatus, string> = {
   testing: 'Running…',
   didNotCompile: 'Did not compile',
   live: 'Sandbox live: listening for late output',
+  // Not "live": the sandbox is gone, so nothing listens.
+  testsFinished: 'Tests finished',
   stopped: `Sandbox stopped after ${CUTOFF_SECONDS} s`,
   // Not "did not finish loading": a pause in the debugger leaves the sandbox just as silent.
   stoppedWhileLoading: `Stopped after ${CUTOFF_SECONDS} s: your file was still running or paused`,
@@ -117,9 +121,10 @@ export function Pad({ runner, problem, backLink }: PadProps) {
 
   /** Starts a Run, or a Debug Run when the view pressed is one: that has no cutoff. */
   function start(pressed: RunView) {
-    const checksTypes = problem.manifest.requires.includes('typecheck')
-    setView(checksTypes ? checkingTypes(pressed) : pressed)
+    const { requires, stack } = problem.manifest
     const cutoffMs = pressed.debug ? null : CUTOFF_MS
+    const view = endsAtTestsDone(stack, cutoffMs) ? endingWithTests(pressed) : pressed
+    setView(requires.includes('typecheck') ? checkingTypes(view) : view)
     const input = { files: code.current, ...toRunProblem(problem), cutoffMs }
     // Starting a Run discards the one before it, so no stale event reaches this listener.
     currentRun.current = runner.run(input, (event) => {

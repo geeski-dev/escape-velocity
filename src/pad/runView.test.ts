@@ -8,6 +8,7 @@ import {
   checkingTypes,
   consoleErrorSummary,
   DEBUG_RUN_PRESSED,
+  endingWithTests,
   hasNotedMessage,
   NO_RUN,
   RUN_PRESSED,
@@ -97,6 +98,16 @@ describe('the status', () => {
     ['didNotStart', 'the sandbox did not start', [DID_NOT_START]],
   ])('is "%s" once %s', (status, _, events) => {
     expect(viewAfter(...events).status).toBe(status)
+  })
+
+  // An ordinary Run of a `react-ts` problem.
+  it.each<[string, string, RunEvent[]]>([
+    ['testing', 'the plan arrives', [STARTED, LOADED, PLAN]],
+    ['testsFinished', 'the tests are done', [STARTED, LOADED, PLAN, TESTS_DONE]],
+    ['live', 'the file threw while loading', [STARTED, LOAD_ERROR]],
+    ['stopped', 'the cutoff comes during the tests', [STARTED, LOADED, PLAN, STOPPED]],
+  ])('is "%s" in a Run whose sandbox ends with its tests, once %s', (status, _, events) => {
+    expect(events.reduce(afterEvent, endingWithTests(RUN_PRESSED)).status).toBe(status)
   })
 
   describe('in a Debug Run', () => {
