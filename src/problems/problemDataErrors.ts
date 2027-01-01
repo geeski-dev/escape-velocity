@@ -96,7 +96,7 @@ export function problemDataErrors(folder: ProblemFolder): string[] {
     if (!requires.includes('typecheck')) {
       found.push('The problem has a hidden type test, but it does not require typecheck.')
     }
-    for (const name of repeated(typeTestNames(hiddenTypeTestSource))) {
+    for (const name of repeated(typeTestNames(hiddenTypeTestSource, stack))) {
       found.push(`More than one \`typeTest\` is named "${name}".`)
     }
   }

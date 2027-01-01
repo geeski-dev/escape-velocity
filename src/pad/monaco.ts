@@ -12,6 +12,8 @@ import {
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
+import reactTypes from 'virtual:react-types'
+import type { Stack } from '../runner/runner'
 import { MONACO_TYPE_OPTIONS } from './monacoTypeOptions'
 
 self.MonacoEnvironment = {
@@ -33,6 +35,32 @@ typescriptDefaults.setDiagnosticsOptions({
 // Monaco tells its TypeScript worker of a model only when it asks about that one, and an import of
 // any other isn't found. This has the worker told of every model there is when it starts.
 typescriptDefaults.setEagerModelSync(true)
+
+const REACT_LIBRARIES = Object.entries(reactTypes).map(([path, content]) => ({
+  filePath: `file://${path}`,
+  content,
+}))
+
+let hasReactTypes = false
+
+/**
+ * Gives the editor React's types for a `react-ts` problem, and takes them away for any other. They
+ * are the ones the type checker has. Call it before making the problem's models: a model checked
+ * without them would show false errors until it is checked again.
+ */
+export function provideTypesFor(stack: Stack) {
+  const needsReactTypes = stack === 'react-ts'
+  // Setting them again would have Monaco read them, and check every model, for nothing.
+  if (needsReactTypes === hasReactTypes) return
+  hasReactTypes = needsReactTypes
+  typescriptDefaults.setExtraLibs(needsReactTypes ? REACT_LIBRARIES : [])
+  if (needsReactTypes) return
+  // Monaco makes a model of a type file that the user looks at, as Peek Definition does, and keeps
+  // it. Its TypeScript would go on finding React there.
+  for (const { filePath } of REACT_LIBRARIES) {
+    monaco.editor.getModel(monaco.Uri.parse(filePath))?.dispose()
+  }
+}
 
 type SyncToWorker = Awaited<ReturnType<typeof getTypeScriptWorker>>
 

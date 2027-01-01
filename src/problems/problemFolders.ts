@@ -15,7 +15,7 @@ const testNames = import.meta.glob<readonly string[]>('./*/testNames.ts', {
   import: 'TEST_NAMES',
   eager: true,
 })
-const hiddenTypeTests = import.meta.glob<string>('./*/hiddenTypeTest.ts', {
+const hiddenTypeTests = import.meta.glob<string>('./*/hiddenTypeTest.{ts,tsx}', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -74,7 +74,9 @@ function readFolder(name: string): ProblemFolder {
       ({ changed }) => changed,
     ),
     testNames: testNames[`./${name}/testNames.ts`] ?? [],
-    hiddenTypeTestSource: hiddenTypeTests[`./${name}/hiddenTypeTest.ts`],
+    hiddenTypeTestSource:
+      hiddenTypeTests[`./${name}/hiddenTypeTest.ts`] ??
+      hiddenTypeTests[`./${name}/hiddenTypeTest.tsx`],
   }
 }
 

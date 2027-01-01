@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { build, defineConfig, type Plugin } from 'vite'
@@ -85,11 +86,57 @@ function typeLibraries(): Plugin {
   }
 }
 
+/**
+ * Serves the text of the installed type files of React, React DOM and csstype as the module
+ * `virtual:react-types`, by where each would be on a disk: `/node_modules/@types/react/index.d.ts`.
+ * The type checker and the editor read them from there (DECISIONS.md D18).
+ */
+function reactTypes(): Plugin {
+  const virtualId = 'virtual:react-types'
+  const resolvedId = '\0' + virtualId
+  const reactPackage = import.meta.resolve('@types/react/package.json')
+  // Named one by one, because the editor loads every file it is given, and `canary.d.ts` would then
+  // add to React what the installed one lacks. A user's file has no use for the others left out.
+  const packages = [
+    {
+      name: '@types/react',
+      packageFile: reactPackage,
+      files: ['index.d.ts', 'global.d.ts', 'jsx-runtime.d.ts'],
+    },
+    {
+      name: '@types/react-dom',
+      packageFile: import.meta.resolve('@types/react-dom/package.json'),
+      files: ['index.d.ts', 'client.d.ts'],
+    },
+    {
+      name: 'csstype',
+      // Not a direct dependency, so it is looked for from `@types/react`, which imports it.
+      packageFile: pathToFileURL(createRequire(reactPackage).resolve('csstype/package.json')),
+      files: ['index.d.ts'],
+    },
+  ]
+  return {
+    name: 'react-types',
+    resolveId: (id) => (id === virtualId ? resolvedId : undefined),
+    async load(id) {
+      if (id !== resolvedId) return
+      const texts: Record<string, string> = {}
+      for (const { name, packageFile, files } of packages) {
+        for (const file of files) {
+          texts[`/node_modules/${name}/${file}`] = await readFile(new URL(file, packageFile), 'utf8')
+        }
+      }
+      // An empty map, for the same reason as above.
+      return { code: `export default ${JSON.stringify(texts)}`, map: { mappings: '' } }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), sandboxRuntimes(), typeLibraries()],
+  plugins: [react(), tailwindcss(), sandboxRuntimes(), typeLibraries(), reactTypes()],
   // The type checker's Worker is built on its own, without the plugins above.
-  worker: { plugins: () => [typeLibraries()] },
+  worker: { plugins: () => [typeLibraries(), reactTypes()] },
   // Named up front so Vitest's browser project doesn't find them mid-run and reload the test page.
   optimizeDeps: {
     include: [

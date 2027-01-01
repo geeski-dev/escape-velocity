@@ -15,7 +15,7 @@ describe("MADE-UP-TYPES-2's type rows", () => {
   const namesOf = (rows: { name: string }[]) => rows.map(({ name }) => name)
 
   it('all pass for the reference solution', () => {
-    const rows = checkTypes({ files: reference, hiddenTypeTestSource })
+    const rows = checkTypes({ files: reference, stack: 'ts', hiddenTypeTestSource })
 
     expect(namesOf(rows)).toEqual(TYPE_ROW_NAMES)
     expect(namesOf(rows.filter(({ passed }) => !passed))).toEqual([])
@@ -23,7 +23,7 @@ describe("MADE-UP-TYPES-2's type rows", () => {
 
   // The hidden test passes on the starter, so these rows are what is left to do.
   it('all fail for the starter, but for "Types check"', () => {
-    const rows = checkTypes({ files: starter, hiddenTypeTestSource })
+    const rows = checkTypes({ files: starter, stack: 'ts', hiddenTypeTestSource })
 
     expect(namesOf(rows.filter(({ passed }) => !passed))).toEqual(BLOCKS)
   })
@@ -33,7 +33,7 @@ describe("MADE-UP-TYPES-2's type rows", () => {
     ({ changed, failsTypeRows }) => {
       const files = wrongSolutionFiles(reference, changed)
 
-      const rows = checkTypes({ files, hiddenTypeTestSource })
+      const rows = checkTypes({ files, stack: 'ts', hiddenTypeTestSource })
 
       expect(namesOf(rows)).toEqual(TYPE_ROW_NAMES)
       expect(namesOf(rows.filter(({ passed }) => !passed))).toEqual(failsTypeRows)

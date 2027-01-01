@@ -8,21 +8,25 @@ import type { Stack } from './runner'
 export const hiddenTestFile = (stack: Stack) =>
   stack === 'react-ts' ? 'hidden-test.tsx' : 'hidden-test.ts'
 
-/** The hidden type test's name among the files the type checker reads. */
-export const HIDDEN_TYPE_TEST_FILE = 'hidden-type-test.ts'
+/**
+ * The hidden type test's name among the files the type checker reads. As with the hidden test, a
+ * `react-ts` problem's may hold JSX.
+ */
+export const hiddenTypeTestFile = (stack: Stack) =>
+  stack === 'react-ts' ? 'hidden-type-test.tsx' : 'hidden-type-test.ts'
 
 /** The fixed name a hidden test imports the test API by (`sandbox/testApiModule.d.ts`). */
 export const TEST_API_MODULE = 'pad:test'
 
 /**
  * The names kept for the build and the type checker, in lower case, whichever stack the problem is
- * written in. Nothing uses the `.tsx` type test yet: it is for a `react-ts` problem.
+ * written in.
  */
 const RESERVED_NAMES = [
   hiddenTestFile('ts'),
   hiddenTestFile('react-ts'),
-  HIDDEN_TYPE_TEST_FILE,
-  'hidden-type-test.tsx',
+  hiddenTypeTestFile('ts'),
+  hiddenTypeTestFile('react-ts'),
   TEST_API_MODULE,
 ]
 

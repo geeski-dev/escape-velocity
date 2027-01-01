@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { madeUpReact1 } from '../problems/MADE-UP-REACT-1/problem'
+import referenceApp from '../problems/MADE-UP-REACT-1/reference/App.tsx?raw'
+import referencePerch from '../problems/MADE-UP-REACT-1/reference/Perch.tsx?raw'
+import referenceTeachForm from '../problems/MADE-UP-REACT-1/reference/TeachForm.tsx?raw'
 import { madeUpTypes1 } from '../problems/MADE-UP-TYPES-1/problem'
 import referenceCheer from '../problems/MADE-UP-TYPES-1/reference/solution.ts?raw'
 import referenceWords from '../problems/MADE-UP-TYPES-1/reference/words.ts?raw'
@@ -36,26 +40,26 @@ const { starter } = madeUpTypes1
 /** Its files as the reference solution has them. */
 const REFERENCE = { 'solution.ts': referenceCheer, 'words.ts': referenceWords }
 
-/** Saves a draft of each of MADE-UP-TYPES-1's files, for the next pad to open with. */
-function saveDrafts(drafts: Record<string, string>) {
+/** Saves a draft of each of a problem's files, for the next pad to open with. */
+function saveDrafts(drafts: Record<string, string>, problemId = 'MADE-UP-TYPES-1') {
   for (const [file, code] of Object.entries(drafts)) {
-    localStorage.setItem(`escape-velocity:draft:MADE-UP-TYPES-1/${file}`, code)
+    localStorage.setItem(`escape-velocity:draft:${problemId}/${file}`, code)
   }
 }
+
+/** A model's path without the folder that the pad gives its files. */
+const fileOf = (uri: monaco.Uri) => uri.path.replace(/^\/pad-\d+\//, '')
+
+/** The file and line of every type error the editor underlines. */
+const underlined = () =>
+  monaco.editor
+    .getModelMarkers({})
+    .filter(({ severity }) => severity === monaco.MarkerSeverity.Error)
+    .map(({ resource, startLineNumber }) => [fileOf(resource), startLineNumber])
 
 // First in the file, because the first pad of a page is a case of its own: only later ones find
 // Monaco's TypeScript worker already running.
 describe('an import of one file from another', () => {
-  /** A model's path without the folder that the pad gives its files. */
-  const fileOf = (uri: monaco.Uri) => uri.path.replace(/^\/pad-\d+\//, '')
-
-  /** The file and line of every type error the editor underlines. */
-  const underlined = () =>
-    monaco.editor
-      .getModelMarkers({})
-      .filter(({ severity }) => severity === monaco.MarkerSeverity.Error)
-      .map(({ resource, startLineNumber }) => [fileOf(resource), startLineNumber])
-
   // The second line is wrong only for an editor that has found `loud` and knows what it returns.
   // So its error shows that Monaco has checked the file, and that the import above it is fine.
   const WRONG_TYPE = `import { loud } from './words'\nexport const word: number = loud('go')\n`
@@ -102,6 +106,52 @@ describe('an import of one file from another', () => {
 
     const files = monaco.editor.getModels().map(({ uri }) => fileOf(uri))
     expect(files).toEqual(['solution.ts', 'words.ts'])
+  })
+})
+
+describe("a React problem's files", () => {
+  // Without React's types the lines above it have errors too, and without csstype's it has none. So
+  // when it is the only line with an error, Monaco has checked the file and has both.
+  const WRONG_STYLE = `export const Wrong = () => <p style={{ position: 'sideways' }} />\n`
+
+  const withWrongStyle = Object.fromEntries(
+    Object.entries({
+      'App.tsx': referenceApp,
+      'Perch.tsx': referencePerch,
+      'TeachForm.tsx': referenceTeachForm,
+    }).map(([file, code]) => [file, `${code}${WRONG_STYLE}`]),
+  )
+
+  /** The line that `WRONG_STYLE` is on in a file. */
+  const wrongLine = (file: string) => withWrongStyle[file].split('\n').length - 1
+
+  it('show no false error, whichever is open', async () => {
+    saveDrafts(withWrongStyle, 'MADE-UP-REACT-1')
+    await padWithEditor(madeUpReact1)
+
+    for (const file of madeUpReact1.manifest.files) {
+      await openEditorTab(file)
+      await expect.poll(underlined, { timeout: 5000 }).toEqual([[file, wrongLine(file)]])
+    }
+  })
+
+  it("leave no React types behind for a `ts` problem's, even after a look at one", async () => {
+    saveDrafts(withWrongStyle, 'MADE-UP-REACT-1')
+    await padWithEditor(madeUpReact1)
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['App.tsx', wrongLine('App.tsx')]])
+    // Peek Definition on `useState`, in the first line. Monaco makes a model of the type file it
+    // shows, which stays when the pad goes.
+    mountedEditor().setPosition({ lineNumber: 1, column: 'import { use'.length })
+    mountedEditor().trigger('test', 'editor.action.peekDefinition', null)
+    await expect
+      .poll(() => monaco.editor.getModels().map(({ uri }) => uri.path), { timeout: 5000 })
+      .toContain('/node_modules/@types/react/index.d.ts')
+
+    unmountPad()
+    saveDrafts({ 'solution.ts': `import { useState } from 'react'\nexport const state = useState\n` })
+    await padWithEditor(madeUpTypes1)
+
+    await expect.poll(underlined, { timeout: 5000 }).toEqual([['solution.ts', 1]])
   })
 })
 
