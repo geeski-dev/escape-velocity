@@ -398,7 +398,7 @@ New events. Every event says whether it comes from the tests or the preview.
     Removed first, even in the same step, a looping one held nothing up (7 ms).
   - **The last test's own errors must not be lost:** Chromium reports an unhandled rejection a moment after the code
     that caused it, which could be after "tests done". So the test sandbox waits for that before it sends "tests done".
-    Not run yet; ticket 43 proves it.
+    Proved by ticket 43 (Dec 31 2026): without the wait, such a rejection was lost every time.
   - **A `ts` problem keeps today's behaviour:** no Preview, and its test sandbox lives on to the cutoff, reporting
     late output.
   - **A Debug Run's Preview starts at "tests done" too,** and not before: a test that is paused or hangs holds it back
@@ -554,7 +554,8 @@ Feature 1's `test`, `expect` and `clock` stay. Added for `react-ts` problems:
     1. hands focus back, as above;
     2. sets the test sandbox's iframe to `display: none`, so nothing in it can be focused;
     3. from then on, gives focus straight back to the element that had it if the iframe still takes it, which
-       only `window.focus()` can do.
+       only `window.focus()` can do. It does so in a task of its own: ticket 43 found that focus given back inside
+       the window's `blur` handler looks right, but no key reaches the page.
   - Run on Dec 26 2026 (Chromium 161), on a sandbox that had held focus and on one that hadn't. With no lock,
     a late `focus()`, a dialog's `showModal()`, a label's click and `window.focus()` each took focus. Step 2
     alone stopped all but `window.focus()`; steps 2 and 3 together stopped all four, and typing kept reaching

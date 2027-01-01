@@ -23,6 +23,7 @@ import {
   registeredTests,
   runTests,
   test,
+  untilThePageHasHeard,
   type TestHooks,
 } from './testApi'
 
@@ -158,5 +159,28 @@ function runRequest(request: MessageEvent<RunRequest>, { packages, testApi, hook
   }
   send({ type: 'loaded' })
   send({ type: 'plan', tests: registeredTests() })
-  void runTests(requires, send, hooks).then(() => send({ type: 'tests done' }))
+  void runTests(requires, send, hooks)
+    // The page may remove the sandbox at "tests done", and nothing is heard from it after that.
+    .then(untilRejectionsAreReported)
+    .then(() => send({ type: 'tests done' }))
+}
+
+// Made before any user code runs, so a file that replaces `createElement` can't stall the tests.
+const details = document.createElement('details')
+
+/**
+ * Waits until every rejection so far that nothing handles has been reported. The browser reports
+ * one a moment after the code that caused it, from a queue of its own. A `<details>` element's
+ * `toggle` event goes in the same queue, so it comes after them.
+ *
+ * It rejects nothing itself: a debugger set to pause on uncaught exceptions would stop there, in
+ * every Run (measured Jan 1 2027, Chromium).
+ */
+async function untilRejectionsAreReported() {
+  // First a task of its own, so that every promise the last test left has run its steps.
+  await untilThePageHasHeard()
+  await new Promise((resolve) => {
+    details.addEventListener('toggle', resolve, { once: true })
+    details.open = true
+  })
 }

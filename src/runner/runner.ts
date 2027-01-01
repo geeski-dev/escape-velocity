@@ -2,6 +2,7 @@ import esbuildWasmURL from 'esbuild-wasm/esbuild.wasm?url'
 import reactRuntimeSource from 'virtual:react-sandbox-runtime'
 import plainRuntimeSource from 'virtual:sandbox-runtime'
 import { compile, startCompiler, type Compiled } from './compiler'
+import { focusedElement, focusOn, hasFocus, lockOutOfFocus } from './focusHandback'
 import type { RunRequest, SandboxError, SandboxEvent, SandboxMessage } from './sandbox/protocol'
 import { buildSandboxDocument } from './sandbox/sandboxDocument'
 import { stackFrames } from './stackFrames'
@@ -100,11 +101,12 @@ export interface TypeRow {
  * of the first "console" past the console cap. After "loaded" come "plan", one
  * "test" for each test in the plan, and "tests done". "stopped" comes at the
  * cutoff, wherever the Run has got to. Nothing follows "stopped". A Run with no
- * cutoff never emits it.
+ * cutoff never emits it, and neither does one whose sandbox ended at "tests done"
+ * (`endsAtTestsDone`).
  *
  * "types" keeps no place among these. A Run of a problem that requires `typecheck` emits it
- * once, as soon as the types are checked: before "started", after "stopped" or "did not start",
- * or anywhere between. No other event waits for it. A Run that did not compile never emits it.
+ * once, as soon as the types are checked: before "started", after the sandbox's last event, or
+ * anywhere between. No other event waits for it. A Run that did not compile never emits it.
  */
 export type RunEvent =
   | { type: 'compile error'; errors: CompileError[] }
@@ -129,7 +131,10 @@ export type RunEvent =
   | { type: 'uncaught'; error: RunError }
   /** The Run went past the console cap. Sent once; no "console" follows it. */
   | { type: 'output capped' }
-  /** Every test has reported. The sandbox stays alive. */
+  /**
+   * Every test has reported, and so has every rejection the last one left unhandled. The sandbox
+   * stays alive, unless `endsAtTestsDone` says otherwise: then this is its last event.
+   */
   | { type: 'tests done' }
   | { type: 'stopped' }
   /** The sandbox did not say it was alive within the start limit. Sent alone, but for "types". */
@@ -154,6 +159,13 @@ export const CUTOFF_MS = 5_000
  * that lands in a stuck one's process can't start before then (ticket 21).
  */
 export const START_LIMIT_MS = 10_000
+
+/**
+ * Whether a Run's test sandbox is removed once its tests are done: in an ordinary Run of a
+ * `react-ts` problem (DECISIONS.md D15). Any other lives on, and its late output is heard.
+ */
+export const endsAtTestsDone = (stack: Stack, cutoffMs: number | null) =>
+  stack === 'react-ts' && cutoffMs !== null
 
 /** What a Run needs from a problem. */
 export interface RunProblem {
@@ -238,6 +250,8 @@ export function createRunner({
       listener,
     ) {
       discardCurrentRun()
+      // After the last Run is gone: if its tests had taken focus, it is back where it was.
+      const focusedBefore = focusedElement()
       let discarded = false
       let removeSandboxAndTimers = () => {}
       let endTypeCheck = () => {}
@@ -281,7 +295,7 @@ export function createRunner({
           const request = { script, requires }
           const framesOf = stackFrames(sourceMap, Object.keys(files))
           const ownDocument = sandboxDocument ?? sandboxDocumentFor(problemStack)
-          const removeSandbox = startSandbox(ownDocument, problemStack, request, framesOf, (event) => {
+          const sandbox = startSandbox(ownDocument, problemStack, focusedBefore, request, framesOf, (event) => {
             if (event.type === 'started') {
               // Only the first counts. A later one can only be from user code, which can reach
               // its Run's port while it loads (O11), and it must not restart the cutoff.
@@ -292,10 +306,17 @@ export function createRunner({
               if (cutoffMs !== null) {
                 cutoff = setTimeout(() => {
                   // Silenced before "stopped" goes out, so nothing can follow it.
-                  removeSandbox()
+                  sandbox.remove()
                   listener({ type: 'stopped' })
                 }, cutoffMs)
               }
+            }
+            // Both before the listener hears of it: nothing can follow the last event, and focus
+            // is already back where it was.
+            if (event.type === 'tests done' && endsAtTestsDone(problemStack, cutoffMs)) {
+              removeSandboxAndTimers()
+            } else if (event.type === 'tests done' || event.type === 'load error') {
+              sandbox.endFocus()
             }
             // After the cutoff is set, so a listener that discards on "started" clears it.
             listener(event)
@@ -303,7 +324,7 @@ export function createRunner({
           removeSandboxAndTimers = () => {
             clearTimeout(startLimit)
             clearTimeout(cutoff)
-            removeSandbox()
+            sandbox.remove()
           }
         })
 
@@ -380,18 +401,26 @@ function placeTestSandbox(iframe: HTMLIFrameElement, problemStack: Stack) {
   })
 }
 
+interface RunningSandbox {
+  /** Removes the sandbox and silences it. */
+  remove(): void
+  /** Ends its hold on focus, while it lives on: it gives back what it has, and can take no more. */
+  endFocus(): void
+}
+
 /**
  * Runs a compiled script in a fresh sandbox and passes on what it reports, with
- * each error's stack turned into frames by `framesOf`. Returns the function that
- * removes the sandbox and silences it.
+ * each error's stack turned into frames by `framesOf`. If the sandbox has focus when it
+ * is removed, its tests end or the script throws as it loads, `focusedBefore` gets it.
  */
 function startSandbox(
   sandboxDocument: string,
   problemStack: Stack,
+  focusedBefore: HTMLElement | null,
   run: Omit<RunRequest, 'runId'>,
   framesOf: (stack: string | null) => Frame[],
   listener: RunListener,
-): () => void {
+): RunningSandbox {
   const runId = crypto.randomUUID()
   const iframe = document.createElement('iframe')
   // Scripts, and forms so that a `submit` event fires (DECISIONS.md D23); the document's
@@ -431,11 +460,21 @@ function startSandbox(
   // nothing (ticket 24).
   iframe.getBoundingClientRect()
 
-  return () => {
-    // Without a handler, a message already on its way is dropped when it arrives.
-    fromSandbox.onmessage = null
-    fromSandbox.close()
-    iframe.remove()
+  let unlock: (() => void) | undefined
+  return {
+    remove() {
+      // Without a handler, a message already on its way is dropped when it arrives.
+      fromSandbox.onmessage = null
+      fromSandbox.close()
+      unlock?.()
+      const hadFocus = hasFocus(iframe)
+      iframe.remove()
+      if (hadFocus) focusOn(focusedBefore)
+    },
+    endFocus() {
+      // No other stack's sandbox can take focus. Once only, whatever user code posts (O11).
+      if (problemStack === 'react-ts') unlock ??= lockOutOfFocus(iframe, focusedBefore)
+    },
   }
 }
 

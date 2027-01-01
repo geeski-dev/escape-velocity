@@ -23,6 +23,7 @@ export type RunStatus =
   | 'testing'
   | 'didNotCompile'
   | 'live'
+  | 'testsFinished'
   | 'stopped'
   | 'stoppedWhileLoading'
   | 'didNotStart'
@@ -106,6 +107,8 @@ export type BottomTab = 'Console' | 'Test output'
 export interface RunView {
   /** Whether this is a Debug Run: one with no cutoff, which lasts until the user stops it. */
   debug: boolean
+  /** Whether its sandbox is removed once its tests are done, so that no late output can come. */
+  endsWithTests: boolean
   status: RunStatus
   testOutput: TestOutputView
   /** In the order the entries arrived. A test that logs again after an ungrouped entry has a second group. */
@@ -115,6 +118,7 @@ export interface RunView {
 /** Before the first Run. */
 export const NO_RUN: RunView = {
   debug: false,
+  endsWithTests: false,
   status: 'idle',
   testOutput: { type: 'message', text: 'Run to see results', summary: '' },
   consoleGroups: [],
@@ -123,6 +127,7 @@ export const NO_RUN: RunView = {
 /** From the moment Run is pressed until the Run's first event. */
 export const RUN_PRESSED: RunView = {
   debug: false,
+  endsWithTests: false,
   status: 'loading',
   testOutput: { type: 'message', text: '', summary: '' },
   consoleGroups: [],
@@ -135,6 +140,11 @@ export const DEBUG_RUN_PRESSED: RunView = { ...RUN_PRESSED, debug: true }
 export function checkingTypes(pressed: RunView): RunView {
   const types = { pending: true, rows: [typeRow(TYPES_CHECK, 'checking…')] }
   return { ...pressed, testOutput: { ...pressed.testOutput, types } }
+}
+
+/** The view of a Run just pressed, whose sandbox is removed once its tests are done. */
+export function endingWithTests(pressed: RunView): RunView {
+  return { ...pressed, endsWithTests: true }
 }
 
 /** What the status adds to its text while the type check is all the Run is waiting for. */
@@ -216,7 +226,10 @@ export function afterEvent(view: RunView, event: RunEvent): RunView {
     case 'output capped':
       return withEntries(view, null, [{ level: 'warn', text: OUTPUT_CAPPED_NOTICE, frames: [] }])
     case 'tests done':
-      return { ...view, status: statusWhileAlive(view, 'live') }
+      return {
+        ...view,
+        status: view.endsWithTests ? 'testsFinished' : statusWhileAlive(view, 'live'),
+      }
     case 'stopped':
       // Still "loading" means neither "loaded" nor "load error" came: the file was stuck.
       if (view.status === 'loading') {

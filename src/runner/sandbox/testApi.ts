@@ -70,29 +70,31 @@ export const clock = new Proxy({} as Clock, {
   },
 })
 
-// Held before any user code runs, so a file that replaces `MessageChannel` can't stall the tests.
+// Held before any user code runs, so a file that replaces either can't stall the tests.
 const RealMessageChannel = window.MessageChannel
+const realPostMessage = MessagePort.prototype.postMessage
 
 /**
  * Lets what the sandbox has posted reach the page. Chromium hands the page a
  * sandbox's window messages only once the running script yields, so a test stuck
  * in a loop would take "plan" and every earlier result with it. The sandbox now
- * reports on a port, which doesn't wait (ticket 15), so this yield may no longer be
- * needed; nobody has checked a Run without it.
+ * reports on a port, which doesn't wait (ticket 15), so the yield before each test may no
+ * longer be needed; nobody has checked a Run without it. The one before "tests done" is
+ * needed: it lets every promise the last test left run its steps (`runtime.ts`).
  *
  * The yield is a message to itself and not a `setTimeout`, because a browser may
  * slow the timers of a tab in the background, and a slow yield before every test
  * could carry a Run past the cutoff. That risk is an inference: nobody measured
  * it here.
  */
-function untilThePageHasHeard(): Promise<void> {
+export function untilThePageHasHeard(): Promise<void> {
   return new Promise((resolve) => {
     const { port1, port2 } = new RealMessageChannel()
     port1.onmessage = () => {
       port1.close()
       resolve()
     }
-    port2.postMessage(null)
+    realPostMessage.call(port2, null)
   })
 }
 
