@@ -4,9 +4,9 @@
  * files. It is never given the hidden runtime test. The app runs it in `worker.ts`.
  */
 import ts from 'typescript'
-import { HIDDEN_TYPE_TEST_FILE, isScript, resolveImport } from '../fileRules'
+import { hiddenTypeTestFile, isScript, resolveImport } from '../fileRules'
 import { isPackageImport } from '../importsAndExports'
-import type { FileTexts, TypeMessage, TypeRow } from '../runner'
+import type { FileTexts, Stack, TypeMessage, TypeRow } from '../runner'
 import { TYPE_CHECK_OPTIONS } from './typeCheckOptions'
 import { TYPES_CHECK } from './typesCheckRow'
 import typeTestDeclaration from './typeTest.d.ts?raw'
@@ -14,6 +14,8 @@ import typeTestDeclaration from './typeTest.d.ts?raw'
 export interface TypeCheckInput {
   /** The user's files. "Types check" lists their errors in this order. */
   files: FileTexts
+  /** What the problem is written in. Only a `react-ts` problem's files can see React's types. */
+  stack: Stack
   /** The source of the problem's hidden type test, if it has one. */
   hiddenTypeTestSource?: string
 }
@@ -24,26 +26,30 @@ export type TypeChecker = (input: TypeCheckInput) => TypeRow[]
 /** Where the checker's files are, on a disk that exists only in the host below. */
 const USER_FOLDER = '/user/'
 const LIBRARY_FOLDER = '/libraries/'
+const PACKAGE_FOLDER = '/node_modules/'
 
 /**
- * Makes a type checker from TypeScript's library files, name to text. It keeps them parsed from one
- * check to the next, which is most of a check's work, so make one and use it again.
+ * Makes a type checker from the text of its type libraries: TypeScript's own files by name, and
+ * React's type files by path (`/node_modules/@types/react/index.d.ts`). It keeps them parsed from
+ * one check to the next, which is most of a check's work, so make one and use it again.
  */
 export function createTypeChecker(libraries: FileTexts): TypeChecker {
   const { options } = ts.convertCompilerOptionsFromJson(TYPE_CHECK_OPTIONS, USER_FOLDER)
   const parsedLibraries = new Map<string, ts.SourceFile>()
 
-  return ({ files, hiddenTypeTestSource }) => {
+  return ({ files, stack, hiddenTypeTestSource }) => {
     const scripts = Object.keys(files).filter(isScript)
     const texts: FileTexts = { ...files }
+    const hiddenTypeTest = hiddenTypeTestFile(stack)
     if (hiddenTypeTestSource !== undefined) {
       // The declaration goes in the file itself, so that the user's files can't see `typeTest`.
-      texts[HIDDEN_TYPE_TEST_FILE] = `${typeTestDeclaration}\n${hiddenTypeTestSource}`
+      texts[hiddenTypeTest] = `${typeTestDeclaration}\n${hiddenTypeTestSource}`
     }
-    const textAt = (path: string): string | undefined =>
-      path.startsWith(LIBRARY_FOLDER)
-        ? libraries[path.slice(LIBRARY_FOLDER.length)]
-        : texts[path.slice(USER_FOLDER.length)]
+    const textAt = (path: string): string | undefined => {
+      if (path.startsWith(LIBRARY_FOLDER)) return libraries[path.slice(LIBRARY_FOLDER.length)]
+      if (path.startsWith(PACKAGE_FOLDER)) return stack === 'react-ts' ? libraries[path] : undefined
+      return texts[path.slice(USER_FOLDER.length)]
+    }
 
     const host: ts.CompilerHost = {
       getSourceFile(path, languageVersion) {
@@ -52,14 +58,18 @@ export function createTypeChecker(libraries: FileTexts): TypeChecker {
         const text = textAt(path)
         if (text === undefined) return undefined
         const file = ts.createSourceFile(path, text, languageVersion)
-        if (path.startsWith(LIBRARY_FOLDER)) parsedLibraries.set(path, file)
+        if (!path.startsWith(USER_FOLDER)) parsedLibraries.set(path, file)
         return file
       },
-      // By the pad's own file rules, as the compiler does, and only among the user's files.
-      resolveModuleNameLiterals: (imports) =>
+      resolveModuleNameLiterals: (imports, importer) =>
         imports.map(({ text: importPath }) => {
-          const found = isPackageImport(importPath) ? null : resolveImport(importPath, scripts)
-          if (!found || !('file' in found)) return { resolvedModule: undefined }
+          // TypeScript's own search, which finds React's type files and what those import.
+          if (isPackageImport(importPath) || !importer.startsWith(USER_FOLDER)) {
+            return ts.resolveModuleName(importPath, importer, options, host)
+          }
+          // By the pad's own file rules, as the compiler does, and only among the user's files.
+          const found = resolveImport(importPath, scripts)
+          if (!('file' in found)) return { resolvedModule: undefined }
           const extension = found.file.endsWith('.tsx') ? ts.Extension.Tsx : ts.Extension.Ts
           return { resolvedModule: { resolvedFileName: USER_FOLDER + found.file, extension } }
         }),
@@ -88,13 +98,14 @@ export function createTypeChecker(libraries: FileTexts): TypeChecker {
     )
     const typesCheck: TypeRow = { name: TYPES_CHECK, passed: messages.length === 0, messages }
     if (hiddenTypeTestSource === undefined) return [typesCheck]
-    return [typesCheck, ...blockRows(program)]
+    return [typesCheck, ...blockRows(program, hiddenTypeTest)]
   }
 }
 
 /** The names of a hidden type test's blocks, in order. */
-export function typeTestNames(hiddenTypeTestSource: string): string[] {
-  const file = ts.createSourceFile(HIDDEN_TYPE_TEST_FILE, hiddenTypeTestSource, ts.ScriptTarget.Latest)
+export function typeTestNames(hiddenTypeTestSource: string, stack: Stack): string[] {
+  const fileName = hiddenTypeTestFile(stack)
+  const file = ts.createSourceFile(fileName, hiddenTypeTestSource, ts.ScriptTarget.Latest)
   return blocksOf(file).map(({ name }) => name)
 }
 
@@ -119,9 +130,9 @@ function messageFor(name: string, error: ts.Diagnostic): TypeMessage {
  * `@ts-expect-error` included. The row says nothing of the error: TypeScript's text repeats the
  * hidden file's names and values.
  */
-function blockRows(program: ts.Program): TypeRow[] {
-  const blocks = blocksOf(sourceFile(program, HIDDEN_TYPE_TEST_FILE))
-  const errors = errorsIn(program, HIDDEN_TYPE_TEST_FILE)
+function blockRows(program: ts.Program, hiddenTypeTest: string): TypeRow[] {
+  const blocks = blocksOf(sourceFile(program, hiddenTypeTest))
+  const errors = errorsIn(program, hiddenTypeTest)
   const isIn = ({ start, end }: Block, error: ts.Diagnostic) =>
     error.start! >= start && error.start! < end
   // An error outside every block, such as an import of a type the user's file lacks, leaves types

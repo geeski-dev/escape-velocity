@@ -248,6 +248,7 @@ export function Pad({ runner, problem, backLink }: PadProps) {
           <CodeEditor
             ref={editor}
             fileNames={fileNames}
+            stack={problem.manifest.stack}
             readCode={() => code.current}
             openFile={openFile}
             onOpenFile={setOpenFile}

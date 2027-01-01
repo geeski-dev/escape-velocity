@@ -1,10 +1,10 @@
 /**
  * The problem's files as Monaco has them: a model each, which holds the file's text and its undo
  * history. They are all there whichever file the editor shows, so an import of one from another
- * is found. Only the user's files are given to Monaco, never a hidden one.
+ * is found. Of the problem's files Monaco gets only the user's, never a hidden one.
  */
-import type { FileTexts } from '../runner/runner'
-import { monaco, shareWithTypeScript } from './monaco'
+import type { FileTexts, Stack } from '../runner/runner'
+import { monaco, provideTypesFor, shareWithTypeScript } from './monaco'
 
 export interface FileModels {
   /** The path that the editor finds a file's model by. */
@@ -29,8 +29,8 @@ export interface FileModels {
 
 let foldersMade = 0
 
-/** The models of one pad's files, none of them open yet. */
-export function createFileModels(): FileModels {
+/** The models of one pad's files, none of them open yet. `stack` is what the problem is written in. */
+export function createFileModels(stack: Stack): FileModels {
   // A folder of their own. The TypeScript worker tells whether a file has changed by its path and
   // its version, and every new model starts at version 1. So a second pad's `solution.ts` at the
   // first one's path would be checked as the first one's code.
@@ -44,6 +44,7 @@ export function createFileModels(): FileModels {
     pathOf: (fileName) => uriOf(fileName).toString(),
     modelOf,
     open(files, onEdit) {
+      provideTypesFor(stack)
       const models = Object.entries(files).map(([fileName, code]) => {
         const model = monaco.editor.createModel(code, undefined, uriOf(fileName))
         model.onDidChangeContent(() => onEdit(fileName, model.getValue()))

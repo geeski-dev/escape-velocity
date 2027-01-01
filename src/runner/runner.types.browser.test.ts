@@ -56,6 +56,41 @@ describe('a Run of a problem that requires `typecheck`', () => {
   })
 })
 
+describe('a Run of a `react-ts` problem that requires `typecheck`', () => {
+  it("checks JSX by React's types, in the user's files and in the hidden type test", async () => {
+    // MADE UP FOR TESTS.
+    const problem: RunProblem = {
+      ...TYPED,
+      stack: 'react-ts',
+      allowedImports: ['react'],
+      hiddenTestSource: `import './App'`,
+      hiddenTypeTestSource: `
+        import { App } from './App'
+        typeTest('takes a name', () => { void (<App name="Polly" />) })
+        typeTest('takes an age', () => { void (<App name="Polly" age={3} />) })`,
+    }
+    const app = `
+      import { useState } from 'react'
+      export function App({ name }: { name: string }) {
+        const [count, setCount] = useState(0)
+        return <button onClick={() => setCount(count + 1)}>{name}: {count}</button>
+      }`
+
+    const { events } = start({ 'App.tsx': app }, problem)
+
+    await pollRun(() => typeEvents(events)).toEqual([
+      {
+        type: 'types',
+        rows: [
+          { name: 'Types check', passed: true, messages: [] },
+          { name: 'takes a name', passed: true, messages: [] },
+          { name: 'takes an age', passed: false, messages: [] },
+        ],
+      },
+    ])
+  })
+})
+
 it('a Run of any other problem checks no types, and starts no Worker', async () => {
   const workers = vi.spyOn(window, 'Worker')
 

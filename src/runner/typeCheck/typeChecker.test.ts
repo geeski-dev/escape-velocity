@@ -1,13 +1,14 @@
+import reactTypes from 'virtual:react-types'
 import libraries from 'virtual:type-libraries'
 import { describe, expect, it } from 'vitest'
 import type { FileTexts } from '../runner'
-import { createTypeChecker, typeTestNames } from './typeChecker'
+import { createTypeChecker, typeTestNames, type TypeCheckInput } from './typeChecker'
 
 // The checker's core on the repo's own TypeScript. MADE UP FOR TESTS: every file here.
-const checkTypes = createTypeChecker(libraries)
+const checkTypes = createTypeChecker({ ...libraries, ...reactTypes })
 
 const check = (files: FileTexts, hiddenTypeTestSource?: string) =>
-  checkTypes({ files, hiddenTypeTestSource })
+  checkTypes({ files, stack: 'ts', hiddenTypeTestSource })
 
 const PASSED = { name: 'Types check', passed: true, messages: [] }
 
@@ -172,6 +173,97 @@ describe('a hidden type test', () => {
   })
 })
 
+describe("a `react-ts` problem's files", () => {
+  const checkReact = (files: FileTexts, hiddenTypeTestSource?: string) =>
+    checkTypes({ files, stack: 'react-ts', hiddenTypeTestSource })
+
+  const BADGE = `
+    import { useState } from 'react'
+    export interface BadgeProps { label: string }
+    export function Badge({ label }: BadgeProps) {
+      const [count, setCount] = useState(0)
+      return <button style={{ position: 'sticky' }} onClick={() => setCount(count + 1)}>{label}</button>
+    }`
+
+  it('may use JSX, hooks and each other', () => {
+    const files = {
+      'App.tsx': `import { Badge } from './Badge'\nexport const App = () => <Badge label="go" />`,
+      'Badge.tsx': BADGE,
+    }
+
+    expect(checkReact(files)).toEqual([PASSED])
+  })
+
+  // The CSS types are csstype's. Without them any value would do.
+  it('have the values in a `style` prop checked', () => {
+    const files = { 'Badge.tsx': BADGE.replace('sticky', 'sideways') }
+
+    const [{ passed, messages }] = checkReact(files)
+
+    expect(passed).toBe(false)
+    expect(messages).toEqual([
+      expect.objectContaining({
+        file: 'Badge.tsx',
+        text: expect.stringMatching(/^Type '"sideways"' is not assignable to type '.*Position/),
+      }),
+    ])
+  })
+
+  it('may use React DOM, which has its own types', () => {
+    const code = `
+      import { createPortal } from 'react-dom'
+      import { createRoot } from 'react-dom/client'
+      export const portal = createPortal(<p>go</p>, document.body)
+      export const root: number = createRoot(document.body)`
+
+    expect(checkReact({ 'App.tsx': code })[0].messages.map(({ text }) => text)).toEqual([
+      "Type 'Root' is not assignable to type 'number'.",
+    ])
+  })
+
+  it("are the only ones that see React's types, whichever is checked first", () => {
+    const files = { 'solution.ts': `import { useState } from 'react'\nexport const state = useState` }
+    expect(checkReact(files)).toEqual([PASSED])
+
+    const [{ messages }] = checkTypes({ files, stack: 'ts' })
+
+    expect(messages.map(({ text }) => text)).toEqual([
+      "Cannot find module 'react' or its corresponding type declarations.",
+    ])
+  })
+
+  it('may have a hidden type test that holds JSX', () => {
+    const hidden = `
+      import { Badge, type BadgeProps } from './Badge'
+      typeTest('takes a label', () => { void (<Badge label="go" />) })
+      typeTest('needs its label', () => {
+        // @ts-expect-error: it has none.
+        void (<Badge />)
+      })
+      typeTest('has a colour', () => { const props: BadgeProps = { label: 'go', colour: 'red' } })`
+
+    expect(checkReact({ 'Badge.tsx': BADGE }, hidden)).toEqual([
+      PASSED,
+      { name: 'takes a label', passed: true, messages: [] },
+      { name: 'needs its label', passed: true, messages: [] },
+      { name: 'has a colour', passed: false, messages: [] },
+    ])
+  })
+})
+
+// An import of a type file that is not among them would make its types `any`, without a word. So if
+// an upgrade adds a name here, `reactTypes()` in vite.config.ts must serve that file too.
+it("has every type file that React's type files name", () => {
+  const imports = Object.values(reactTypes).flatMap((text) =>
+    Array.from(
+      text.matchAll(/^(?:(?:import|export) .*(?:from |require\()|\/\/\/ <reference path=)"(.+)"/gm),
+      ([, name]) => name,
+    ),
+  )
+
+  expect([...new Set(imports)].toSorted()).toEqual(['./', 'csstype', 'global.d.ts', 'react'])
+})
+
 describe('checks one after another', () => {
   it('leave nothing behind for the next', () => {
     const good = { 'solution.ts': `export const a: number = 1` }
@@ -182,7 +274,7 @@ describe('checks one after another', () => {
 })
 
 it('throws when it lacks the libraries, and does not blame the user', () => {
-  const input = { files: { 'solution.ts': '' } }
+  const input: TypeCheckInput = { files: { 'solution.ts': '' }, stack: 'ts' }
 
   expect(() => createTypeChecker({})(input)).toThrow(/set up wrong: .*\/lib\..+ not found/)
 })
@@ -190,5 +282,12 @@ it('throws when it lacks the libraries, and does not blame the user', () => {
 it('lists the names of the blocks, in order, whatever quotes they are in', () => {
   const source = "typeTest('`a` is', () => {})\ntypeTest(`b`, () => {}, 'hint')\nother('c', () => {})"
 
-  expect(typeTestNames(source)).toEqual(['`a` is', 'b'])
+  expect(typeTestNames(source, 'ts')).toEqual(['`a` is', 'b'])
+})
+
+it("lists a `react-ts` problem's blocks past one that holds JSX", () => {
+  // Read as plain TypeScript, the apostrophe would open a string, and hide the second block.
+  const source = "typeTest('a', () => { void (<p>it's on</p>) })\ntypeTest('b', () => {})"
+
+  expect(typeTestNames(source, 'react-ts')).toEqual(['a', 'b'])
 })
