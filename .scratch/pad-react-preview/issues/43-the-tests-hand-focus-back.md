@@ -4,7 +4,7 @@
 
 **Blocked by:** 25 (New layout: side panel, editor and bottom panel); 34 (React in the test sandbox)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Runs:** cloud
 
@@ -27,14 +27,15 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandbo
   - a `ts` problem's Run takes no focus, and its late output still arrives.
 - [x] `GLOSSARY.md`'s "Cutoff" and "Test sandbox" say when a `react-ts` problem's test sandbox ends.
 - [x] D15 is committed (approved by the human, 2026-12-30). This is the first ticket that makes part of it true: ending the test sandbox at "tests done" is its narrowing of D11. Tickets 36, 37, 39 and 40 finish what it describes.
-- [ ] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
+- [x] `pnpm test`, `pnpm lint` and `pnpm typecheck` pass. The suite's time before and after is in the Notes, as the median of three quiet runs (D22). Stop and tell the human if this ticket adds more than 5 s or the suite passes 60 s. If the median passes 45 s, propose the suite-speed ticket as the next one. Don't trim or skip a test.
 
 **Notes:**
 
 - **Built soon after ticket 34 and before ticket 36,** not at its place in the numbering. Ticket 36 starts the Preview where this one removes the test sandbox. D15 in `DECISIONS.md` holds the decision. Until this lands, every React Run whose tests focus something leaves keyboard focus in the hidden sandbox.
 - Pressing Cmd+Enter while the tests hold focus, and what then happens to the remembered place, is ticket 44's.
-- **Suite time (a cloud VM, so only the 5 s rule applies):** 50.66 s before (56.97, 50.26, 50.66; 886 tests), 56.00 s after (60.40, 54.19, 56.00; 911 tests). It adds 5.34 s, **over the 5 s limit**, so the work stopped here for the human. The runs are noisy: two more on almost the same code took 50.70 s and 53.76 s.
+- **Suite time (a cloud VM, so only the 5 s rule applies):** 50.66 s before (56.97, 50.26, 50.66; 886 tests), 56.00 s after (60.40, 54.19, 56.00; 911 tests). It adds 5.34 s, **over the 5 s limit**, so the work stopped here for the human, **who accepted the extra time** and asked for the pull request. The runs are noisy: two more on almost the same code took 50.70 s and 53.76 s.
   - Measured again in turn, `main` then the branch, three times: 51.12 s for `main` (49.34, 51.12, 54.27) and 55.15 s for the branch (52.37, 55.15, 62.77). That adds 4.03 s. So the real cost is probably about 4 s, close to the limit, and the first figure still stands as measured.
+- **Merged with ticket 35** (PR 58, which landed during this ticket), with no conflicts. The full suite, lint and typecheck pass on the two together: 921 tests. The times above are from before that merge.
 - **Measured while building (Chromium, Dec 31 2026):**
   - Focus given back inside the window's `blur` handler looks right (`activeElement`), but no typed key reaches the page: 0 of 6. One task later, 6 of 6. So step 3 gives it back in a task of its own. The spec says so now.
   - Without the wait, an unhandled rejection of the last test was lost every time.
