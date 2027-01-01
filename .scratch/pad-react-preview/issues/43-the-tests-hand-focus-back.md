@@ -38,7 +38,7 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandbo
 - **Merged with ticket 35** (PR 58, which landed during this ticket), with no conflicts. The full suite, lint and typecheck pass on the two together: 921 tests. The times above are from before that merge.
 - **Measured while building (Chromium, Dec 31 2026):**
   - Focus given back inside the window's `blur` handler looks right (`activeElement`), but no typed key reaches the page: 0 of 6. One task later, 6 of 6. So step 3 gives it back in a task of its own. The spec says so now.
-  - Without the wait, an unhandled rejection of the last test was lost every time.
+  - Without the wait, an unhandled rejection of the last test was lost every time (500 of 500). The wait is for a `<details>` element's `toggle` event, which comes from the same queue: 0 of 500 lost. A first version rejected a promise of its own, and a debugger set to pause on uncaught exceptions stopped there in every Run. The `toggle` wait never paused it. No kept test covers the pause: it needs a debugger attached to the sandbox.
   - A real key that ends a test in an ordinary Run can hang Playwright's `keyboard()`: the sandbox goes while the key is down, and nothing answers the key-up (6 of 30, and 0 of 30 with the sandbox left alone). **For ticket 44:** press such keys in a Debug Run, or end the test some other way.
 - **Decided while building:**
   - The runner remembers the focused element and hands focus back (`focusHandback.ts`), because it is what makes and removes the sandbox. A new Run discards the old one first, which hands focus back at once, and then remembers it. So the first place is kept through restarts, as ticket 44 needs.
@@ -61,3 +61,5 @@ Spec: `.scratch/pad-react-preview/spec.md`. Sections: Focus during a Run; Sandbo
   - Skipped: one field in place of `debug` and `endsWithTests`. Ticket 37 reworks these statuses.
   - Skipped: an options object for `startSandbox`. It is private and has one caller.
   - Skipped: a new name for `untilThePageHasHeard`. Its comment now covers both uses.
+- **Bug review on the pull request (0 serious, 1 minor):**
+  - Fixed: the wait before "tests done" paused DevTools in the runner's own code when it was set to pause on uncaught exceptions.

@@ -144,7 +144,7 @@ function runRequest(request: MessageEvent<RunRequest>, { packages, testApi, hook
   window.addEventListener('error', ({ error }) => {
     send({ type: 'uncaught', error: runError(error) })
   })
-  const { untilRejectionsAreReported } = reportRejections((reason) => {
+  window.addEventListener('unhandledrejection', ({ reason }) => {
     send({ type: 'uncaught', error: runError(reason) })
   })
 
@@ -165,46 +165,22 @@ function runRequest(request: MessageEvent<RunRequest>, { packages, testApi, hook
     .then(() => send({ type: 'tests done' }))
 }
 
-/**
- * Calls `report` with the reason of each promise rejection that nothing handles. Call it before
- * any user code runs, so that no listener of the user's can come first and stop this one.
- */
-function reportRejections(report: (reason: unknown) => void) {
-  /** The reason of a rejection of the runtime's own, which neither the page nor the user hears of. */
-  const marker = {}
-  let onMarker = () => {}
-  window.addEventListener(
-    'unhandledrejection',
-    (event) => {
-      if (event.reason !== marker) {
-        report(event.reason)
-        return
-      }
-      // Kept from DevTools, and from the user's own listeners.
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      onMarker()
-    },
-    // Capturing listeners on the window come before the others, whenever each was added.
-    { capture: true },
-  )
+// Made before any user code runs, so a file that replaces `createElement` can't stall the tests.
+const details = document.createElement('details')
 
-  return {
-    /**
-     * Waits until every rejection so far has been reported. Chromium reports one a moment after
-     * the code that caused it, and reports them in order. So this leaves one of its own
-     * unhandled and waits to hear of it.
-     */
-    async untilRejectionsAreReported() {
-      // First a task of its own, so that every promise the last test left has run its steps.
-      await untilThePageHasHeard()
-      await new Promise<void>((resolve) => {
-        onMarker = resolve
-        // Not `Promise.reject`, which user code can replace.
-        void (async () => {
-          throw marker
-        })()
-      })
-    },
-  }
+/**
+ * Waits until every rejection so far that nothing handles has been reported. The browser reports
+ * one a moment after the code that caused it, from a queue of its own. A `<details>` element's
+ * `toggle` event goes in the same queue, so it comes after them.
+ *
+ * It rejects nothing itself: a debugger set to pause on uncaught exceptions would stop there, in
+ * every Run (measured Jan 1 2027, Chromium).
+ */
+async function untilRejectionsAreReported() {
+  // First a task of its own, so that every promise the last test left has run its steps.
+  await untilThePageHasHeard()
+  await new Promise((resolve) => {
+    details.addEventListener('toggle', resolve, { once: true })
+    details.open = true
+  })
 }
